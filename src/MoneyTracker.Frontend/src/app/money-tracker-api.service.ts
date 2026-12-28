@@ -1,4 +1,4 @@
-import { HttpClient, HttpParams } from '@angular/common/http';
+import { HttpClient, HttpHeaders, HttpParams } from '@angular/common/http';
 import { Injectable } from '@angular/core';
 import { firstValueFrom } from 'rxjs';
 import {
@@ -12,6 +12,11 @@ import {
   ForecastRecurrenceRuleTypeOption,
   OccurrenceDeleteAction,
 } from './features/forecasts/forecast.models';
+import {
+  TransactionImportPreview,
+  TransactionImportResult,
+  XLSX_CONTENT_TYPE,
+} from './features/import/import.models';
 import { IncomeFormModel, IncomeQuery, IncomeRow } from './features/incomes/income.models';
 import { PaginatedResponse } from './shared/models/pagination.models';
 import {
@@ -333,6 +338,41 @@ export class MoneyTrackerApiService {
   deleteForecastExpenseDefinition(id: string): Promise<void> {
     return firstValueFrom(
       this.httpClient.delete<void>(`${this.apiBaseUrl}/forecast-expenses/definitions/${id}`),
+    );
+  }
+
+  downloadImportTemplate(): Promise<Blob> {
+    return firstValueFrom(
+      this.httpClient.get(`${this.apiBaseUrl}/imports/transactions/template`, {
+        responseType: 'blob',
+      }),
+    );
+  }
+
+  /** The Excel file is sent as the raw request body. Nothing is saved. */
+  previewTransactionImport(file: Blob): Promise<TransactionImportPreview> {
+    return firstValueFrom(
+      this.httpClient.post<TransactionImportPreview>(
+        `${this.apiBaseUrl}/imports/transactions/preview`,
+        file,
+        { headers: new HttpHeaders({ 'Content-Type': XLSX_CONTENT_TYPE }) },
+      ),
+    );
+  }
+
+  importTransactions(
+    file: Blob,
+    includePossibleDuplicates: boolean,
+  ): Promise<TransactionImportResult> {
+    return firstValueFrom(
+      this.httpClient.post<TransactionImportResult>(
+        `${this.apiBaseUrl}/imports/transactions`,
+        file,
+        {
+          headers: new HttpHeaders({ 'Content-Type': XLSX_CONTENT_TYPE }),
+          params: new HttpParams().set('includePossibleDuplicates', includePossibleDuplicates),
+        },
+      ),
     );
   }
 }

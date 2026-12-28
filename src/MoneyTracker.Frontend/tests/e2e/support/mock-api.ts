@@ -297,7 +297,14 @@ export async function installMockApi(page: Page, options: MockApiOptions = {}): 
     const path = url.pathname.replace(/^\/api\/v1/, '');
     const method = request.method();
     const month = url.searchParams.get('month');
-    const body = request.postDataJSON?.() ?? null;
+    // Import endpoints send a binary Excel body, which is not JSON.
+    const body = (() => {
+      try {
+        return request.postDataJSON?.() ?? null;
+      } catch {
+        return null;
+      }
+    })();
     const json = (data: unknown, status = 200) =>
       route.fulfill({ status, contentType: 'application/json', body: JSON.stringify(data) });
     const noContent = () => route.fulfill({ status: 204, body: '' });
@@ -565,6 +572,84 @@ export async function installMockApi(page: Page, options: MockApiOptions = {}): 
             category: o.category,
           })),
       );
+    }
+
+    // ── imports ──
+    // The uploaded "file" is plain text in tests: containing "bad" makes the preview report an invalid row.
+    if (segments[0] === 'imports') {
+      if (method === 'GET' && segments[2] === 'template') {
+        return route.fulfill({
+          status: 200,
+          contentType: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+          body: 'template',
+        });
+      }
+
+      const uploaded = request.postDataBuffer()?.toString() ?? '';
+      const hasErrors = uploaded.includes('bad');
+      // Containing "monthly" simulates a workbook with one tab per month plus a notes tab.
+      const monthly = uploaded.includes('monthly');
+      if (method === 'POST' && segments[2] === 'preview') {
+        return json({
+          fileErrors: [],
+          rows: [
+            {
+              sheet: monthly ? 'Novembre 2026' : 'Movimenti',
+              rowNumber: 2,
+              type: 'expense',
+              date: '2024-01-15',
+              description: 'Old groceries',
+              amount: 54.3,
+              category: 'Restaurants',
+              isNewCategory: true,
+              isOneShot: false,
+              status: 'valid',
+              errors: [],
+            },
+            {
+              sheet: monthly ? 'Dicembre 2026' : 'Movimenti',
+              rowNumber: monthly ? 2 : 3,
+              type: 'income',
+              date: '2024-01-27',
+              description: 'Old salary',
+              amount: 1850,
+              category: null,
+              isNewCategory: false,
+              isOneShot: false,
+              status: hasErrors ? 'invalid' : 'valid',
+              errors: hasErrors ? ['Invalid date.'] : [],
+            },
+          ],
+          newCategories: ['Restaurants'],
+          sheets: monthly
+            ? [
+                { name: 'Novembre 2026', rowCount: 1 },
+                { name: 'Dicembre 2026', rowCount: 1 },
+              ]
+            : [{ name: 'Movimenti', rowCount: 2 }],
+          skippedSheets: monthly ? ['Note'] : [],
+          totalRows: 2,
+          validCount: hasErrors ? 1 : 2,
+          invalidCount: hasErrors ? 1 : 0,
+          alreadyImportedCount: 0,
+          possibleDuplicateCount: 0,
+          expenseCount: 1,
+          incomeCount: hasErrors ? 0 : 1,
+          expenseTotal: 54.3,
+          incomeTotal: hasErrors ? 0 : 1850,
+          fromDate: '2024-01-15',
+          toDate: '2024-01-27',
+        });
+      }
+      if (method === 'POST' && segments.length === 2) {
+        return json({
+          importedExpenses: 1,
+          importedIncomes: 1,
+          skippedAlreadyImported: 0,
+          skippedPossibleDuplicates: 0,
+          createdCategories: ['Restaurants'],
+        });
+      }
     }
 
     return problem(route, 404, 'Not Found', `No mock for ${method} ${path}`);

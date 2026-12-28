@@ -86,6 +86,36 @@ Typical flow:
 2. Run the migration service project.
 3. Start API and workers.
 
+## Importing history from Excel
+
+The **Import** page brings past payments and incomes in from an `.xlsx` file (up to 5 MB and 10,000 rows).
+
+1. Download the template from the page. It is in the UI language, has drop-downs for type, category and one-off, and an instructions sheet.
+2. Fill the first sheet, one transaction per row:
+
+   | Column (EN / IT) | Required | Values |
+   | --- | --- | --- |
+   | Date / Data | yes | Excel date, or text `dd/mm/yyyy` / `yyyy-mm-dd` |
+   | Type / Tipo | yes | `Expense`/`Spesa` or `Income`/`Entrata` |
+   | Description / Descrizione | yes | up to 100 characters |
+   | Amount / Importo | yes | positive, at most 2 decimals (`1234.56`, `1.234,56` also accepted as text) |
+   | Category / Categoria | expenses only | name or code of an existing category; unknown names are created |
+   | One-off / Una tantum | no | `Yes`/`Sì` or `No` (empty = No) |
+
+   Headers are matched in either language and in any order; extra columns are ignored. The header may sit below a title row.
+
+   A hand-kept **monthly ledger** is accepted too, with headers like `Luglio | Causale | Categoria | Entrata | Uscita | Metodo pagamento | Mensile/extra`:
+   - the first column holds the **day of the month**; its header may be any month name (even a stale one) or `Giorno`/`Day`, and month and year are taken from the **sheet name** (`Luglio 2026`, `Jul 2026`, `2026-07`...);
+   - `Causale` is the description; the type follows from which of `Entrata` (income) or `Uscita` (expense) is filled (`0`, `-` or empty count as not filled);
+   - an asterisk in `Mensile/extra` marks a one-off expense; unknown columns such as `Metodo pagamento` are ignored;
+   - rows with only the day, and `Totale` rows without a day, are skipped.
+
+   Instead of a single sheet you can use **one sheet per month** (e.g. `Settembre 2026`, `Ottobre 2026`, ...), each with the same header: every visible sheet is read and the preview shows the sheet of each row. Sheets without any recognised header (notes, summaries) are ignored and listed in the preview; a sheet with only some of the required columns blocks the import, so a typo in one month's header cannot silently drop that month.
+3. Upload the file: the preview shows totals, rows with errors, possible duplicates and the categories that will be created. Nothing is saved yet.
+4. Confirm. All rows are stored in a single transaction, and only if no row has errors.
+
+Every imported row gets an idempotency key derived from its content, so importing the same (or a longer) file again skips the rows already imported, even if they were deleted afterwards. Rows matching an existing transaction with the same type, date, amount and description are flagged as possible duplicates and skipped unless you include them.
+
 ## Testing
 
 Run all tests:

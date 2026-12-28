@@ -12,7 +12,7 @@ public class JsonContentTypeMiddleware(RequestDelegate next)
             return;
         }
 
-        if (IsJsonContentType(context.Request.ContentType))
+        if (IsJsonContentType(context.Request.ContentType) || IsAllowedFileUpload(context.Request))
         {
             await next(context);
             return;
@@ -39,6 +39,19 @@ public class JsonContentTypeMiddleware(RequestDelegate next)
         return HttpMethods.IsPost(request.Method)
             || HttpMethods.IsPut(request.Method)
             || HttpMethods.IsPatch(request.Method);
+    }
+
+    /// <summary>
+    /// The Excel import endpoints receive the file as the raw request body.
+    /// </summary>
+    private static bool IsAllowedFileUpload(HttpRequest request)
+    {
+        if (!request.Path.StartsWithSegments("/api/v1/imports", StringComparison.OrdinalIgnoreCase)
+            || string.IsNullOrWhiteSpace(request.ContentType))
+            return false;
+
+        return request.ContentType.StartsWith("application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", StringComparison.OrdinalIgnoreCase)
+            || request.ContentType.StartsWith("application/octet-stream", StringComparison.OrdinalIgnoreCase);
     }
 
     private static bool IsJsonContentType(string? contentType)

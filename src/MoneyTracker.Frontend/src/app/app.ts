@@ -111,6 +111,10 @@ export class App implements OnInit {
       return [this.forecastFacade.loadAll(force), this.paymentFacade.loadCategoriesOnly(force)];
     }
 
+    if (url.startsWith('/import')) {
+      return [];
+    }
+
     if (url.startsWith('/categories')) {
       return [this.paymentFacade.loadCategoriesOnly(force)];
     }

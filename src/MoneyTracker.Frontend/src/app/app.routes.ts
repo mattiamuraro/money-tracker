@@ -33,6 +33,12 @@ export const routes: Routes = [
       ),
     canActivate: [authGuard],
   },
+  {
+    path: 'import',
+    loadComponent: () =>
+      import('./features/import/import-page.component').then((m) => m.ImportPageComponent),
+    canActivate: [authGuard],
+  },
   // Old URLs, kept so bookmarks keep working.
   { path: 'payments', redirectTo: 'transactions' },
   { path: 'admin/categories', redirectTo: 'categories' },

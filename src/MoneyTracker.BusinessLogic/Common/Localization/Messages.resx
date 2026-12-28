@@ -105,6 +105,66 @@
   <data name="IdempotencyKeyUsedByDeletedPayment" xml:space="preserve">
     <value>The idempotency key has already been used by a payment that was deleted.</value>
   </data>
+  <data name="ImportAmountInvalid" xml:space="preserve">
+    <value>Invalid amount '{0}'.</value>
+  </data>
+  <data name="ImportBothAmounts" xml:space="preserve">
+    <value>Fill either the income or the expense amount, not both.</value>
+  </data>
+  <data name="ImportCategoryRequired" xml:space="preserve">
+    <value>Category is required for expenses.</value>
+  </data>
+  <data name="ImportDateInvalid" xml:space="preserve">
+    <value>Invalid date '{0}': use an Excel date or dd/mm/yyyy.</value>
+  </data>
+  <data name="ImportDateOutOfRange" xml:space="preserve">
+    <value>The date must be between {0} and {1}.</value>
+  </data>
+  <data name="ImportDayInvalid" xml:space="preserve">
+    <value>Day {0} does not exist in {1}.</value>
+  </data>
+  <data name="ImportFileEmpty" xml:space="preserve">
+    <value>The file is empty.</value>
+  </data>
+  <data name="ImportFileInvalid" xml:space="preserve">
+    <value>The file is not a valid Excel workbook (.xlsx).</value>
+  </data>
+  <data name="ImportFileTooLarge" xml:space="preserve">
+    <value>The file exceeds the maximum size of {0} MB.</value>
+  </data>
+  <data name="ImportHasInvalidRows" xml:space="preserve">
+    <value>The file contains {0} invalid rows. Fix them and try again.</value>
+  </data>
+  <data name="ImportMissingColumns" xml:space="preserve">
+    <value>Missing required columns: {0}.</value>
+  </data>
+  <data name="ImportNoRows" xml:space="preserve">
+    <value>The file contains no transactions.</value>
+  </data>
+  <data name="ImportOneOffInvalid" xml:space="preserve">
+    <value>Invalid one-off value '{0}': use Yes or No.</value>
+  </data>
+  <data name="ImportRowError" xml:space="preserve">
+    <value>Row {0}: {1}</value>
+  </data>
+  <data name="ImportSheetMissingColumns" xml:space="preserve">
+    <value>Sheet '{0}': missing required columns: {1}.</value>
+  </data>
+  <data name="ImportSheetMonthUnknown" xml:space="preserve">
+    <value>Sheet '{0}': the date column holds the day of the month, so the sheet name must contain month and year (e.g. 'July 2026').</value>
+  </data>
+  <data name="ImportSheetRowError" xml:space="preserve">
+    <value>{0}, row {1}: {2}</value>
+  </data>
+  <data name="ImportTooManyRows" xml:space="preserve">
+    <value>The file contains more than {0} rows. Split it into smaller files.</value>
+  </data>
+  <data name="ImportTypeInvalid" xml:space="preserve">
+    <value>Invalid type '{0}': use Expense or Income.</value>
+  </data>
+  <data name="ImportTypeRequired" xml:space="preserve">
+    <value>Type is required (Expense or Income).</value>
+  </data>
   <data name="IncomeForecastAlreadyRecorded" xml:space="preserve">
     <value>The forecast this income was recorded for has been recorded by another transaction in the meantime.</value>
   </data>

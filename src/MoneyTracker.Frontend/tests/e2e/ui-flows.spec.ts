@@ -251,10 +251,62 @@ test.describe('UI flows (mocked API)', () => {
     await expect(page.getByRole('heading', { name: 'Your month at a glance' })).toBeVisible();
   });
 
+  test('history import previews the file and imports only when every row is valid', async ({
+    page,
+  }) => {
+    const api = await installMockApi(page);
+    await page.goto('/import');
+    const fileInput = page.getByTestId('import-file-input');
+    const confirm = page.getByTestId('import-confirm');
+
+    await fileInput.setInputFiles({
+      name: 'history.xlsx',
+      mimeType: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+      buffer: Buffer.from('bad rows'),
+    });
+    await expect(page.getByText('1 row has errors')).toBeVisible();
+    await expect(page.getByText('Invalid date.')).toBeVisible();
+    await expect(confirm).toBeDisabled();
+    await expect(confirm).toHaveText('Fix the errors to import');
+
+    await fileInput.setInputFiles({
+      name: 'history.xlsx',
+      mimeType: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+      buffer: Buffer.from('fixed rows'),
+    });
+    await expect(page.getByText('New categories to create')).toBeVisible();
+    await expect(confirm).toHaveText('Import 2 transactions');
+
+    await confirm.click();
+    await expect(page.getByText('Import completed')).toBeVisible();
+    await expect(page.getByText('New categories: Restaurants.')).toBeVisible();
+    expect(
+      api.requests.filter((r) => r.startsWith('POST /imports/transactions/preview')),
+    ).toHaveLength(2);
+    expect(api.requests).toContain('POST /imports/transactions?includePossibleDuplicates=false');
+  });
+
+  test('a workbook with one sheet per month shows where each row comes from', async ({ page }) => {
+    await installMockApi(page);
+    await page.goto('/import');
+
+    await page.getByTestId('import-file-input').setInputFiles({
+      name: 'storico-mensile.xlsx',
+      mimeType: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+      buffer: Buffer.from('monthly'),
+    });
+
+    await expect(page.getByText('2 sheets read')).toBeVisible();
+    await expect(page.getByText('1 sheet was ignored')).toBeVisible();
+    await expect(page.getByRole('columnheader', { name: 'Sheet' })).toBeVisible();
+    await expect(page.getByRole('cell', { name: 'Dicembre 2026' })).toBeVisible();
+    await expect(page.getByTestId('import-confirm')).toHaveText('Import 2 transactions');
+  });
+
   test('mobile layout has no horizontal overflow', async ({ page }) => {
     await page.setViewportSize({ width: 390, height: 844 });
     await installMockApi(page);
-    for (const url of ['/', '/transactions', '/forecasts', '/categories']) {
+    for (const url of ['/', '/transactions', '/forecasts', '/categories', '/import']) {
       await page.goto(url);
       await page.waitForLoadState('networkidle');
       const overflow = await page.evaluate(

@@ -7,6 +7,7 @@ using MoneyTracker.Api.Endpoints.Auth;
 using MoneyTracker.Api.Endpoints.ForecastExpenses;
 using MoneyTracker.Api.Endpoints.ForecastIncomes;
 using MoneyTracker.Api.Endpoints.ForecastRecurrenceRuleTypes;
+using MoneyTracker.Api.Endpoints.Imports;
 using MoneyTracker.Api.Endpoints.Incomes;
 using MoneyTracker.Api.Endpoints.PaymentCategories;
 using MoneyTracker.Api.Endpoints.Payments;
@@ -112,6 +113,7 @@ internal static class ApiApplicationBuilderExtensions
         app.AddForecastRecurrenceRuleTypeApis();
         app.AddForecastIncomeApis();
         app.AddForecastExpenseApis();
+        app.AddImportApis();
         app.MapHealthChecks("/health/ready");
         app.MapHealthChecks("/health/live", new HealthCheckOptions
         {
