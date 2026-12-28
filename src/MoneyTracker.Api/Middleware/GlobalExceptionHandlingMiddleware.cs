@@ -160,6 +160,8 @@ public partial class GlobalExceptionHandlingMiddleware
         {
             UnauthorizedAccessException unauthorizedEx =>
                 (StatusCodes.Status401Unauthorized, ErrorCodes.Unauthorized, ErrorMessageResources.Unauthorized, GetClientDetail(unauthorizedEx.Message), ErrorCodes.Unauthorized, (string?)null, (string?)null),
+            ForbiddenException forbiddenEx =>
+                (StatusCodes.Status403Forbidden, ErrorCodes.Forbidden, ErrorMessageResources.Forbidden, GetClientDetail(forbiddenEx.Message), ErrorCodes.Forbidden, (string?)null, (string?)null),
             ConflictException conflictEx =>
                 (StatusCodes.Status409Conflict, ErrorCodes.Conflict, ErrorMessageResources.Conflict, GetClientDetail(conflictEx.Message), conflictEx.ErrorCode ?? ErrorCodes.Conflict, conflictEx.EntityName, conflictEx.EntityId),
             BadRequestException badRequestEx =>

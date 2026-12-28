@@ -1270,4 +1270,32 @@ public class GetPaymentQueryHandlerTests
 
         return new MoneyTrackerDbContext(options, null!);
     }
+
+    [Theory]
+    [InlineData("asc")]
+    [InlineData("desc")]
+    public async Task Handle_ShouldPageDeterministically_WhenSortValuesAreEqual(string sortOrder)
+    {
+        using var db = CreateDbContext();
+        var categoryId = Guid.NewGuid();
+        db.PaymentCategories.Add(new PaymentCategory { Id = categoryId, Name = "Food", Code = "FOOD" });
+        var sameDate = new DateTime(2026, 5, 10);
+        var ids = Enumerable.Range(0, 5).Select(_ => Guid.NewGuid()).ToList();
+        foreach (var id in ids)
+            db.Payments.Add(new Payment { Id = id, Description = "Same", PaymentCategoryId = categoryId, Amount = 1m, Date = sameDate });
+        await db.SaveChangesAsync();
+
+        var handler = new GetPaymentQueryHandler(db);
+        var seen = new List<Guid>();
+        for (var page = 1; page <= 5; page++)
+        {
+            var result = await handler.Handle(
+                new GetPaymentQuery(year: 2026, month: 5, pageNumber: page, pageSize: 1, sortOrder: sortOrder),
+                CancellationToken.None);
+            seen.Add(Assert.Single(result.Items).Id);
+        }
+
+        var expected = sortOrder == "asc" ? ids.OrderBy(x => x).ToList() : ids.OrderByDescending(x => x).ToList();
+        Assert.Equal(expected, seen);
+    }
 }

@@ -15,6 +15,7 @@ public class GetForecastExpenseDefinitionsQueryHandler(MoneyTrackerDbContext dbC
             .Where(x => x.IsActive)
             .OrderBy(x => x.RecurrenceStart)
             .ThenBy(x => x.Description)
+            .ThenBy(x => x.Id)
             .Select(x => new ForecastExpenseDefinitionDto
             {
                 Id = x.Id,

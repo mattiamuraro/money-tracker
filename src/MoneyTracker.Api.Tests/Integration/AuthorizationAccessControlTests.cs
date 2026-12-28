@@ -56,18 +56,19 @@ public sealed class AuthorizationAccessControlTests : IDisposable
     }
 
     /// <summary>
-    /// Verify that register endpoint requires authentication.
+    /// Register is anonymous, but registration is disabled by default: it must be rejected with 403
+    /// (not 401, which the frontend interprets as an expired session).
     /// </summary>
     [Fact]
-    public async Task ProtectedEndpoint_Register_RequiresAuth()
+    public async Task Register_ReturnsForbidden_WhenRegistrationIsDisabled()
     {
         // Act
         var response = await _unauthenticatedClient.PostAsync("/api/v1/auth/register",
             new StringContent("{\"username\":\"newuser@example.com\",\"password\":\"TestPass#123\"}", 
                 System.Text.Encoding.UTF8, "application/json"));
 
-        // Assert - register endpoint requires authentication
-        Assert.Equal(HttpStatusCode.Unauthorized, response.StatusCode);
+        // Assert
+        Assert.Equal(HttpStatusCode.Forbidden, response.StatusCode);
     }
 
     /// <summary>

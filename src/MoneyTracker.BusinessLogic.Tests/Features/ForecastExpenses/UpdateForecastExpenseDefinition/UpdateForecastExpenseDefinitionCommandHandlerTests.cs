@@ -11,7 +11,7 @@ namespace MoneyTracker.BusinessLogic.Tests.Features.ForecastExpenses.UpdateForec
 public class UpdateForecastExpenseDefinitionCommandHandlerTests
 {
     private static UpdateForecastExpenseDefinitionCommandHandler CreateHandler(MoneyTrackerDbContext db) =>
-        new(new UpdateForecastExpenseDefinitionCommandValidator(), db);
+        new(new UpdateForecastExpenseDefinitionCommandValidator(), db, TimeProvider.System);
 
     [Fact]
     public async Task Handle_InvalidCommand_ShouldThrowValidationException()

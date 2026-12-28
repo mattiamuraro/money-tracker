@@ -1,3 +1,4 @@
+using MoneyTracker.BusinessLogic.Common.Time;
 using Microsoft.AspNetCore.Mvc;
 using MoneyTracker.Api.Endpoints.ForecastIncomes.Contracts;
 using MoneyTracker.Api.ExtensionMethods;
@@ -23,11 +24,12 @@ public static class ForecastIncomeEndpoints
 
         group.MapGet("/", static async (
                 [FromServices] IHandler<GetForecastIncomeRowsQuery, List<ForecastIncomeDto>> getForecastRowsHandler,
+                [FromServices] TimeProvider timeProvider,
                 [FromQuery] DateOnly? startDate,
                 [FromQuery] DateOnly? endDate,
                 CancellationToken cancellationToken) =>
             {
-                var query = CreateGetForecastIncomeRowsQuery(startDate, endDate);
+                var query = CreateGetForecastIncomeRowsQuery(startDate, endDate, timeProvider);
                 var forecasts = await getForecastRowsHandler.Handle(query, cancellationToken);
                 var response = forecasts.Select(static forecast => new ForecastIncomeRowResponse
                 {
@@ -189,10 +191,11 @@ public static class ForecastIncomeEndpoints
         return app;
     }
 
-    private static GetForecastIncomeRowsQuery CreateGetForecastIncomeRowsQuery(DateOnly? startDate, DateOnly? endDate)
+    private static GetForecastIncomeRowsQuery CreateGetForecastIncomeRowsQuery(DateOnly? startDate, DateOnly? endDate, TimeProvider timeProvider)
     {
-        var start = startDate ?? DateOnly.FromDateTime(DateTime.Today);
-        var end = endDate ?? DateOnly.FromDateTime(DateTime.Today.AddMonths(1));
+        var today = timeProvider.GetLocalToday();
+        var start = startDate ?? today;
+        var end = endDate ?? today.AddMonths(1);
 
         return new GetForecastIncomeRowsQuery(start, end);
     }

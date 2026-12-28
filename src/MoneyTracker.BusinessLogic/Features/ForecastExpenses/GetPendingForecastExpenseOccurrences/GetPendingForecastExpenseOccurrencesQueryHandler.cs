@@ -21,6 +21,7 @@ public class GetPendingForecastExpenseOccurrencesQueryHandler(MoneyTrackerDbCont
                 && x.ExpectedDate < nextMonthStart)
             .OrderBy(x => x.ExpectedDate)
             .ThenBy(x => x.Description)
+            .ThenBy(x => x.Id)
             .Select(x => new ForecastExpenseOccurrenceDto
             {
                 Id = x.Id,

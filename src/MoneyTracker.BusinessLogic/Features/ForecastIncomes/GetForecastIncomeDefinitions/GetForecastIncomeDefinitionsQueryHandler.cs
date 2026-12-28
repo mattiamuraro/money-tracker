@@ -14,6 +14,7 @@ public class GetForecastIncomeDefinitionsQueryHandler(MoneyTrackerDbContext dbCo
             .Where(x => x.IsActive)
             .OrderBy(x => x.RecurrenceStart)
             .ThenBy(x => x.Description)
+            .ThenBy(x => x.Id)
             .Select(x => new ForecastIncomeDefinitionDto
             {
                 Id = x.Id,

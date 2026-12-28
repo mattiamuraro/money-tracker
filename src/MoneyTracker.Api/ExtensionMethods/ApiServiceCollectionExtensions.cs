@@ -166,7 +166,7 @@ internal static class ApiServiceCollectionExtensions
 
                 options.Events = new JwtBearerEvents
                 {
-                    OnTokenValidated = context =>
+                    OnTokenValidated = async context =>
                     {
                         var algorithm = context.SecurityToken switch
                         {
@@ -177,9 +177,16 @@ internal static class ApiServiceCollectionExtensions
 
                         var error = JwtAlgorithmValidator.Validate(algorithm);
                         if (error is not null)
+                        {
                             context.Fail(error);
+                            return;
+                        }
 
-                        return Task.CompletedTask;
+                        var dbContext = context.HttpContext.RequestServices.GetRequiredService<MoneyTrackerDbContext>();
+                        var stampError = await SecurityStampValidator.ValidateAsync(
+                            context.Principal, dbContext, context.HttpContext.RequestAborted);
+                        if (stampError is not null)
+                            context.Fail(stampError);
                     }
                 };
             });

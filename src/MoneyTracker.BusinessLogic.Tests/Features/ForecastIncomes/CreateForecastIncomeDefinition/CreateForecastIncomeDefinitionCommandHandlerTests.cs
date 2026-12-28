@@ -14,7 +14,7 @@ public class CreateForecastIncomeDefinitionCommandHandlerTests
             .Options, null);
 
     private static CreateForecastIncomeDefinitionCommandHandler CreateHandler(MoneyTrackerDbContext db) =>
-        new(new CreateForecastIncomeDefinitionCommandValidator(), db);
+        new(new CreateForecastIncomeDefinitionCommandValidator(), db, TimeProvider.System);
 
     private static async Task<Guid> SeedRecurrenceRuleTypeAsync(MoneyTrackerDbContext db)
     {

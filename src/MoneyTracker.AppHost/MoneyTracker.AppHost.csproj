@@ -1,4 +1,4 @@
-<Project Sdk="Aspire.AppHost.Sdk/13.2.0">
+<Project Sdk="Aspire.AppHost.Sdk/13.6.5">
 
   <PropertyGroup>
     <OutputType>Exe</OutputType>
@@ -9,13 +9,21 @@
   </PropertyGroup>
 
   <ItemGroup>
-    <PackageReference Include="Aspire.Hosting.SqlServer" Version="13.2.4" />
+    <PackageReference Include="Aspire.Hosting.SqlServer" Version="13.6.5" />
   </ItemGroup>
 
   <ItemGroup>
     <ProjectReference Include="..\MoneyTracker.Api\MoneyTracker.Api.csproj" />
     <ProjectReference Include="..\MoneyTracker.Data.MigrationService\MoneyTracker.Data.MigrationService.csproj" />
     <ProjectReference Include="..\MoneyTracker.ReconciliationWorker\MoneyTracker.ReconciliationWorker.csproj" />
+  </ItemGroup>
+
+  <!-- Security pins: override vulnerable transitive dependencies (checked with dotnet list package, vulnerable and transitive). -->
+  <ItemGroup>
+    <PackageReference Include="MessagePack" Version="2.5.315" />
+    <PackageReference Include="Microsoft.Bcl.Cryptography" Version="10.0.16" />
+    <PackageReference Include="YamlDotNet" Version="18.1.2" />
+    <PackageReference Include="System.Security.Cryptography.Pkcs" Version="10.0.16" />
   </ItemGroup>
 
 </Project>

@@ -10,6 +10,11 @@ public static class AuthAuthorization
     /// </summary>
     public const string PermissionClaimType = "permission";
 
+    /// <summary>
+    /// Claim type containing the user's security stamp at token issue time.
+    /// </summary>
+    public const string SecurityStampClaimType = "sstamp";
+
     public static class Permissions
     {
         public const string Read = "read";

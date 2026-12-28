@@ -139,4 +139,50 @@ public class ChangePasswordCommandHandlerTests
                 NewPassword = "Reused#Password1"
             }, CancellationToken.None));
     }
+
+    [Fact]
+    public async Task Handle_WithValidRequest_RevokesAllActiveRefreshTokens()
+    {
+        using var db = CreateDbContext();
+        var passwordHasher = new PasswordHasher<User>();
+        var user = new User { Id = Guid.NewGuid(), Username = "user1" };
+        user.PasswordHash = passwordHasher.HashPassword(user, "Current#Password1");
+        db.Users.Add(user);
+        db.UserRefreshTokens.AddRange(
+            new UserRefreshToken { Id = Guid.NewGuid(), UserId = user.Id, TokenHash = "A", CreatedAt = DateTime.UtcNow, ExpiresAt = DateTime.UtcNow.AddDays(1) },
+            new UserRefreshToken { Id = Guid.NewGuid(), UserId = user.Id, TokenHash = "B", CreatedAt = DateTime.UtcNow, ExpiresAt = DateTime.UtcNow.AddDays(1) });
+        await db.SaveChangesAsync();
+
+        var result = await CreateHandler(db).Handle(new ChangePasswordCommand
+        {
+            UserId = user.Id,
+            CurrentPassword = "Current#Password1",
+            NewPassword = "Brand#New#Password2"
+        }, CancellationToken.None);
+
+        Assert.True(result);
+        Assert.False(await db.UserRefreshTokens.AnyAsync(x => x.UserId == user.Id && x.RevokedAt == null));
+    }
+
+    [Fact]
+    public async Task Handle_WithValidRequest_RotatesSecurityStamp()
+    {
+        using var db = CreateDbContext();
+        var passwordHasher = new PasswordHasher<User>();
+        var user = new User { Id = Guid.NewGuid(), Username = "user2" };
+        user.PasswordHash = passwordHasher.HashPassword(user, "Current#Password1");
+        db.Users.Add(user);
+        await db.SaveChangesAsync();
+        var stampBefore = user.SecurityStamp;
+
+        await CreateHandler(db).Handle(new ChangePasswordCommand
+        {
+            UserId = user.Id,
+            CurrentPassword = "Current#Password1",
+            NewPassword = "Brand#New#Password2"
+        }, CancellationToken.None);
+
+        var reloaded = await db.Users.AsNoTracking().SingleAsync(x => x.Id == user.Id);
+        Assert.NotEqual(stampBefore, reloaded.SecurityStamp);
+    }
 }

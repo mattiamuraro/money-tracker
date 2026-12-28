@@ -100,7 +100,7 @@ public class DeleteCategoryCommandHandlerTests
         // Act & Assert
         var exception = await Assert.ThrowsAsync<ConflictException>(
             () => handler.Handle(command, CancellationToken.None));
-        Assert.Equal("Cannot delete a category that has associated payments.", exception.Message);
+        Assert.Equal("Cannot delete a category that has associated payments (including deleted ones).", exception.Message);
     }
 
     [Fact]
@@ -125,5 +125,73 @@ public class DeleteCategoryCommandHandlerTests
         // Act & Assert
         await Assert.ThrowsAsync<OperationCanceledException>(
             () => handler.Handle(command, cts.Token));
+    }
+
+    [Fact]
+    public async Task Handle_ShouldThrowConflictException_WhenCategoryHasOnlySoftDeletedPayments()
+    {
+        var categoryId = Guid.NewGuid();
+        _dbContext.PaymentCategories.Add(new PaymentCategory { Id = categoryId, Name = "Old", Code = "OLD" });
+        _dbContext.Payments.Add(new Payment
+        {
+            Id = Guid.NewGuid(),
+            Description = "Deleted payment",
+            PaymentCategoryId = categoryId,
+            Amount = 10m,
+            Date = DateTime.UtcNow,
+            IsDeleted = true
+        });
+        await _dbContext.SaveChangesAsync();
+
+        var handler = new DeleteCategoryCommandHandler(_dbContext);
+
+        await Assert.ThrowsAsync<ConflictException>(() => handler.Handle(new DeleteCategoryCommand(categoryId), CancellationToken.None));
+        Assert.True(await _dbContext.PaymentCategories.AnyAsync(c => c.Id == categoryId));
+    }
+
+    [Fact]
+    public async Task Handle_ShouldThrowConflictException_WhenCategoryIsUsedByForecastExpense()
+    {
+        var categoryId = Guid.NewGuid();
+        var ruleId = Guid.NewGuid();
+        _dbContext.PaymentCategories.Add(new PaymentCategory { Id = categoryId, Name = "Rent", Code = "RNT" });
+        _dbContext.ForecastRecurrenceRuleTypes.Add(new ForecastRecurrenceRuleType { Id = ruleId, Name = "Month", Code = ForecastRecurrenceRuleType.Month });
+        _dbContext.ForecastExpenses.Add(new ForecastExpense
+        {
+            Id = Guid.NewGuid(),
+            Description = "Rent",
+            Amount = 800m,
+            RecurrenceStart = new DateOnly(2026, 1, 1),
+            Interval = 1,
+            ForecastRecurrenceRuleTypeId = ruleId,
+            PaymentCategoryId = categoryId,
+            IsActive = false
+        });
+        await _dbContext.SaveChangesAsync();
+
+        var handler = new DeleteCategoryCommandHandler(_dbContext);
+
+        await Assert.ThrowsAsync<ConflictException>(() => handler.Handle(new DeleteCategoryCommand(categoryId), CancellationToken.None));
+    }
+
+    [Fact]
+    public async Task Handle_ShouldThrowConflictException_WhenCategoryIsUsedByForecastOccurrence()
+    {
+        var categoryId = Guid.NewGuid();
+        _dbContext.PaymentCategories.Add(new PaymentCategory { Id = categoryId, Name = "Rent", Code = "RNT" });
+        _dbContext.ForecastOccurrences.Add(new ForecastOccurrence
+        {
+            Id = Guid.NewGuid(),
+            ForecastDefinitionId = Guid.NewGuid(),
+            Description = "Rent",
+            Amount = 800m,
+            ExpectedDate = new DateOnly(2026, 1, 1),
+            PaymentCategoryId = categoryId
+        });
+        await _dbContext.SaveChangesAsync();
+
+        var handler = new DeleteCategoryCommandHandler(_dbContext);
+
+        await Assert.ThrowsAsync<ConflictException>(() => handler.Handle(new DeleteCategoryCommand(categoryId), CancellationToken.None));
     }
 }

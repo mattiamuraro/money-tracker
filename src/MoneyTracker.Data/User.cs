@@ -10,6 +10,11 @@ public class User : BaseEntity
 
     public string PasswordHash { get; set; } = string.Empty;
 
+    /// <summary>
+    /// Changes whenever the credentials change: access tokens carrying an older stamp are rejected.
+    /// </summary>
+    public Guid SecurityStamp { get; set; } = Guid.NewGuid();
+
     public ICollection<UserRefreshToken> RefreshTokens { get; set; } = [];
     public ICollection<UserPasswordHistory> PasswordHistories { get; set; } = [];
 }

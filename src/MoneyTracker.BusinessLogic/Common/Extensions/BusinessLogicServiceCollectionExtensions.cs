@@ -1,4 +1,5 @@
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection.Extensions;
 using MoneyTracker.BusinessLogic.Features.Auth;
 using MoneyTracker.BusinessLogic.Features.Dashboard;
 using MoneyTracker.BusinessLogic.Features.ForecastExpenses;
@@ -21,6 +22,8 @@ public static class BusinessLogicServiceCollectionExtensions
     public static IServiceCollection AddBusinessLogicServices(this IServiceCollection services)
     {
         ArgumentNullException.ThrowIfNull(services);
+
+        services.TryAddSingleton(TimeProvider.System);
 
         services = services.AddAuthFeatureServices();
         services = services.AddPaymentsFeatureServices();

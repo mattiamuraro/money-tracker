@@ -15,7 +15,7 @@ public class CreateForecastExpenseDefinitionCommandHandlerTests
             .Options, null);
 
     private static CreateForecastExpenseDefinitionCommandHandler CreateHandler(MoneyTrackerDbContext db) =>
-        new(new CreateForecastExpenseDefinitionCommandValidator(), db);
+        new(new CreateForecastExpenseDefinitionCommandValidator(), db, TimeProvider.System);
 
     private static async Task<(Guid RuleTypeId, Guid CategoryId)> SeedCoreDataAsync(MoneyTrackerDbContext db)
     {

@@ -14,15 +14,21 @@
 
 	<ItemGroup>
 		<PackageReference Include="Asp.Versioning.Http" Version="10.0.0" />
-		<PackageReference Include="Aspire.Microsoft.EntityFrameworkCore.SqlServer" Version="13.2.4" />
+		<PackageReference Include="Aspire.Microsoft.EntityFrameworkCore.SqlServer" Version="13.6.5" />
 		<PackageReference Include="Azure.Extensions.AspNetCore.Configuration.Secrets" Version="1.4.0" />
-		<PackageReference Include="Azure.Identity" Version="1.18.0" />
-		<PackageReference Include="Microsoft.AspNetCore.Authentication.JwtBearer" Version="10.0.7" />
-		<PackageReference Include="Microsoft.AspNetCore.OpenApi" Version="10.0.7" />
+		<PackageReference Include="Azure.Identity" Version="1.21.0" />
+		<PackageReference Include="Microsoft.AspNetCore.Authentication.JwtBearer" Version="10.0.16" />
+		<PackageReference Include="Microsoft.AspNetCore.OpenApi" Version="10.0.16" />
 	</ItemGroup>
 
 	<ItemGroup>
 	  <Folder Include="Endpoints\Forecasts\Contracts\" />
 	</ItemGroup>
+
+  <!-- Security pins: override vulnerable transitive dependencies (checked with dotnet list package, vulnerable and transitive). -->
+  <ItemGroup>
+    <PackageReference Include="Microsoft.OpenApi" Version="2.13.1" />
+    <PackageReference Include="Microsoft.Bcl.Cryptography" Version="10.0.16" />
+  </ItemGroup>
 
 </Project>

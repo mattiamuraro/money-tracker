@@ -8,6 +8,7 @@ namespace MoneyTracker.Api.Tests.Integration;
 /// Performance baseline tests to track API response times and resource efficiency.
 /// These tests establish baseline metrics for monitoring performance regression.
 /// </summary>
+[Collection(PerformanceTestsCollection.Name)]
 public sealed class PerformanceBaselineTests : IDisposable
 {
     private readonly ApiWebFactory _factory;
@@ -185,4 +186,14 @@ public sealed class PerformanceBaselineTests : IDisposable
         Assert.True(overhead < 500,
             $"Header overhead {overhead}ms exceeds acceptable threshold");
     }
+}
+
+/// <summary>
+/// Timing assertions are only meaningful without CPU contention: this collection never runs
+/// in parallel with any other test collection.
+/// </summary>
+[CollectionDefinition(Name, DisableParallelization = true)]
+public sealed class PerformanceTestsCollection
+{
+    public const string Name = "Performance (non-parallel)";
 }

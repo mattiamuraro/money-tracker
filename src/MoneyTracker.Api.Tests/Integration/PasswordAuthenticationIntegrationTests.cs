@@ -137,6 +137,49 @@ public sealed class PasswordAuthenticationIntegrationTests : IDisposable
         Assert.Equal(HttpStatusCode.Unauthorized, changeResponse.StatusCode);
     }
 
+    [Fact]
+    public async Task ChangePassword_InvalidatesPreviouslyIssuedAccessAndRefreshTokens()
+    {
+        // Arrange – two sessions of the same user.
+        await _factory.SeedTestUserAsync(_client, "stampuser@test.com", "Original#Password1");
+
+        async Task<LoginResponse> LoginAsync(string password)
+        {
+            var response = await _client.PostAsync("/api/v1/auth/login",
+                JsonContent.Create(new { username = "stampuser@test.com", password }));
+            Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+            return (await response.Content.ReadFromJsonAsync<LoginResponse>())!;
+        }
+
+        var sessionA = await LoginAsync("Original#Password1");
+        var sessionB = await LoginAsync("Original#Password1");
+
+        using var clientB = _factory.CreateClient();
+        clientB.DefaultRequestHeaders.Authorization = new System.Net.Http.Headers.AuthenticationHeaderValue("Bearer", sessionB.Token);
+        Assert.Equal(HttpStatusCode.OK, (await clientB.GetAsync("/api/v1/categories")).StatusCode);
+
+        // Act – session A changes the password.
+        _client.DefaultRequestHeaders.Authorization = new System.Net.Http.Headers.AuthenticationHeaderValue("Bearer", sessionA.Token);
+        var changeResponse = await _client.PostAsync("/api/v1/auth/change-password",
+            JsonContent.Create(new { currentPassword = "Original#Password1", newPassword = "Changed#Password22" }));
+        Assert.Equal(HttpStatusCode.NoContent, changeResponse.StatusCode);
+        _client.DefaultRequestHeaders.Authorization = null;
+
+        // Assert – the still-unexpired access token of session B is rejected immediately...
+        Assert.Equal(HttpStatusCode.Unauthorized, (await clientB.GetAsync("/api/v1/categories")).StatusCode);
+
+        // ...its refresh token no longer works...
+        var refreshResponse = await _client.PostAsync("/api/v1/auth/refresh",
+            JsonContent.Create(new { refreshToken = sessionB.RefreshToken }));
+        Assert.Equal(HttpStatusCode.Unauthorized, refreshResponse.StatusCode);
+
+        // ...and a fresh login with the new password works.
+        var newSession = await LoginAsync("Changed#Password22");
+        using var clientC = _factory.CreateClient();
+        clientC.DefaultRequestHeaders.Authorization = new System.Net.Http.Headers.AuthenticationHeaderValue("Bearer", newSession.Token);
+        Assert.Equal(HttpStatusCode.OK, (await clientC.GetAsync("/api/v1/categories")).StatusCode);
+    }
+
     private sealed record LoginResponse(string Token, string RefreshToken);
     private sealed record ValidationProblemResponse(string Title, int Status, Dictionary<string, string[]> Errors);
 }

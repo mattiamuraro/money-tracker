@@ -34,6 +34,15 @@ public class RefreshTokenCommandHandler(
             .FirstOrDefaultAsync(x => x.TokenHash == tokenHash, cancellationToken)
             ?? throw new UnauthorizedAccessException(Login.LoginCommand.AuthFailedMessage);
 
+        if (refreshToken.RevokedAt.HasValue && refreshToken.ReplacedByTokenHash is not null)
+        {
+            // Reuse of an already rotated token: it has likely been stolen.
+            // Revoke the whole token family (every active session of the user).
+            await dbContext.RevokeActiveRefreshTokensAsync(refreshToken.UserId, now, cancellationToken);
+            await dbContext.SaveChangesAsync(cancellationToken);
+            throw new UnauthorizedAccessException(Login.LoginCommand.AuthFailedMessage);
+        }
+
         if (refreshToken.RevokedAt.HasValue || refreshToken.ExpiresAt <= now)
             throw new UnauthorizedAccessException(Login.LoginCommand.AuthFailedMessage);
 
@@ -52,7 +61,16 @@ public class RefreshTokenCommandHandler(
             ExpiresAt = now.AddDays(_refreshTokenOptions.ExpiryDays)
         });
 
-        await dbContext.SaveChangesAsync(cancellationToken);
+        try
+        {
+            // RevokedAt is a concurrency token: if another request rotated the same token in the meantime,
+            // this update affects no rows and the second rotation is rejected.
+            await dbContext.SaveChangesAsync(cancellationToken);
+        }
+        catch (DbUpdateConcurrencyException)
+        {
+            throw new UnauthorizedAccessException(Login.LoginCommand.AuthFailedMessage);
+        }
 
         return new RefreshAuthTokenDto
         {

@@ -17,7 +17,7 @@ namespace MoneyTracker.Data.EntityFramework.Migrations
         {
 #pragma warning disable 612, 618
             modelBuilder
-                .HasAnnotation("ProductVersion", "10.0.7")
+                .HasAnnotation("ProductVersion", "10.0.16")
                 .HasAnnotation("Relational:MaxIdentifierLength", 128);
 
             SqlServerModelBuilderExtensions.UseIdentityColumns(modelBuilder);
@@ -205,6 +205,9 @@ namespace MoneyTracker.Data.EntityFramework.Migrations
                     b.HasIndex("ModifiedById");
 
                     b.HasIndex("PaymentCategoryId");
+
+                    b.HasIndex("ForecastDefinitionId", "IsIncome", "ExpectedDate")
+                        .IsUnique();
 
                     b.HasIndex("ForecastOccurrenceStatusId", "ExpectedDate", "IsIncome");
 
@@ -547,6 +550,9 @@ namespace MoneyTracker.Data.EntityFramework.Migrations
                         .IsRequired()
                         .HasColumnType("nvarchar(max)");
 
+                    b.Property<Guid>("SecurityStamp")
+                        .HasColumnType("uniqueidentifier");
+
                     b.Property<string>("Username")
                         .IsRequired()
                         .HasMaxLength(100)
@@ -604,6 +610,7 @@ namespace MoneyTracker.Data.EntityFramework.Migrations
                         .HasColumnType("nvarchar(64)");
 
                     b.Property<DateTime?>("RevokedAt")
+                        .IsConcurrencyToken()
                         .HasColumnType("datetime2");
 
                     b.Property<string>("TokenHash")

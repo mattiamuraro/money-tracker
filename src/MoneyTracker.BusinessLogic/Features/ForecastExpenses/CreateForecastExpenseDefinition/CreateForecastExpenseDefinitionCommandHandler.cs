@@ -10,7 +10,8 @@ namespace MoneyTracker.BusinessLogic.Features.ForecastExpenses.CreateForecastExp
 
 public class CreateForecastExpenseDefinitionCommandHandler(
     IValidator<CreateForecastExpenseDefinitionCommand> validator,
-    MoneyTrackerDbContext dbContext)
+    MoneyTrackerDbContext dbContext,
+    TimeProvider timeProvider)
     : IHandler<CreateForecastExpenseDefinitionCommand, Guid>
 {
     public async Task<Guid> Handle(CreateForecastExpenseDefinitionCommand command, CancellationToken cancellationToken)
@@ -45,7 +46,7 @@ public class CreateForecastExpenseDefinitionCommandHandler(
 
     private async Task GenerateOccurrencesAsync(ForecastExpense forecastExpense, CancellationToken cancellationToken)
     {
-        var (startDate, endDate) = ForecastSynchronizationWindow.GetWindow();
+        var (startDate, endDate) = ForecastSynchronizationWindow.GetWindow(timeProvider);
 
         var ruleType = await dbContext.ForecastRecurrenceRuleTypes
             .FirstOrDefaultAsync(f => f.Id == forecastExpense.ForecastRecurrenceRuleTypeId, cancellationToken);

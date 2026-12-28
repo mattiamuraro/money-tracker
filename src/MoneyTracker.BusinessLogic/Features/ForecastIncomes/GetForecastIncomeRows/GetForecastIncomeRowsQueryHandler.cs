@@ -25,6 +25,7 @@ public class GetForecastIncomeRowsQueryHandler(MoneyTrackerDbContext dbContext)
                 && x.ExpectedDate <= query.EndDate)
             .OrderBy(x => x.ExpectedDate)
             .ThenBy(x => x.Description)
+            .ThenBy(x => x.Id)
             .Select(x => new ForecastIncomeDto
             {
                 Id = x.Id,

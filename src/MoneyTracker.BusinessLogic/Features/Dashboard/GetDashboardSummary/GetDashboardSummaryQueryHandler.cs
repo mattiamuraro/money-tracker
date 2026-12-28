@@ -19,15 +19,16 @@ public sealed class GetDashboardSummaryQueryHandler(MoneyTrackerDbContext dbCont
             .AsNoTracking()
             .Where(p => p.Date >= monthStart && p.Date < nextMonthStart);
 
-        var paymentsCountTask = paymentsQuery.CountAsync(cancellationToken);
-        var paymentTotalTask = paymentsQuery.SumAsync(p => (decimal?)p.Amount, cancellationToken);
-        var latestPaymentTask = paymentsQuery
+        // DbContext is not thread-safe: queries must run sequentially on the same instance.
+        var paymentsCount = await paymentsQuery.CountAsync(cancellationToken);
+        var paymentTotal = await paymentsQuery.SumAsync(p => (decimal?)p.Amount, cancellationToken);
+        var latestPayment = await paymentsQuery
             .OrderByDescending(p => p.Date)
             .ThenByDescending(p => p.CreatedAt)
             .Select(p => new { p.Description, p.Date })
             .FirstOrDefaultAsync(cancellationToken);
 
-        var pendingForecastRowsTask = dbContext.ForecastOccurrences
+        var pendingRows = await dbContext.ForecastOccurrences
             .AsNoTracking()
             .Where(o => o.ForecastOccurrenceStatusId == ForecastOccurrenceStatus.PendingId
                 && o.ExpectedDate >= monthStartDateOnly
@@ -35,9 +36,6 @@ public sealed class GetDashboardSummaryQueryHandler(MoneyTrackerDbContext dbCont
             .Select(o => new { o.IsIncome, o.Amount, o.Description, o.ExpectedDate })
             .ToListAsync(cancellationToken);
 
-        await Task.WhenAll(paymentsCountTask, paymentTotalTask, latestPaymentTask, pendingForecastRowsTask);
-
-        var pendingRows = pendingForecastRowsTask.Result;
         var forecastIncomeTotal = pendingRows.Where(x => x.IsIncome).Sum(x => x.Amount);
         var forecastExpenseTotal = pendingRows.Where(x => !x.IsIncome).Sum(x => x.Amount);
         var nextUpcomingExpense = pendingRows
@@ -48,10 +46,10 @@ public sealed class GetDashboardSummaryQueryHandler(MoneyTrackerDbContext dbCont
 
         return new DashboardSummaryDto
         {
-            PaymentsCount = paymentsCountTask.Result,
-            PaymentTotal = paymentTotalTask.Result ?? 0m,
-            LatestPaymentDescription = latestPaymentTask.Result?.Description,
-            LatestPaymentDate = latestPaymentTask.Result?.Date,
+            PaymentsCount = paymentsCount,
+            PaymentTotal = paymentTotal ?? 0m,
+            LatestPaymentDescription = latestPayment?.Description,
+            LatestPaymentDate = latestPayment?.Date,
             ForecastIncomeTotal = forecastIncomeTotal,
             ForecastExpenseTotal = forecastExpenseTotal,
             ForecastBalance = forecastIncomeTotal - forecastExpenseTotal,

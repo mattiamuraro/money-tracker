@@ -77,36 +77,43 @@ public class CreatePaymentCommandHandlerTests
         await Assert.ThrowsAsync<ValidationException>(() => handler.Handle(command, CancellationToken.None));
     }
 
-    [Fact]
-    public async Task Handle_ShouldReturnExistingPaymentId_WhenIdempotencyKeyExists()
+    private static async Task<(Guid CategoryId, Guid PaymentId, DateTime Date)> SeedIdempotentPaymentAsync(
+        MoneyTrackerDbContext db, bool isDeleted = false)
     {
-        // Arrange
-        var (handler, db) = CreateHandler();
         var categoryId = Guid.NewGuid();
         db.PaymentCategories.Add(new PaymentCategory { Id = categoryId, Name = "Test Category", Code = "TEST" });
 
-        var existingPaymentId = Guid.NewGuid();
+        var paymentId = Guid.NewGuid();
+        var date = new DateTime(2026, 5, 10);
         db.Payments.Add(new Payment
         {
-            Id = existingPaymentId,
+            Id = paymentId,
             Description = "Existing Payment",
             PaymentCategoryId = categoryId,
             Amount = 50.00m,
-            Date = DateTime.UtcNow,
+            Date = date,
             IsOneShot = false,
+            IsDeleted = isDeleted,
             IdempotencyKey = "test-key-123"
         });
         await db.SaveChangesAsync();
+        return (categoryId, paymentId, date);
+    }
+
+    [Fact]
+    public async Task Handle_ShouldReturnExistingPaymentId_WhenIdempotencyKeyIsReplayedWithSamePayload()
+    {
+        // Arrange
+        var (handler, db) = CreateHandler();
+        var (categoryId, existingPaymentId, date) = await SeedIdempotentPaymentAsync(db);
 
         var command = new CreatePaymentCommand(
-            description: "New Payment",
+            description: " Existing Payment ",
             paymentCategoryId: categoryId,
-            amount: 100.00m,
-            date: DateTime.UtcNow,
-            isOneShot: true,
-            idempotencyKey: "test-key-123",
-            forecastOccurrenceId: null
-        );
+            amount: 50.00m,
+            date: date,
+            isOneShot: false,
+            idempotencyKey: "test-key-123");
 
         // Act
         var result = await handler.Handle(command, CancellationToken.None);
@@ -114,6 +121,46 @@ public class CreatePaymentCommandHandlerTests
         // Assert
         Assert.Equal(existingPaymentId, result);
         Assert.Equal(1, await db.Payments.CountAsync());
+    }
+
+    [Fact]
+    public async Task Handle_ShouldThrowConflict_WhenIdempotencyKeyIsReusedWithDifferentPayload()
+    {
+        // Arrange
+        var (handler, db) = CreateHandler();
+        var (categoryId, _, date) = await SeedIdempotentPaymentAsync(db);
+
+        var command = new CreatePaymentCommand(
+            description: "Existing Payment",
+            paymentCategoryId: categoryId,
+            amount: 100.00m,
+            date: date,
+            isOneShot: false,
+            idempotencyKey: "test-key-123");
+
+        // Act & Assert
+        await Assert.ThrowsAsync<ConflictException>(() => handler.Handle(command, CancellationToken.None));
+        Assert.Equal(1, await db.Payments.IgnoreQueryFilters().CountAsync());
+    }
+
+    [Fact]
+    public async Task Handle_ShouldThrowConflict_WhenIdempotencyKeyBelongsToDeletedPayment()
+    {
+        // Arrange
+        var (handler, db) = CreateHandler();
+        var (categoryId, _, date) = await SeedIdempotentPaymentAsync(db, isDeleted: true);
+
+        var command = new CreatePaymentCommand(
+            description: "Existing Payment",
+            paymentCategoryId: categoryId,
+            amount: 50.00m,
+            date: date,
+            isOneShot: false,
+            idempotencyKey: "test-key-123");
+
+        // Act & Assert
+        await Assert.ThrowsAsync<ConflictException>(() => handler.Handle(command, CancellationToken.None));
+        Assert.Equal(1, await db.Payments.IgnoreQueryFilters().CountAsync());
     }
 
     [Fact]
@@ -500,5 +547,22 @@ public class CreatePaymentCommandHandlerTests
 
         // Act & Assert - if validation runs, a valid command should succeed without throwing
         await handler.Handle(command, CancellationToken.None);
+    }
+
+    [Fact]
+    public async Task Handle_ShouldTrimDescription_LikeIncomesAndUpdates()
+    {
+        var (handler, db) = CreateHandler();
+        var categoryId = Guid.NewGuid();
+        db.PaymentCategories.Add(new PaymentCategory { Id = categoryId, Name = "Test Category", Code = "TEST" });
+        await db.SaveChangesAsync();
+
+        var id = await handler.Handle(
+            new CreatePaymentCommand(description: "  Coffee  ", paymentCategoryId: categoryId, amount: 2m, date: new DateTime(2026, 5, 1)),
+            CancellationToken.None);
+
+        var payment = await db.Payments.AsNoTracking().SingleAsync(p => p.Id == id);
+        Assert.Equal("Coffee", payment.Description);
+        Assert.Equal("COFFEE", payment.DescriptionNormalized);
     }
 }

@@ -20,7 +20,7 @@ public class DeleteIncomeCommandHandlerTests
         using var db = CreateDbContext();
 
         // Act
-        var handler = new DeleteIncomeCommandHandler(db);
+        var handler = new DeleteIncomeCommandHandler(db, TimeProvider.System);
 
         // Assert
         Assert.NotNull(handler);
@@ -32,7 +32,7 @@ public class DeleteIncomeCommandHandlerTests
         // Arrange
         using var db = CreateDbContext();
         var command = new DeleteIncomeCommand(Guid.NewGuid(), "InvalidAction");
-        var handler = new DeleteIncomeCommandHandler(db);
+        var handler = new DeleteIncomeCommandHandler(db, TimeProvider.System);
 
         // Act & Assert
         var exception = await Assert.ThrowsAsync<BadRequestException>(
@@ -47,7 +47,7 @@ public class DeleteIncomeCommandHandlerTests
         using var db = CreateDbContext();
         var incomeId = Guid.NewGuid();
         var command = new DeleteIncomeCommand(incomeId, "Auto");
-        var handler = new DeleteIncomeCommandHandler(db);
+        var handler = new DeleteIncomeCommandHandler(db, TimeProvider.System);
 
         // Act & Assert
         var exception = await Assert.ThrowsAsync<EntityNotFoundException>(
@@ -65,7 +65,7 @@ public class DeleteIncomeCommandHandlerTests
         await db.SaveChangesAsync();
 
         var command = new DeleteIncomeCommand(incomeId, "Auto");
-        var handler = new DeleteIncomeCommandHandler(db);
+        var handler = new DeleteIncomeCommandHandler(db, TimeProvider.System);
 
         // Act
         await handler.Handle(command, CancellationToken.None);
@@ -85,7 +85,7 @@ public class DeleteIncomeCommandHandlerTests
         await db.SaveChangesAsync();
 
         var command = new DeleteIncomeCommand(incomeId, "Auto");
-        var handler = new DeleteIncomeCommandHandler(db);
+        var handler = new DeleteIncomeCommandHandler(db, TimeProvider.System);
 
         // Act
         await handler.Handle(command, CancellationToken.None);
@@ -113,7 +113,7 @@ public class DeleteIncomeCommandHandlerTests
         await db.SaveChangesAsync();
 
         var command = new DeleteIncomeCommand(incomeId, "Reopen");
-        var handler = new DeleteIncomeCommandHandler(db);
+        var handler = new DeleteIncomeCommandHandler(db, TimeProvider.System);
 
         // Act
         await handler.Handle(command, CancellationToken.None);
@@ -144,7 +144,7 @@ public class DeleteIncomeCommandHandlerTests
         await db.SaveChangesAsync();
 
         var command = new DeleteIncomeCommand(incomeId, "Skip");
-        var handler = new DeleteIncomeCommandHandler(db);
+        var handler = new DeleteIncomeCommandHandler(db, TimeProvider.System);
 
         // Act
         await handler.Handle(command, CancellationToken.None);
@@ -175,7 +175,7 @@ public class DeleteIncomeCommandHandlerTests
         await db.SaveChangesAsync();
 
         var command = new DeleteIncomeCommand(incomeId, "Auto");
-        var handler = new DeleteIncomeCommandHandler(db);
+        var handler = new DeleteIncomeCommandHandler(db, TimeProvider.System);
 
         // Act
         await handler.Handle(command, CancellationToken.None);
@@ -206,7 +206,7 @@ public class DeleteIncomeCommandHandlerTests
         await db.SaveChangesAsync();
 
         var command = new DeleteIncomeCommand(incomeId, "Auto");
-        var handler = new DeleteIncomeCommandHandler(db);
+        var handler = new DeleteIncomeCommandHandler(db, TimeProvider.System);
 
         // Act
         await handler.Handle(command, CancellationToken.None);
@@ -237,7 +237,7 @@ public class DeleteIncomeCommandHandlerTests
         await db.SaveChangesAsync();
 
         var command = new DeleteIncomeCommand(incomeId, "Auto");
-        var handler = new DeleteIncomeCommandHandler(db);
+        var handler = new DeleteIncomeCommandHandler(db, TimeProvider.System);
 
         // Act
         await handler.Handle(command, CancellationToken.None);
@@ -261,7 +261,7 @@ public class DeleteIncomeCommandHandlerTests
 
         var command = new DeleteIncomeCommand(incomeId, "Auto");
         var cancellationToken = new CancellationToken();
-        var handler = new DeleteIncomeCommandHandler(db);
+        var handler = new DeleteIncomeCommandHandler(db, TimeProvider.System);
 
         // Act
         await handler.Handle(command, cancellationToken);
@@ -281,7 +281,7 @@ public class DeleteIncomeCommandHandlerTests
         await db.SaveChangesAsync();
 
         var command = new DeleteIncomeCommand(incomeId, null);
-        var handler = new DeleteIncomeCommandHandler(db);
+        var handler = new DeleteIncomeCommandHandler(db, TimeProvider.System);
 
         // Act
         await handler.Handle(command, CancellationToken.None);
@@ -301,7 +301,7 @@ public class DeleteIncomeCommandHandlerTests
         await db.SaveChangesAsync();
 
         var command = new DeleteIncomeCommand(incomeId, string.Empty);
-        var handler = new DeleteIncomeCommandHandler(db);
+        var handler = new DeleteIncomeCommandHandler(db, TimeProvider.System);
 
         // Act
         await handler.Handle(command, CancellationToken.None);

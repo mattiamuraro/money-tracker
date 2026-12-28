@@ -81,6 +81,11 @@ namespace MoneyTracker.Data.EntityFramework
             entity.Property(e => e.ReplacedByTokenHash)
                 .HasMaxLength(64);
 
+            // Optimistic concurrency: two concurrent rotations/revocations of the same token
+            // cannot both succeed (the second UPDATE matches no rows).
+            entity.Property(e => e.RevokedAt)
+                .IsConcurrencyToken();
+
             entity.HasOne(e => e.User)
                 .WithMany(u => u.RefreshTokens)
                 .HasForeignKey(e => e.UserId)
@@ -241,6 +246,11 @@ namespace MoneyTracker.Data.EntityFramework
             entity.HasIndex(e => e.ForecastOccurrenceStatusId);
             entity.HasIndex(e => e.PaymentCategoryId);
             entity.HasIndex(e => new { e.ForecastOccurrenceStatusId, e.ExpectedDate, e.IsIncome });
+
+            // One occurrence per definition and date: protects against concurrent synchronizations
+            // (API and reconciliation worker) inserting duplicates.
+            entity.HasIndex(e => new { e.ForecastDefinitionId, e.IsIncome, e.ExpectedDate })
+                .IsUnique();
         }
 
         private static void ConfigureAuditedEntity<TEntity>(EntityTypeBuilder<TEntity> entity)

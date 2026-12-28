@@ -145,3 +145,7 @@ docker-compose.*.yml
 # Temporary files
 *.tmp
 *.temp
+
+# Test results
+[Tt]est[Rr]esults/
+*.trx

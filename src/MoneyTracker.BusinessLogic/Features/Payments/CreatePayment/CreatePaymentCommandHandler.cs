@@ -21,14 +21,11 @@ public class CreatePaymentCommandHandler(
         if (!validationResult.IsValid)
             throw new FluentValidation.ValidationException(validationResult.Errors);
 
-        if (!string.IsNullOrEmpty(request.IdempotencyKey))
-        {
-            var existing = await dbContext.Payments
-                .AsNoTracking()
-                .FirstOrDefaultAsync(p => p.IdempotencyKey == request.IdempotencyKey, cancellationToken);
-            if (existing != null)
-                return existing.Id;
-        }
+        var idempotencyKey = string.IsNullOrWhiteSpace(request.IdempotencyKey) ? null : request.IdempotencyKey;
+
+        if (idempotencyKey != null
+            && await FindByIdempotencyKeyAsync(idempotencyKey, cancellationToken) is { } existing)
+            return ResolveReplay(existing, request);
 
         var occurrence = request.ForecastOccurrenceId.HasValue
             ? await dbContext.ForecastOccurrences.FirstOrDefaultAsync(
@@ -49,17 +46,19 @@ public class CreatePaymentCommandHandler(
         if (category == null)
             throw new EntityNotFoundException($"PaymentCategory with id {request.PaymentCategoryId} not found");
 
+        var description = request.Description.Trim();
+
         var payment = new Payment
         {
             Id = Guid.CreateVersion7(),
-            Description = request.Description,
-            DescriptionNormalized = request.Description.Trim().ToUpperInvariant(),
+            Description = description,
+            DescriptionNormalized = description.ToUpperInvariant(),
             PaymentCategoryId = request.PaymentCategoryId,
             ForecastOccurrenceId = request.ForecastOccurrenceId,
             Amount = request.Amount,
             Date = request.Date,
             IsOneShot = request.IsOneShot,
-            IdempotencyKey = string.IsNullOrEmpty(request.IdempotencyKey) ? null : request.IdempotencyKey
+            IdempotencyKey = idempotencyKey
         };
 
         if (occurrence != null)
@@ -69,8 +68,51 @@ public class CreatePaymentCommandHandler(
         }
 
         dbContext.Payments.Add(payment);
-        await dbContext.SaveChangesAsync(cancellationToken);
+
+        try
+        {
+            await dbContext.SaveChangesAsync(cancellationToken);
+        }
+        catch (DbUpdateException) when (idempotencyKey != null)
+        {
+            // A concurrent request with the same key won the race (unique index violation).
+            var winner = await FindByIdempotencyKeyAsync(idempotencyKey, cancellationToken);
+            if (winner is null)
+                throw;
+
+            return ResolveReplay(winner, request);
+        }
 
         return payment.Id;
+    }
+
+    private Task<Payment?> FindByIdempotencyKeyAsync(string idempotencyKey, CancellationToken cancellationToken) =>
+        dbContext.Payments
+            .AsNoTracking()
+            .IgnoreQueryFilters()
+            .FirstOrDefaultAsync(p => p.IdempotencyKey == idempotencyKey, cancellationToken);
+
+    private static Guid ResolveReplay(Payment existing, CreatePaymentCommand request)
+    {
+        if (existing.IsDeleted)
+            throw new ConflictException(
+                "The idempotency key has already been used by a payment that was deleted.",
+                entityName: nameof(Payment),
+                entityId: existing.Id.ToString());
+
+        var samePayload = string.Equals(existing.Description.Trim(), request.Description.Trim(), StringComparison.Ordinal)
+            && existing.PaymentCategoryId == request.PaymentCategoryId
+            && existing.Amount == request.Amount
+            && existing.Date == request.Date
+            && existing.IsOneShot == request.IsOneShot
+            && existing.ForecastOccurrenceId == request.ForecastOccurrenceId;
+
+        if (!samePayload)
+            throw new ConflictException(
+                "The idempotency key has already been used with a different payload.",
+                entityName: nameof(Payment),
+                entityId: existing.Id.ToString());
+
+        return existing.Id;
     }
 }

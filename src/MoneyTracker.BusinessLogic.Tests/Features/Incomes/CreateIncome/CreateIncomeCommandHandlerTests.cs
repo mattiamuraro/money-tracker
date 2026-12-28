@@ -104,41 +104,79 @@ public class CreateIncomeCommandHandlerTests
         Assert.Equal(idempotencyKey, income.IdempotencyKey);
     }
 
+    private static async Task<(Guid IncomeId, DateTime Date)> SeedIdempotentIncomeAsync(
+        MoneyTrackerDbContext db, bool isDeleted = false)
+    {
+        var incomeId = Guid.NewGuid();
+        var date = new DateTime(2026, 5, 10);
+        db.Incomes.Add(new Income
+        {
+            Id = incomeId,
+            Description = "Existing Income",
+            Amount = 500m,
+            Date = date,
+            IsDeleted = isDeleted,
+            IdempotencyKey = "duplicate-key"
+        });
+        await db.SaveChangesAsync();
+        return (incomeId, date);
+    }
+
     [Fact]
-    public async Task Handle_ShouldReturnExistingIncomeId_WhenIdempotencyKeyExists()
+    public async Task Handle_ShouldReturnExistingIncomeId_WhenIdempotencyKeyIsReplayedWithSamePayload()
     {
         // Arrange
         using var db = CreateDbContext();
-        var idempotencyKey = "duplicate-key";
-        var existingIncomeId = Guid.NewGuid();
-        var existingIncome = new Income
-        {
-            Id = existingIncomeId,
-            Description = "Existing Income",
-            Amount = 500m,
-            Date = DateTime.UtcNow.AddDays(-1),
-            IdempotencyKey = idempotencyKey
-        };
-        db.Incomes.Add(existingIncome);
-        await db.SaveChangesAsync();
-
+        var (existingIncomeId, date) = await SeedIdempotentIncomeAsync(db);
         var command = new CreateIncomeCommand(
-            description: "New Income",
-            amount: 1000m,
-            date: DateTime.UtcNow,
-            idempotencyKey: idempotencyKey,
-            forecastOccurrenceId: null
-        );
-
-        var handler = CreateHandler(db);
+            description: "Existing Income",
+            amount: 500m,
+            date: date,
+            idempotencyKey: "duplicate-key",
+            forecastOccurrenceId: null);
 
         // Act
-        var result = await handler.Handle(command, CancellationToken.None);
+        var result = await CreateHandler(db).Handle(command, CancellationToken.None);
 
         // Assert
         Assert.Equal(existingIncomeId, result);
-        var incomeCount = await db.Incomes.CountAsync();
-        Assert.Equal(1, incomeCount); // Should not create a new income
+        Assert.Equal(1, await db.Incomes.CountAsync());
+    }
+
+    [Fact]
+    public async Task Handle_ShouldThrowConflict_WhenIdempotencyKeyIsReusedWithDifferentPayload()
+    {
+        // Arrange
+        using var db = CreateDbContext();
+        var (_, date) = await SeedIdempotentIncomeAsync(db);
+        var command = new CreateIncomeCommand(
+            description: "New Income",
+            amount: 1000m,
+            date: date,
+            idempotencyKey: "duplicate-key",
+            forecastOccurrenceId: null);
+
+        // Act & Assert
+        await Assert.ThrowsAsync<ConflictException>(() => CreateHandler(db).Handle(command, CancellationToken.None));
+        Assert.Equal(1, await db.Incomes.IgnoreQueryFilters().CountAsync());
+    }
+
+    [Fact]
+    public async Task Handle_ShouldThrowConflict_WhenIdempotencyKeyBelongsToDeletedIncome()
+    {
+        // Arrange
+        using var db = CreateDbContext();
+        var (_, date) = await SeedIdempotentIncomeAsync(db, isDeleted: true);
+        var command = new CreateIncomeCommand(
+            description: "Existing Income",
+            amount: 500m,
+            date: date,
+            idempotencyKey: "duplicate-key",
+            forecastOccurrenceId: null);
+
+        // Act & Assert
+        await Assert.ThrowsAsync<ConflictException>(() => CreateHandler(db).Handle(command, CancellationToken.None));
+        Assert.Equal(1, await db.Incomes.IgnoreQueryFilters().CountAsync());
     }
 
     [Fact]

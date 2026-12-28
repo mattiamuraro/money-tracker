@@ -1,3 +1,4 @@
+using MoneyTracker.BusinessLogic.Common.Time;
 using Microsoft.AspNetCore.Mvc;
 using MoneyTracker.Api.Endpoints.ForecastExpenses.Contracts;
 using MoneyTracker.Api.ExtensionMethods;
@@ -23,11 +24,12 @@ public static class ForecastExpenseEndpoints
 
         group.MapGet("/", static async (
                 [FromServices] IHandler<GetForecastExpenseRowsQuery, List<ForecastExpenseDto>> getForecastRowsHandler,
+                [FromServices] TimeProvider timeProvider,
                 [FromQuery] DateOnly? startDate,
                 [FromQuery] DateOnly? endDate,
                 CancellationToken cancellationToken) =>
             {
-                var query = CreateGetForecastExpenseRowsQuery(startDate, endDate);
+                var query = CreateGetForecastExpenseRowsQuery(startDate, endDate, timeProvider);
                 var forecasts = await getForecastRowsHandler.Handle(query, cancellationToken);
                 var response = forecasts.Select(static forecast => new ForecastExpenseRowResponse
                 {
@@ -197,10 +199,11 @@ public static class ForecastExpenseEndpoints
         return app;
     }
 
-    private static GetForecastExpenseRowsQuery CreateGetForecastExpenseRowsQuery(DateOnly? startDate, DateOnly? endDate)
+    private static GetForecastExpenseRowsQuery CreateGetForecastExpenseRowsQuery(DateOnly? startDate, DateOnly? endDate, TimeProvider timeProvider)
     {
-        var start = startDate ?? DateOnly.FromDateTime(DateTime.Today);
-        var end = endDate ?? DateOnly.FromDateTime(DateTime.Today.AddMonths(1));
+        var today = timeProvider.GetLocalToday();
+        var start = startDate ?? today;
+        var end = endDate ?? today.AddMonths(1);
 
         return new GetForecastExpenseRowsQuery(start, end);
     }

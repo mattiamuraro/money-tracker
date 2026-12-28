@@ -260,6 +260,55 @@ public sealed class JwtTokenValidationIntegrationTests : IDisposable
             $"Expected 403 or 401 for read-only token on write endpoint, got {response.StatusCode}");
     }
 
+    /// <summary>
+    /// A correctly signed token for a user that does not exist must be rejected (security stamp check).
+    /// </summary>
+    [Fact]
+    public async Task Token_ForNonExistentUser_IsRejected()
+    {
+        using var client = _factory.CreateClient();
+        Authorize(client, BuildTokenWithStamp(Guid.NewGuid(), Guid.NewGuid()));
+
+        var response = await client.GetAsync("/api/v1/categories");
+
+        Assert.Equal(HttpStatusCode.Unauthorized, response.StatusCode);
+    }
+
+    /// <summary>
+    /// A correctly signed token for an existing user is rejected when its security stamp is missing or stale.
+    /// </summary>
+    [Fact]
+    public async Task Token_WithMissingOrStaleSecurityStamp_IsRejected()
+    {
+        using var client = _factory.CreateClient();
+        var userId = await _factory.SeedTestUserAsync(client, $"stamp-{Guid.NewGuid():N}@test.com", "StampPass#1234");
+
+        Authorize(client, BuildValidHs256Token(userId));
+        Assert.Equal(HttpStatusCode.Unauthorized, (await client.GetAsync("/api/v1/categories")).StatusCode);
+
+        Authorize(client, BuildTokenWithStamp(userId, Guid.NewGuid()));
+        Assert.Equal(HttpStatusCode.Unauthorized, (await client.GetAsync("/api/v1/categories")).StatusCode);
+    }
+
+    private static string BuildTokenWithStamp(Guid userId, Guid stamp)
+    {
+        var key = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(ApiWebFactory.TestJwtKey));
+        var token = new JwtSecurityToken(
+            issuer: "MoneyTracker.Api.Tests",
+            audience: "MoneyTracker.Tests",
+            claims:
+            [
+                new Claim(ClaimTypes.NameIdentifier, userId.ToString()),
+                new Claim(AuthAuthorization.SecurityStampClaimType, stamp.ToString()),
+                new Claim(AuthAuthorization.PermissionClaimType, AuthAuthorization.Permissions.Read),
+                new Claim(AuthAuthorization.PermissionClaimType, AuthAuthorization.Permissions.Write)
+            ],
+            expires: DateTime.UtcNow.AddHours(1),
+            signingCredentials: new SigningCredentials(key, SecurityAlgorithms.HmacSha256));
+
+        return new JwtSecurityTokenHandler().WriteToken(token);
+    }
+
     // ── private helpers ──────────────────────────────────────────────────────
 
     private static void Authorize(HttpClient client, string token) =>

@@ -76,7 +76,7 @@ public class SynchronizeForecastOccurrencesCommandHandlerTests
 
         await db.SaveChangesAsync();
 
-        var handler = new SynchronizeForecastOccurrencesCommandHandler(db);
+        var handler = new SynchronizeForecastOccurrencesCommandHandler(db, TimeProvider.System);
 
         await handler.Handle(new SynchronizeForecastOccurrencesCommand(), CancellationToken.None);
 
@@ -135,7 +135,7 @@ public class SynchronizeForecastOccurrencesCommandHandlerTests
 
         await db.SaveChangesAsync();
 
-        var handler = new SynchronizeForecastOccurrencesCommandHandler(db);
+        var handler = new SynchronizeForecastOccurrencesCommandHandler(db, TimeProvider.System);
         await handler.Handle(new SynchronizeForecastOccurrencesCommand(), CancellationToken.None);
 
         var occurrence = await db.ForecastOccurrences.SingleAsync(x => x.ForecastDefinitionId == forecastId && x.ExpectedDate == expectedDate);
@@ -180,7 +180,7 @@ public class SynchronizeForecastOccurrencesCommandHandlerTests
 
         await db.SaveChangesAsync();
 
-        var handler = new SynchronizeForecastOccurrencesCommandHandler(db);
+        var handler = new SynchronizeForecastOccurrencesCommandHandler(db, TimeProvider.System);
         await handler.Handle(new SynchronizeForecastOccurrencesCommand(), CancellationToken.None);
 
         var occurrence = await db.ForecastOccurrences.SingleAsync(x => x.ForecastDefinitionId == forecastId && x.ExpectedDate == occurrenceDate);
@@ -229,7 +229,7 @@ public class SynchronizeForecastOccurrencesCommandHandlerTests
 
         await db.SaveChangesAsync();
 
-        var handler = new SynchronizeForecastOccurrencesCommandHandler(db);
+        var handler = new SynchronizeForecastOccurrencesCommandHandler(db, TimeProvider.System);
         await handler.Handle(new SynchronizeForecastOccurrencesCommand(), CancellationToken.None);
 
         var occurrence = await db.ForecastOccurrences.SingleAsync(x => x.ForecastDefinitionId == forecastId && x.ExpectedDate == occurrenceDate);
@@ -260,7 +260,7 @@ public class SynchronizeForecastOccurrencesCommandHandlerTests
 
         await db.SaveChangesAsync();
 
-        var handler = new SynchronizeForecastOccurrencesCommandHandler(db);
+        var handler = new SynchronizeForecastOccurrencesCommandHandler(db, TimeProvider.System);
         var cts = new CancellationTokenSource();
         cts.Cancel();
 

@@ -1,13 +1,14 @@
 using Microsoft.EntityFrameworkCore;
 using MoneyTracker.BusinessLogic.Common.Exceptions;
 using MoneyTracker.BusinessLogic.Common.Handlers;
+using MoneyTracker.BusinessLogic.Common.Time;
 using MoneyTracker.BusinessLogic.Features.Payments.DeletePayment.ExtensionMethods;
 using MoneyTracker.Data;
 using MoneyTracker.Data.EntityFramework;
 
 namespace MoneyTracker.BusinessLogic.Features.Incomes.DeleteIncome;
 
-public class DeleteIncomeCommandHandler(MoneyTrackerDbContext dbContext)
+public class DeleteIncomeCommandHandler(MoneyTrackerDbContext dbContext, TimeProvider timeProvider)
     : IHandler<DeleteIncomeCommand>
 {
     public async Task Handle(DeleteIncomeCommand request, CancellationToken cancellationToken)
@@ -36,12 +37,12 @@ public class DeleteIncomeCommandHandler(MoneyTrackerDbContext dbContext)
         await dbContext.SaveChangesAsync(cancellationToken);
     }
 
-    private static Guid ResolveOccurrenceStatusId(DateOnly expectedDate, ForecastOccurrenceDeleteAction action) =>
+    private Guid ResolveOccurrenceStatusId(DateOnly expectedDate, ForecastOccurrenceDeleteAction action) =>
         action switch
         {
             ForecastOccurrenceDeleteAction.Reopen => ForecastOccurrenceStatus.PendingId,
             ForecastOccurrenceDeleteAction.Skip => ForecastOccurrenceStatus.SkippedId,
-            _ => expectedDate >= DateOnly.FromDateTime(DateTime.Today)
+            _ => expectedDate >= timeProvider.GetLocalToday()
                 ? ForecastOccurrenceStatus.PendingId
                 : ForecastOccurrenceStatus.SkippedId
         };
