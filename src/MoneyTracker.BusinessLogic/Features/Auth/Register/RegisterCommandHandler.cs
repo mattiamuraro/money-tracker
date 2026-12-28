@@ -8,6 +8,7 @@ using MoneyTracker.BusinessLogic.Features.Auth.ExtensionMethods;
 using MoneyTracker.BusinessLogic.Features.Auth.Options;
 using MoneyTracker.Data;
 using MoneyTracker.Data.EntityFramework;
+using MoneyTracker.BusinessLogic.Common.Localization;
 
 namespace MoneyTracker.BusinessLogic.Features.Auth.Register;
 
@@ -27,7 +28,7 @@ public class RegisterCommandHandler(
     public async Task<RegisterAuthTokenDto> Handle(RegisterCommand command, CancellationToken cancellationToken)
     {
         if (!_authOptions.AllowRegistration)
-            throw new ForbiddenException("Registration is currently disabled.");
+            throw new ForbiddenException(LocalizedMessage.Of("RegistrationDisabled"));
 
         var validationResult = await validator.ValidateAsync(command, cancellationToken);
         if (!validationResult.IsValid)
@@ -36,7 +37,7 @@ public class RegisterCommandHandler(
         var username = command.Username.Trim();
         var usernameTaken = await dbContext.Users.AnyAsync(u => u.Username == username, cancellationToken);
         if (usernameTaken)
-            throw new ConflictException("Username is already taken.");
+            throw new ConflictException(LocalizedMessage.Of("UsernameTaken"));
 
         var passwordHash = passwordHasher.HashPassword(null!, command.Password);
         var user = new User

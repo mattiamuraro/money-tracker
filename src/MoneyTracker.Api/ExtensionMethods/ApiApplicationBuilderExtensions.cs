@@ -1,8 +1,9 @@
+using System.Globalization;
 using System.Reflection;
 using Microsoft.AspNetCore.Diagnostics.HealthChecks;
+using Microsoft.AspNetCore.Localization;
 using Microsoft.Extensions.Options;
 using MoneyTracker.Api.Endpoints.Auth;
-using MoneyTracker.Api.Endpoints.Dashboard;
 using MoneyTracker.Api.Endpoints.ForecastExpenses;
 using MoneyTracker.Api.Endpoints.ForecastIncomes;
 using MoneyTracker.Api.Endpoints.ForecastRecurrenceRuleTypes;
@@ -30,6 +31,8 @@ internal static class ApiApplicationBuilderExtensions
 
         app.UseHttpsRedirection();
         app.UseCorrelationId();
+        // Before the exception handler, so that error messages use the client's language.
+        app.UseRequestLocalization(CreateLocalizationOptions());
         app.UseRequestObservability();
         app.UseMiddleware<GlobalExceptionHandlingMiddleware>();
         app.UseSecurityHeaders();
@@ -45,6 +48,23 @@ internal static class ApiApplicationBuilderExtensions
         app.UseAuthentication();
         app.UseAuthorization();
         app.UseUserScope();
+    }
+
+    /// <summary>
+    /// Only the UI culture follows Accept-Language (English or Italian): it selects the language of
+    /// error and validation messages. Formatting/parsing culture stays invariant.
+    /// </summary>
+    private static RequestLocalizationOptions CreateLocalizationOptions()
+    {
+        var options = new RequestLocalizationOptions
+        {
+            DefaultRequestCulture = new RequestCulture(CultureInfo.InvariantCulture, new CultureInfo("en")),
+            SupportedCultures = [CultureInfo.InvariantCulture],
+            SupportedUICultures = [new CultureInfo("en"), new CultureInfo("it")],
+            FallBackToParentUICultures = true,
+        };
+        options.RequestCultureProviders = [new AcceptLanguageHeaderRequestCultureProvider()];
+        return options;
     }
 
     internal static void LogApiStartup(this WebApplication app)
@@ -92,7 +112,6 @@ internal static class ApiApplicationBuilderExtensions
         app.AddForecastRecurrenceRuleTypeApis();
         app.AddForecastIncomeApis();
         app.AddForecastExpenseApis();
-        app.AddDashboardApis();
         app.MapHealthChecks("/health/ready");
         app.MapHealthChecks("/health/live", new HealthCheckOptions
         {

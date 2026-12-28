@@ -5,6 +5,7 @@ using MoneyTracker.BusinessLogic.Common.Handlers;
 using MoneyTracker.BusinessLogic.Features.Forecasts.Shared;
 using MoneyTracker.Data;
 using MoneyTracker.Data.EntityFramework;
+using MoneyTracker.BusinessLogic.Common.Localization;
 
 namespace MoneyTracker.BusinessLogic.Features.ForecastIncomes.UpdateForecastIncomeDefinition;
 
@@ -25,7 +26,7 @@ public class UpdateForecastIncomeDefinitionCommandHandler(
             .FirstOrDefaultAsync(x => x.Id == command.Id && x.IsActive, cancellationToken);
 
         if (forecastIncome is null)
-            throw new EntityNotFoundException($"No active forecast income found with ID '{command.Id}'.");
+            throw new EntityNotFoundException(LocalizedMessage.Of("ActiveForecastIncomeNotFound", command.Id));
 
         forecastIncome.Description = command.Description;
         forecastIncome.Amount = command.Amount;

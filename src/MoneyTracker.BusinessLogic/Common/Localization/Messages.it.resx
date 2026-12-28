@@ -1,0 +1,207 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype">
+    <value>text/microsoft-resx</value>
+  </resheader>
+  <resheader name="version">
+    <value>2.0</value>
+  </resheader>
+  <resheader name="reader">
+    <value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <resheader name="writer">
+    <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+    <data name="ActiveForecastExpenseNotFound" xml:space="preserve">
+    <value>Nessuna spesa ricorrente attiva con ID '{0}'.</value>
+  </data>
+  <data name="ActiveForecastIncomeNotFound" xml:space="preserve">
+    <value>Nessuna entrata ricorrente attiva con ID '{0}'.</value>
+  </data>
+  <data name="AmountMaxTwoDecimals" xml:space="preserve">
+    <value>L'importo può avere al massimo 2 decimali.</value>
+  </data>
+  <data name="AmountMustBePositive" xml:space="preserve">
+    <value>L'importo deve essere maggiore di 0.</value>
+  </data>
+  <data name="AmountRequired" xml:space="preserve">
+    <value>L'importo è obbligatorio.</value>
+  </data>
+  <data name="CategoryCodeAlreadyExists" xml:space="preserve">
+    <value>Esiste già una categoria con codice '{0}'.</value>
+  </data>
+  <data name="CategoryCodeFormat" xml:space="preserve">
+    <value>Il codice può contenere solo lettere maiuscole e numeri.</value>
+  </data>
+  <data name="CategoryCodeRequired" xml:space="preserve">
+    <value>Il codice è obbligatorio.</value>
+  </data>
+  <data name="CategoryCodeTooLong" xml:space="preserve">
+    <value>Il codice non può superare i 5 caratteri.</value>
+  </data>
+  <data name="CategoryHasPayments" xml:space="preserve">
+    <value>Non puoi eliminare una categoria che ha delle spese associate (anche eliminate).</value>
+  </data>
+  <data name="CategoryIdRequired" xml:space="preserve">
+    <value>L'ID della categoria è obbligatorio.</value>
+  </data>
+  <data name="CategoryNameRequired" xml:space="preserve">
+    <value>Il nome è obbligatorio.</value>
+  </data>
+  <data name="CategoryNameTooLong" xml:space="preserve">
+    <value>Il nome non può superare i 50 caratteri.</value>
+  </data>
+  <data name="CategoryUsedByForecasts" xml:space="preserve">
+    <value>Non puoi eliminare una categoria usata da spese ricorrenti o dalle loro scadenze.</value>
+  </data>
+  <data name="CurrentPasswordRequired" xml:space="preserve">
+    <value>La password attuale è obbligatoria.</value>
+  </data>
+  <data name="DateRangeTooLong" xml:space="preserve">
+    <value>L'intervallo di date non può superare 366 giorni.</value>
+  </data>
+  <data name="DateRequired" xml:space="preserve">
+    <value>La data è obbligatoria.</value>
+  </data>
+  <data name="DescriptionRequired" xml:space="preserve">
+    <value>La descrizione è obbligatoria.</value>
+  </data>
+  <data name="DescriptionTooLong" xml:space="preserve">
+    <value>La descrizione non può superare i 100 caratteri.</value>
+  </data>
+  <data name="EndDateBeforeStartDate" xml:space="preserve">
+    <value>La data di fine deve essere uguale o successiva a quella di inizio.</value>
+  </data>
+  <data name="ExpenseForecastCategoryRequired" xml:space="preserve">
+    <value>Le spese ricorrenti richiedono una categoria.</value>
+  </data>
+  <data name="ForecastExpenseNotFound" xml:space="preserve">
+    <value>Nessuna spesa ricorrente con ID '{0}'.</value>
+  </data>
+  <data name="ForecastExpenseOccurrenceNotFound" xml:space="preserve">
+    <value>Scadenza della spesa ricorrente con id {0} non trovata.</value>
+  </data>
+  <data name="ForecastIncomeNotFound" xml:space="preserve">
+    <value>Nessuna entrata ricorrente con ID '{0}'.</value>
+  </data>
+  <data name="ForecastIncomeOccurrenceNotFound" xml:space="preserve">
+    <value>Scadenza dell'entrata ricorrente con id {0} non trovata.</value>
+  </data>
+  <data name="ForecastOccurrenceNotFound" xml:space="preserve">
+    <value>Previsione con id {0} non trovata.</value>
+  </data>
+  <data name="ForecastOccurrenceNotPending" xml:space="preserve">
+    <value>La previsione con id {0} non è più in attesa: potrebbe essere già stata registrata o scartata.</value>
+  </data>
+  <data name="IdempotencyKeyPayloadMismatch" xml:space="preserve">
+    <value>La chiave di idempotenza è già stata usata con dati diversi.</value>
+  </data>
+  <data name="IdempotencyKeyTooLong" xml:space="preserve">
+    <value>La chiave di idempotenza non può superare i 256 caratteri.</value>
+  </data>
+  <data name="IdempotencyKeyUsedByDeletedIncome" xml:space="preserve">
+    <value>La chiave di idempotenza è già stata usata da un'entrata poi eliminata.</value>
+  </data>
+  <data name="IdempotencyKeyUsedByDeletedPayment" xml:space="preserve">
+    <value>La chiave di idempotenza è già stata usata da una spesa poi eliminata.</value>
+  </data>
+  <data name="IncomeForecastAlreadyRecorded" xml:space="preserve">
+    <value>Nel frattempo la previsione per cui era stata registrata questa entrata è stata registrata da un altro movimento.</value>
+  </data>
+  <data name="IncomeIdRequired" xml:space="preserve">
+    <value>L'ID dell'entrata è obbligatorio.</value>
+  </data>
+  <data name="IncomeNotFound" xml:space="preserve">
+    <value>Entrata con id {0} non trovata.</value>
+  </data>
+  <data name="IntervalMustBePositive" xml:space="preserve">
+    <value>L'intervallo deve essere maggiore di 0.</value>
+  </data>
+  <data name="InvalidOccurrenceAction" xml:space="preserve">
+    <value>L'azione sulla previsione deve essere Auto, Reopen o Skip.</value>
+  </data>
+  <data name="IsOneShotRequired" xml:space="preserve">
+    <value>Indica se la spesa è una tantum.</value>
+  </data>
+  <data name="NewPasswordRequired" xml:space="preserve">
+    <value>La nuova password è obbligatoria.</value>
+  </data>
+  <data name="NewPasswordSameAsCurrent" xml:space="preserve">
+    <value>La nuova password deve essere diversa da quella attuale.</value>
+  </data>
+  <data name="OccurrenceDefinitionDeleted" xml:space="preserve">
+    <value>La voce ricorrente di questa previsione è stata eliminata.</value>
+  </data>
+  <data name="OnlyPendingOccurrencesCanBeDiscarded" xml:space="preserve">
+    <value>Si possono scartare solo le previsioni in attesa.</value>
+  </data>
+  <data name="OnlySkippedOccurrencesCanBeReopened" xml:space="preserve">
+    <value>Solo le previsioni saltate possono tornare in attesa.</value>
+  </data>
+  <data name="PasswordNeedsDigit" xml:space="preserve">
+    <value>La password deve contenere almeno un numero.</value>
+  </data>
+  <data name="PasswordNeedsLowercase" xml:space="preserve">
+    <value>La password deve contenere almeno una lettera minuscola.</value>
+  </data>
+  <data name="PasswordNeedsSpecialCharacter" xml:space="preserve">
+    <value>La password deve contenere almeno un carattere speciale.</value>
+  </data>
+  <data name="PasswordNeedsUppercase" xml:space="preserve">
+    <value>La password deve contenere almeno una lettera maiuscola.</value>
+  </data>
+  <data name="PasswordRequired" xml:space="preserve">
+    <value>La password è obbligatoria.</value>
+  </data>
+  <data name="PasswordTooCommon" xml:space="preserve">
+    <value>Password troppo comune. Scegline una più sicura.</value>
+  </data>
+  <data name="PasswordTooLong" xml:space="preserve">
+    <value>La password non può superare i {0} caratteri.</value>
+  </data>
+  <data name="PasswordTooShort" xml:space="preserve">
+    <value>La password deve avere almeno {0} caratteri.</value>
+  </data>
+  <data name="PaymentCategoryIdNotFound" xml:space="preserve">
+    <value>Categoria con id {0} non trovata.</value>
+  </data>
+  <data name="PaymentCategoryNotFound" xml:space="preserve">
+    <value>Categoria con id {0} non trovata.</value>
+  </data>
+  <data name="PaymentCategoryRequired" xml:space="preserve">
+    <value>La categoria è obbligatoria.</value>
+  </data>
+  <data name="PaymentForecastAlreadyRecorded" xml:space="preserve">
+    <value>Nel frattempo la previsione per cui era stata registrata questa spesa è stata registrata da un altro movimento.</value>
+  </data>
+  <data name="PaymentIdRequired" xml:space="preserve">
+    <value>L'ID della spesa è obbligatorio.</value>
+  </data>
+  <data name="PaymentNotFound" xml:space="preserve">
+    <value>Spesa con id {0} non trovata.</value>
+  </data>
+  <data name="RecurrenceEndBeforeStart" xml:space="preserve">
+    <value>La data di fine non può precedere quella di inizio.</value>
+  </data>
+  <data name="RefreshTokenRequired" xml:space="preserve">
+    <value>Il token di aggiornamento è obbligatorio.</value>
+  </data>
+  <data name="RegistrationDisabled" xml:space="preserve">
+    <value>La registrazione è attualmente disabilitata.</value>
+  </data>
+  <data name="RequestedPaymentCategoryNotFound" xml:space="preserve">
+    <value>La categoria richiesta non esiste.</value>
+  </data>
+  <data name="UserIdRequired" xml:space="preserve">
+    <value>L'identificativo utente è obbligatorio.</value>
+  </data>
+  <data name="UsernameRequired" xml:space="preserve">
+    <value>Il nome utente è obbligatorio.</value>
+  </data>
+  <data name="UsernameTaken" xml:space="preserve">
+    <value>Nome utente già in uso.</value>
+  </data>
+  <data name="UsernameTooLong" xml:space="preserve">
+    <value>Il nome utente non può superare i 50 caratteri.</value>
+  </data>
+</root>

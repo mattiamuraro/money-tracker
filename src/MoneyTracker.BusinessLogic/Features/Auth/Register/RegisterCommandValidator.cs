@@ -1,6 +1,7 @@
 using FluentValidation;
 using Microsoft.Extensions.Options;
 using MoneyTracker.BusinessLogic.Features.Auth.Options;
+using MoneyTracker.BusinessLogic.Common.Localization;
 
 namespace MoneyTracker.BusinessLogic.Features.Auth.Register;
 
@@ -16,18 +17,18 @@ public class RegisterCommandValidator : AbstractValidator<RegisterCommand>
         var options = passwordPolicyOptions.Value;
 
         RuleFor(x => x.Username)
-            .NotEmpty().WithMessage("Username is required.")
-            .MaximumLength(50).WithMessage("Username cannot exceed 50 characters.");
+            .NotEmpty().WithMessage(_ => Messages.Get("UsernameRequired"))
+            .MaximumLength(50).WithMessage(_ => Messages.Get("UsernameTooLong"));
 
         RuleFor(x => x.Password)
-            .NotEmpty().WithMessage("Password is required.")
-            .MinimumLength(options.MinimumLength).WithMessage($"Password must be at least {options.MinimumLength} characters.")
-            .MaximumLength(options.MaximumLength).WithMessage($"Password cannot exceed {options.MaximumLength} characters.")
-            .Matches("[A-Z]").WithMessage("Password must contain at least one uppercase letter.")
-            .Matches("[a-z]").WithMessage("Password must contain at least one lowercase letter.")
-            .Matches("[0-9]").WithMessage("Password must contain at least one number.")
-            .Matches("[^a-zA-Z0-9]").WithMessage("Password must contain at least one special character.")
+            .NotEmpty().WithMessage(_ => Messages.Get("PasswordRequired"))
+            .MinimumLength(options.MinimumLength).WithMessage(_ => Messages.Get("PasswordTooShort", options.MinimumLength))
+            .MaximumLength(options.MaximumLength).WithMessage(_ => Messages.Get("PasswordTooLong", options.MaximumLength))
+            .Matches("[A-Z]").WithMessage(_ => Messages.Get("PasswordNeedsUppercase"))
+            .Matches("[a-z]").WithMessage(_ => Messages.Get("PasswordNeedsLowercase"))
+            .Matches("[0-9]").WithMessage(_ => Messages.Get("PasswordNeedsDigit"))
+            .Matches("[^a-zA-Z0-9]").WithMessage(_ => Messages.Get("PasswordNeedsSpecialCharacter"))
             .Must(password => !options.BlockedPasswords.Contains(password, StringComparer.OrdinalIgnoreCase))
-            .WithMessage("Password is too common. Please choose a stronger password.");
+            .WithMessage(_ => Messages.Get("PasswordTooCommon"));
     }
 }

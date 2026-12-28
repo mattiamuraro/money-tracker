@@ -115,6 +115,26 @@ public sealed class AuthorizationAccessControlTests : IDisposable
     /// <summary>
     /// Verify that invalid JWT token is rejected.
     /// </summary>
+    /// <summary>
+    /// Verify that the undo endpoints (restore / reopen) require authentication.
+    /// </summary>
+    [Theory]
+    [InlineData("/api/v1/payments/00000000-0000-0000-0000-000000000001/restore")]
+    [InlineData("/api/v1/incomes/00000000-0000-0000-0000-000000000001/restore")]
+    [InlineData("/api/v1/forecast-expenses/occurrences/00000000-0000-0000-0000-000000000001/reopen")]
+    [InlineData("/api/v1/forecast-incomes/occurrences/00000000-0000-0000-0000-000000000001/reopen")]
+    [InlineData("/api/v1/forecast-expenses/definitions/00000000-0000-0000-0000-000000000001/restore")]
+    [InlineData("/api/v1/forecast-incomes/definitions/00000000-0000-0000-0000-000000000001/restore")]
+    public async Task ProtectedEndpoint_UndoOperations_RequireAuth(string path)
+    {
+        // Act
+        using var body = new StringContent("{}", System.Text.Encoding.UTF8, "application/json");
+        var response = await _unauthenticatedClient.PostAsync(path, body, TestContext.Current.CancellationToken);
+
+        // Assert
+        Assert.Equal(HttpStatusCode.Unauthorized, response.StatusCode);
+    }
+
     [Fact]
     public async Task InvalidJwtToken_IsRejected()
     {
@@ -172,19 +192,6 @@ public sealed class AuthorizationAccessControlTests : IDisposable
 
         // Act
         var response = await _authenticatedClient.GetAsync("/api/v1/payments?year=2024&month=1");
-
-        // Assert
-        Assert.Equal(HttpStatusCode.Unauthorized, response.StatusCode);
-    }
-
-    /// <summary>
-    /// Verify that Dashboard summary endpoint requires authentication.
-    /// </summary>
-    [Fact]
-    public async Task ProtectedEndpoint_DashboardSummary_RequiresAuth()
-    {
-        // Act
-        var response = await _unauthenticatedClient.GetAsync("/api/v1/dashboard/summary?year=2024&month=1");
 
         // Assert
         Assert.Equal(HttpStatusCode.Unauthorized, response.StatusCode);

@@ -4,6 +4,7 @@ using MoneyTracker.BusinessLogic.Common.Exceptions;
 using MoneyTracker.BusinessLogic.Common.Handlers;
 using MoneyTracker.Data;
 using MoneyTracker.Data.EntityFramework;
+using MoneyTracker.BusinessLogic.Common.Localization;
 
 namespace MoneyTracker.BusinessLogic.Features.PaymentCategories.CreateCategory;
 
@@ -24,7 +25,7 @@ public class CreateCategoryCommandHandler(
         var categoryExists = await dbContext.PaymentCategories
             .AnyAsync(c => c.Code == command.Code, cancellationToken);
         if (categoryExists)
-            throw new ConflictException($"Category with code '{command.Code}' already exists.");
+            throw new ConflictException(LocalizedMessage.Of("CategoryCodeAlreadyExists", command.Code));
 
         var category = new PaymentCategory
         {

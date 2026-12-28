@@ -22,17 +22,6 @@ import {
   PaymentRow,
 } from './features/payments/payment.models';
 
-export interface DashboardSummary {
-  paymentsCount: number;
-  paymentTotal: number;
-  latestPaymentDescription: string | null;
-  latestPaymentDate: string | null;
-  forecastIncomeTotal: number;
-  forecastExpenseTotal: number;
-  forecastBalance: number;
-  nextUpcomingExpenseDescription: string | null;
-}
-
 @Injectable({
   providedIn: 'root',
 })
@@ -50,7 +39,7 @@ export class MoneyTrackerApiService {
       this.httpClient.post<string>(`${this.apiBaseUrl}/categories`, {
         name: model.name,
         code: model.code,
-      })
+      }),
     );
   }
 
@@ -59,7 +48,7 @@ export class MoneyTrackerApiService {
       this.httpClient.put<void>(`${this.apiBaseUrl}/categories/${id}`, {
         name: model.name,
         code: model.code,
-      })
+      }),
     );
   }
 
@@ -77,7 +66,7 @@ export class MoneyTrackerApiService {
     }
 
     return firstValueFrom(
-      this.httpClient.get<PaginatedResponse<PaymentRow>>(`${this.apiBaseUrl}/payments`, { params })
+      this.httpClient.get<PaginatedResponse<PaymentRow>>(`${this.apiBaseUrl}/payments`, { params }),
     );
   }
 
@@ -91,7 +80,7 @@ export class MoneyTrackerApiService {
     }
 
     return firstValueFrom(
-      this.httpClient.get<PaginatedResponse<IncomeRow>>(`${this.apiBaseUrl}/incomes`, { params })
+      this.httpClient.get<PaginatedResponse<IncomeRow>>(`${this.apiBaseUrl}/incomes`, { params }),
     );
   }
 
@@ -105,7 +94,7 @@ export class MoneyTrackerApiService {
         date: model.date,
         isOneShot: model.isOneShot,
         createdBy: 'MoneyTracker.Frontend',
-      })
+      }),
     );
   }
 
@@ -116,7 +105,7 @@ export class MoneyTrackerApiService {
         forecastOccurrenceId: model.forecastOccurrenceId || null,
         amount: model.amount,
         date: model.date,
-      })
+      }),
     );
   }
 
@@ -129,7 +118,7 @@ export class MoneyTrackerApiService {
         date: model.date,
         isOneShot: model.isOneShot,
         modifiedBy: 'MoneyTracker.Frontend',
-      })
+      }),
     );
   }
 
@@ -139,70 +128,145 @@ export class MoneyTrackerApiService {
         description: model.description,
         amount: model.amount,
         date: model.date,
-      })
+      }),
     );
   }
 
   deletePayment(id: string, occurrenceAction?: OccurrenceDeleteAction): Promise<void> {
-    const params = occurrenceAction ? new HttpParams().set('occurrenceAction', occurrenceAction) : undefined;
-    return firstValueFrom(this.httpClient.delete<void>(`${this.apiBaseUrl}/payments/${id}`, { params }));
+    const params = occurrenceAction
+      ? new HttpParams().set('occurrenceAction', occurrenceAction)
+      : undefined;
+    return firstValueFrom(
+      this.httpClient.delete<void>(`${this.apiBaseUrl}/payments/${id}`, { params }),
+    );
   }
 
   deleteIncome(id: string, occurrenceAction?: OccurrenceDeleteAction): Promise<void> {
-    const params = occurrenceAction ? new HttpParams().set('occurrenceAction', occurrenceAction) : undefined;
-    return firstValueFrom(this.httpClient.delete<void>(`${this.apiBaseUrl}/incomes/${id}`, { params }));
+    const params = occurrenceAction
+      ? new HttpParams().set('occurrenceAction', occurrenceAction)
+      : undefined;
+    return firstValueFrom(
+      this.httpClient.delete<void>(`${this.apiBaseUrl}/incomes/${id}`, { params }),
+    );
   }
 
   getForecastIncomeRows(startDate: string, endDate: string): Promise<ForecastIncomeRow[]> {
     const params = new HttpParams().set('startDate', startDate).set('endDate', endDate);
-    return firstValueFrom(this.httpClient.get<ForecastIncomeRow[]>(`${this.apiBaseUrl}/forecast-incomes`, { params }));
+    return firstValueFrom(
+      this.httpClient.get<ForecastIncomeRow[]>(`${this.apiBaseUrl}/forecast-incomes`, { params }),
+    );
   }
 
   getForecastExpenseRows(startDate: string, endDate: string): Promise<ForecastExpenseRow[]> {
     const params = new HttpParams().set('startDate', startDate).set('endDate', endDate);
-    return firstValueFrom(this.httpClient.get<ForecastExpenseRow[]>(`${this.apiBaseUrl}/forecast-expenses`, { params }));
-  }
-
-  getDashboardSummary(month: string): Promise<DashboardSummary> {
-    const params = new HttpParams().set('month', month);
     return firstValueFrom(
-      this.httpClient.get<DashboardSummary>(`${this.apiBaseUrl}/dashboard/summary`, { params })
+      this.httpClient.get<ForecastExpenseRow[]>(`${this.apiBaseUrl}/forecast-expenses`, { params }),
     );
   }
 
   getForecastIncomeOccurrences(month: string): Promise<ForecastOccurrenceRow[]> {
     const params = new HttpParams().set('month', month);
-    return firstValueFrom(this.httpClient.get<ForecastOccurrenceRow[]>(`${this.apiBaseUrl}/forecast-incomes/occurrences`, { params }));
+    return firstValueFrom(
+      this.httpClient.get<ForecastOccurrenceRow[]>(
+        `${this.apiBaseUrl}/forecast-incomes/occurrences`,
+        { params },
+      ),
+    );
   }
 
   getForecastExpenseOccurrences(month: string): Promise<ForecastOccurrenceRow[]> {
     const params = new HttpParams().set('month', month);
-    return firstValueFrom(this.httpClient.get<ForecastOccurrenceRow[]>(`${this.apiBaseUrl}/forecast-expenses/occurrences`, { params }));
+    return firstValueFrom(
+      this.httpClient.get<ForecastOccurrenceRow[]>(
+        `${this.apiBaseUrl}/forecast-expenses/occurrences`,
+        { params },
+      ),
+    );
   }
 
   discardForecastIncomeOccurrence(id: string): Promise<void> {
-    return firstValueFrom(this.httpClient.delete<void>(`${this.apiBaseUrl}/forecast-incomes/occurrences/${id}`));
+    return firstValueFrom(
+      this.httpClient.delete<void>(`${this.apiBaseUrl}/forecast-incomes/occurrences/${id}`),
+    );
   }
 
   discardForecastExpenseOccurrence(id: string): Promise<void> {
-    return firstValueFrom(this.httpClient.delete<void>(`${this.apiBaseUrl}/forecast-expenses/occurrences/${id}`));
+    return firstValueFrom(
+      this.httpClient.delete<void>(`${this.apiBaseUrl}/forecast-expenses/occurrences/${id}`),
+    );
+  }
+
+  // ── Undo ── (the API requires a JSON body on POST, hence the empty object)
+
+  restorePayment(id: string): Promise<void> {
+    return firstValueFrom(
+      this.httpClient.post<void>(`${this.apiBaseUrl}/payments/${id}/restore`, {}),
+    );
+  }
+
+  restoreIncome(id: string): Promise<void> {
+    return firstValueFrom(
+      this.httpClient.post<void>(`${this.apiBaseUrl}/incomes/${id}/restore`, {}),
+    );
+  }
+
+  restoreForecastIncomeDefinition(id: string): Promise<void> {
+    return firstValueFrom(
+      this.httpClient.post<void>(
+        `${this.apiBaseUrl}/forecast-incomes/definitions/${id}/restore`,
+        {},
+      ),
+    );
+  }
+
+  restoreForecastExpenseDefinition(id: string): Promise<void> {
+    return firstValueFrom(
+      this.httpClient.post<void>(
+        `${this.apiBaseUrl}/forecast-expenses/definitions/${id}/restore`,
+        {},
+      ),
+    );
+  }
+
+  reopenForecastIncomeOccurrence(id: string): Promise<void> {
+    return firstValueFrom(
+      this.httpClient.post<void>(
+        `${this.apiBaseUrl}/forecast-incomes/occurrences/${id}/reopen`,
+        {},
+      ),
+    );
+  }
+
+  reopenForecastExpenseOccurrence(id: string): Promise<void> {
+    return firstValueFrom(
+      this.httpClient.post<void>(
+        `${this.apiBaseUrl}/forecast-expenses/occurrences/${id}/reopen`,
+        {},
+      ),
+    );
   }
 
   getForecastRecurrenceRuleTypes(): Promise<ForecastRecurrenceRuleTypeOption[]> {
     return firstValueFrom(
-      this.httpClient.get<ForecastRecurrenceRuleTypeOption[]>(`${this.apiBaseUrl}/forecast-recurrence-rule-types`)
+      this.httpClient.get<ForecastRecurrenceRuleTypeOption[]>(
+        `${this.apiBaseUrl}/forecast-recurrence-rule-types`,
+      ),
     );
   }
 
   getForecastIncomeDefinitions(): Promise<ForecastIncomeDefinition[]> {
     return firstValueFrom(
-      this.httpClient.get<ForecastIncomeDefinition[]>(`${this.apiBaseUrl}/forecast-incomes/definitions`)
+      this.httpClient.get<ForecastIncomeDefinition[]>(
+        `${this.apiBaseUrl}/forecast-incomes/definitions`,
+      ),
     );
   }
 
   getForecastExpenseDefinitions(): Promise<ForecastExpenseDefinition[]> {
     return firstValueFrom(
-      this.httpClient.get<ForecastExpenseDefinition[]>(`${this.apiBaseUrl}/forecast-expenses/definitions`)
+      this.httpClient.get<ForecastExpenseDefinition[]>(
+        `${this.apiBaseUrl}/forecast-expenses/definitions`,
+      ),
     );
   }
 
@@ -215,7 +279,7 @@ export class MoneyTrackerApiService {
         recurrenceStart: model.recurrenceStart,
         recurrenceEnd: model.recurrenceEnd || null,
         interval: model.interval,
-      })
+      }),
     );
   }
 
@@ -229,7 +293,7 @@ export class MoneyTrackerApiService {
         recurrenceEnd: model.recurrenceEnd || null,
         interval: model.interval,
         paymentCategoryId: model.paymentCategoryId || null,
-      })
+      }),
     );
   }
 
@@ -242,7 +306,7 @@ export class MoneyTrackerApiService {
         recurrenceStart: model.recurrenceStart,
         recurrenceEnd: model.recurrenceEnd || null,
         interval: model.interval,
-      })
+      }),
     );
   }
 
@@ -256,15 +320,19 @@ export class MoneyTrackerApiService {
         recurrenceEnd: model.recurrenceEnd || null,
         interval: model.interval,
         paymentCategoryId: model.paymentCategoryId || null,
-      })
+      }),
     );
   }
 
   deleteForecastIncomeDefinition(id: string): Promise<void> {
-    return firstValueFrom(this.httpClient.delete<void>(`${this.apiBaseUrl}/forecast-incomes/definitions/${id}`));
+    return firstValueFrom(
+      this.httpClient.delete<void>(`${this.apiBaseUrl}/forecast-incomes/definitions/${id}`),
+    );
   }
 
   deleteForecastExpenseDefinition(id: string): Promise<void> {
-    return firstValueFrom(this.httpClient.delete<void>(`${this.apiBaseUrl}/forecast-expenses/definitions/${id}`));
+    return firstValueFrom(
+      this.httpClient.delete<void>(`${this.apiBaseUrl}/forecast-expenses/definitions/${id}`),
+    );
   }
 }

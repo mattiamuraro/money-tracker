@@ -3,6 +3,7 @@ using MoneyTracker.BusinessLogic.Common.Exceptions;
 using MoneyTracker.BusinessLogic.Common.Handlers;
 using MoneyTracker.Data;
 using MoneyTracker.Data.EntityFramework;
+using MoneyTracker.BusinessLogic.Common.Localization;
 
 namespace MoneyTracker.BusinessLogic.Features.ForecastExpenses.DeleteForecastExpenseDefinition;
 
@@ -15,7 +16,7 @@ public class DeleteForecastExpenseDefinitionCommandHandler(MoneyTrackerDbContext
             .FirstOrDefaultAsync(x => x.Id == request.Id && x.IsActive, cancellationToken);
 
         if (expense is null)
-            throw new EntityNotFoundException($"No active forecast expense found with ID '{request.Id}'.");
+            throw new EntityNotFoundException(LocalizedMessage.Of("ActiveForecastExpenseNotFound", request.Id));
 
         expense.IsActive = false;
 

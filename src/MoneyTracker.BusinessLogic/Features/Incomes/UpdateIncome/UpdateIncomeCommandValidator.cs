@@ -1,4 +1,5 @@
 using FluentValidation;
+using MoneyTracker.BusinessLogic.Common.Localization;
 
 namespace MoneyTracker.BusinessLogic.Features.Incomes.UpdateIncome;
 
@@ -8,18 +9,18 @@ public class UpdateIncomeCommandValidator : AbstractValidator<UpdateIncomeComman
     {
         RuleFor(x => x.IncomeId)
             .NotEmpty()
-            .WithMessage("Income ID is required");
+            .WithMessage(_ => Messages.Get("IncomeIdRequired"));
 
         RuleFor(x => x.Description)
             .MaximumLength(100)
-            .WithMessage("Description must not exceed 100 characters")
+            .WithMessage(_ => Messages.Get("DescriptionTooLong"))
             .When(x => !string.IsNullOrWhiteSpace(x.Description));
 
         RuleFor(x => x.Amount)
             .GreaterThan(0)
-            .WithMessage("Amount must be greater than 0")
+            .WithMessage(_ => Messages.Get("AmountMustBePositive"))
             .PrecisionScale(18, 2, true)
-            .WithMessage("Amount must have maximum 2 decimal places")
+            .WithMessage(_ => Messages.Get("AmountMaxTwoDecimals"))
             .When(x => x.Amount.HasValue);
     }
 }

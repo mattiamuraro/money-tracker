@@ -1,57 +1,84 @@
-<ng-container *ngIf="isLoginRoute; else mainLayout">
+@if (isLoginRoute()) {
   <router-outlet></router-outlet>
-</ng-container>
-
-<ng-template #mainLayout>
+} @else {
+  <a class="skip-link" href="#main-content">{{ 'nav.skip' | t }}</a>
   <div class="app-shell">
-
-    <nav class="app-nav">
-      <a class="nav-brand" routerLink="/">
-        <span class="nav-brand-icon">MT</span>
+    <nav class="app-nav" [attr.aria-label]="'nav.main' | t">
+      <a class="nav-brand" routerLink="/" [attr.aria-label]="'nav.home' | t">
+        <span class="nav-brand-icon" aria-hidden="true">MT</span>
         <span class="nav-brand-name">Money Tracker</span>
       </a>
 
       <div class="nav-links">
-        <a class="nav-link" routerLink="/" routerLinkActive="nav-link-active" [routerLinkActiveOptions]="{ exact: true }">Home</a>
-        <a class="nav-link" routerLink="/payments" routerLinkActive="nav-link-active">Payments</a>
-        <a class="nav-link" routerLink="/forecasts" routerLinkActive="nav-link-active">Forecasts</a>
-        <a class="nav-link" routerLink="/admin/categories" routerLinkActive="nav-link-active">Admin</a>
+        <a
+          class="nav-link"
+          routerLink="/"
+          routerLinkActive="nav-link-active"
+          ariaCurrentWhenActive="page"
+          [routerLinkActiveOptions]="{ exact: true }"
+          >{{ 'nav.overview' | t }}</a
+        >
+        <a
+          class="nav-link"
+          routerLink="/transactions"
+          routerLinkActive="nav-link-active"
+          ariaCurrentWhenActive="page"
+          >{{ 'nav.transactions' | t }}</a
+        >
+        <a
+          class="nav-link"
+          routerLink="/forecasts"
+          routerLinkActive="nav-link-active"
+          ariaCurrentWhenActive="page"
+          >{{ 'nav.forecasts' | t }}</a
+        >
+        <a
+          class="nav-link"
+          routerLink="/categories"
+          routerLinkActive="nav-link-active"
+          ariaCurrentWhenActive="page"
+          >{{ 'nav.categories' | t }}</a
+        >
       </div>
 
       <div class="nav-actions">
         <button
-          class="nav-theme-btn"
+          class="nav-icon-btn"
           type="button"
           (click)="toggleTheme()"
-          [title]="isDarkTheme ? 'Switch to light mode' : 'Switch to dark mode'"
-          [attr.aria-label]="isDarkTheme ? 'Switch to light mode' : 'Switch to dark mode'"
-        >{{ isDarkTheme ? '☀️' : '🌙' }}</button>
+          [title]="(isDarkTheme ? 'nav.toLight' : 'nav.toDark') | t"
+          [attr.aria-label]="(isDarkTheme ? 'nav.toLight' : 'nav.toDark') | t"
+        >
+          <span aria-hidden="true">{{ isDarkTheme ? '☀' : '☾' }}</span>
+        </button>
 
         <button
-          class="nav-refresh-btn"
+          class="nav-icon-btn nav-refresh-btn"
           type="button"
           (click)="reloadDashboard()"
-          title="Refresh data"
-        >&#x21BB;</button>
+          [disabled]="isLoading()"
+          [class.is-spinning]="isLoading()"
+          [attr.aria-busy]="isLoading()"
+          [title]="'nav.refresh' | t"
+          [attr.aria-label]="'nav.refresh' | t"
+        >
+          <span aria-hidden="true">↻</span>
+        </button>
+
+        <app-language-switcher />
 
         <button class="nav-signout-btn" type="button" (click)="logout()">
-          Sign out
+          {{ 'nav.signOut' | t }}
         </button>
       </div>
     </nav>
 
-    <router-outlet></router-outlet>
-
+    <div id="main-content" tabindex="-1">
+      <router-outlet></router-outlet>
+    </div>
   </div>
 
-  <app-confirmation-dialog
-    [title]="dialogState.options.title || 'Confirm Action'"
-    [message]="dialogState.options.message"
-    [confirmButtonText]="dialogState.options.confirmButtonText || 'Confirm'"
-    [cancelButtonText]="dialogState.options.cancelButtonText || 'Cancel'"
-    [isDangerous]="dialogState.options.isDangerous || false"
-    [isVisible]="dialogState.isVisible"
-    (confirmed)="onDialogConfirmed()"
-    (cancelled)="onDialogCancelled()">
-  </app-confirmation-dialog>
-</ng-template>
+  <app-confirmation-dialog />
+}
+
+<app-toast-host />

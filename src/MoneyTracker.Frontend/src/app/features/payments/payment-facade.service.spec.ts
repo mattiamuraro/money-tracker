@@ -56,6 +56,13 @@ describe('PaymentFacadeService', () => {
     clearForecastOccurrence: vi.fn(),
   };
 
+  const apiStub = {
+    createCategory: vi.fn(),
+    updateCategory: vi.fn(),
+    deleteCategory: vi.fn(),
+    restorePayment: vi.fn(async () => undefined),
+  };
+
   const categoryFormStub = {
     form: vi.fn(() => ({ name: '', code: '' })),
     isEditing: vi.fn(() => false),
@@ -79,6 +86,7 @@ describe('PaymentFacadeService', () => {
 
   const confirmationDialogStub = {
     show: vi.fn(async () => true),
+    choose: vi.fn(async (): Promise<string | null> => 'Reopen'),
   };
 
   const dateUtilStub = {
@@ -92,7 +100,7 @@ describe('PaymentFacadeService', () => {
     TestBed.configureTestingModule({
       providers: [
         PaymentFacadeService,
-        { provide: MoneyTrackerApiService, useValue: { createCategory: vi.fn(), updateCategory: vi.fn(), deleteCategory: vi.fn() } },
+        { provide: MoneyTrackerApiService, useValue: apiStub },
         { provide: ConfirmationDialogService, useValue: confirmationDialogStub },
         { provide: DateUtilService, useValue: dateUtilStub },
         { provide: PaymentDataService, useValue: dataStub },
@@ -137,7 +145,7 @@ describe('PaymentFacadeService', () => {
 
   it('passes Reopen action when deleting a past linked occurrence', async () => {
     dateUtilStub.isPastDate.mockReturnValue(true);
-    confirmationDialogStub.show.mockResolvedValueOnce(true).mockResolvedValueOnce(true);
+    confirmationDialogStub.choose.mockResolvedValueOnce('Reopen');
 
     await service.deletePayment({
       id: 'p-1',
@@ -154,6 +162,65 @@ describe('PaymentFacadeService', () => {
     expect(dataStub.deletePayment).toHaveBeenCalledWith('p-1', 'Reopen');
   });
 
+  it('passes Skip action when the user chooses to skip the past occurrence', async () => {
+    dateUtilStub.isPastDate.mockReturnValue(true);
+    confirmationDialogStub.choose.mockResolvedValueOnce('Skip');
+
+    await service.deletePayment({
+      id: 'p-1',
+      description: 'Electricity',
+      paymentCategoryId: 'cat-1',
+      category: 'Bills',
+      amount: 80,
+      date: '2026-01-11',
+      isOneShot: true,
+      forecastOccurrenceId: 'occ-1',
+      forecastExpectedDate: '2026-01-09',
+    });
+
+    expect(dataStub.deletePayment).toHaveBeenCalledWith('p-1', 'Skip');
+  });
+
+  it('does not delete when the occurrence dialog is cancelled', async () => {
+    dateUtilStub.isPastDate.mockReturnValue(true);
+    confirmationDialogStub.choose.mockResolvedValueOnce(null);
+
+    await service.deletePayment({
+      id: 'p-1',
+      description: 'Electricity',
+      paymentCategoryId: 'cat-1',
+      category: 'Bills',
+      amount: 80,
+      date: '2026-01-11',
+      isOneShot: true,
+      forecastOccurrenceId: 'occ-1',
+      forecastExpectedDate: '2026-01-09',
+    });
+
+    expect(dataStub.deletePayment).not.toHaveBeenCalled();
+    expect(confirmationDialogStub.show).not.toHaveBeenCalled();
+  });
+
+  it('asks a simple confirmation when the payment is not linked to a past occurrence', async () => {
+    dateUtilStub.isPastDate.mockReturnValue(false);
+
+    await service.deletePayment({
+      id: 'p-1',
+      description: 'Electricity',
+      paymentCategoryId: 'cat-1',
+      category: 'Bills',
+      amount: 80,
+      date: '2026-01-11',
+      isOneShot: true,
+      forecastOccurrenceId: 'occ-1',
+      forecastExpectedDate: '2026-01-09',
+    });
+
+    expect(confirmationDialogStub.show).toHaveBeenCalledTimes(1);
+    expect(confirmationDialogStub.choose).not.toHaveBeenCalled();
+    expect(dataStub.deletePayment).toHaveBeenCalledWith('p-1', undefined);
+  });
+
   it('delegates payment filter operations to data service', () => {
     service.setCategoryFilter('cat-1');
     service.applyPaymentFilters();
@@ -162,5 +229,43 @@ describe('PaymentFacadeService', () => {
     expect(dataStub.setCategoryFilter).toHaveBeenCalledWith('cat-1');
     expect(dataStub.setSelectedMonth).toHaveBeenCalledWith('2026-01');
     expect(dataStub.resetFilters).toHaveBeenCalled();
+  });
+
+  it('reloads categories bypassing the cache after creating one', async () => {
+    categoryFormStub.form.mockReturnValueOnce({ name: 'Health', code: 'hlth' });
+
+    await service.submitCategory();
+
+    expect(apiStub.createCategory).toHaveBeenCalledWith({ name: 'Health', code: 'HLTH' });
+    expect(dataStub.loadCategories).toHaveBeenCalledWith(true);
+  });
+
+  it('offers an undo after deleting a payment, which restores it', async () => {
+    dateUtilStub.isPastDate.mockReturnValue(false);
+    const payment = {
+      id: 'p-9',
+      description: 'Coffee',
+      paymentCategoryId: 'cat-1',
+      category: 'Food',
+      amount: 2,
+      date: '2026-01-11',
+      isOneShot: true,
+      forecastOccurrenceId: null,
+      forecastExpectedDate: null,
+    };
+
+    await service.deletePayment(payment);
+
+    const [message, action] = uiStub.setSuccessMessage.mock.calls.at(-1) as unknown as [
+      string,
+      { label: string; run: () => Promise<void> },
+    ];
+    expect(message).toBe('Payment deleted.');
+    expect(action.label).toBe('Undo');
+
+    await action.run();
+    expect(apiStub.restorePayment).toHaveBeenCalledWith('p-9');
+    expect(dataStub.loadPayments).toHaveBeenCalled();
+    expect(uiStub.setSuccessMessage).toHaveBeenLastCalledWith('Payment restored.');
   });
 });

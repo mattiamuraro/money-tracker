@@ -1,4 +1,5 @@
 using FluentValidation;
+using MoneyTracker.BusinessLogic.Common.Localization;
 
 namespace MoneyTracker.BusinessLogic.Features.PaymentCategories.CreateCategory
 {
@@ -10,13 +11,13 @@ namespace MoneyTracker.BusinessLogic.Features.PaymentCategories.CreateCategory
         public CreateCategoryCommandValidator()
         {
             RuleFor(x => x.Name)
-                .NotEmpty().WithMessage("Category name is required.")
-                .MaximumLength(50).WithMessage("Category name cannot exceed 50 characters.");
+                .NotEmpty().WithMessage(_ => Messages.Get("CategoryNameRequired"))
+                .MaximumLength(50).WithMessage(_ => Messages.Get("CategoryNameTooLong"));
 
             RuleFor(x => x.Code)
-                .NotEmpty().WithMessage("Category code is required.")
-                .MaximumLength(5).WithMessage("Category code cannot exceed 5 characters.")
-                .Matches(@"^[A-Z0-9]+$").WithMessage("Category code must contain only uppercase letters and numbers.");
+                .NotEmpty().WithMessage(_ => Messages.Get("CategoryCodeRequired"))
+                .MaximumLength(5).WithMessage(_ => Messages.Get("CategoryCodeTooLong"))
+                .Matches(@"^[A-Z0-9]+$").WithMessage(_ => Messages.Get("CategoryCodeFormat"));
         }
     }
 }

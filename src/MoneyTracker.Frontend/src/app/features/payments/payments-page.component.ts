@@ -1,14 +1,20 @@
-import { Component, ChangeDetectionStrategy, signal, computed } from '@angular/core';
-import { CommonModule } from '@angular/common';
+import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
+import { CurrencyPipe, DatePipe } from '@angular/common';
 import { FormsModule } from '@angular/forms';
+import { ActivatedRoute, RouterLink } from '@angular/router';
+import { I18nService } from '../../i18n/i18n.service';
+import { TranslatePipe } from '../../i18n/translate.pipe';
+import { MonthNavigatorComponent } from '../../shared/components/month-navigator.component';
 import { ForecastFacadeService } from '../forecasts/forecast-facade.service';
-import { PaymentFacadeService } from '../payments/payment-facade.service';
-import { IncomeFacadeService } from '../incomes/income-facade.service';
 import { ForecastOccurrenceRow } from '../forecasts/forecast.models';
+import { MonthOverviewService } from '../home/month-overview.service';
+import { IncomeFacadeService } from '../incomes/income-facade.service';
 import { IncomeRow } from '../incomes/income.models';
-import { PaymentRow } from '../payments/payment.models';
+import { PaymentFacadeService } from './payment-facade.service';
+import { PaymentRow } from './payment.models';
 
 type PaymentsPageTab = 'payments' | 'incomes';
+type RowStatus = 'recorded' | 'scheduled' | 'pending' | 'overdue';
 
 interface PaymentCategoryBreakdownItem {
   category: string;
@@ -18,152 +24,153 @@ interface PaymentCategoryBreakdownItem {
   forecastAmount?: number;
 }
 
-interface PaymentListItem {
+interface ListItem<T> {
   id: string;
-  kind: 'payment' | 'forecast';
+  kind: 'actual' | 'forecast';
   description: string;
   category: string;
   date: string;
   amount: number;
-  isFutureDated: boolean;
+  status: RowStatus;
   isForecastLinked: boolean;
-  payment?: PaymentRow;
+  record?: T;
   occurrence?: ForecastOccurrenceRow;
 }
 
-interface IncomeListItem {
-  id: string;
-  kind: 'income' | 'forecast';
-  description: string;
-  date: string;
-  amount: number;
-  isFutureDated: boolean;
-  isForecastLinked: boolean;
-  income?: IncomeRow;
-  occurrence?: ForecastOccurrenceRow;
-}
+const sumAmounts = (items: { amount: number }[]) =>
+  items.reduce((total, item) => total + item.amount, 0);
 
 @Component({
   selector: 'app-payments-page',
   templateUrl: './payments-page.component.html',
   standalone: true,
-  imports: [CommonModule, FormsModule],
+  imports: [
+    CurrencyPipe,
+    DatePipe,
+    FormsModule,
+    RouterLink,
+    MonthNavigatorComponent,
+    TranslatePipe,
+  ],
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class PaymentsPageComponent {
-  readonly activeTab = signal<PaymentsPageTab>('payments');
+  readonly paymentFacade = inject(PaymentFacadeService);
+  readonly incomeFacade = inject(IncomeFacadeService);
+  readonly forecastFacade = inject(ForecastFacadeService);
+  readonly overview = inject(MonthOverviewService);
+  private readonly i18n = inject(I18nService);
+
+  readonly activeTab = signal<PaymentsPageTab>(
+    inject(ActivatedRoute).snapshot.queryParamMap.get('tab') === 'incomes' ? 'incomes' : 'payments',
+  );
   readonly isPaymentBreakdownCollapsed = signal(true);
 
-  // Computed values for template
-  readonly selectedPaymentMonthLabel = computed(() => {
-    const monthValue = this.paymentFacade.selectedMonth();
-    const parsed = new Date(`${monthValue}-01T00:00:00`);
-    if (Number.isNaN(parsed.getTime())) return monthValue;
-    return new Intl.DateTimeFormat(undefined, { month: 'long', year: 'numeric' }).format(parsed);
+  constructor() {
+    // Arriving from "Record" on the overview: the form is already prefilled from the forecast.
+    const isIncomes = this.activeTab() === 'incomes';
+    const prefilled = isIncomes
+      ? this.incomeFacade.incomeForm().forecastOccurrenceId
+      : this.paymentFacade.paymentForm().forecastOccurrenceId;
+    if (prefilled) this.focusField(isIncomes ? 'income-amount' : 'payment-amount');
+  }
+
+  readonly selectedMonthLabel = computed(() => {
+    const parsed = new Date(`${this.overview.month()}-01T00:00:00`);
+    if (Number.isNaN(parsed.getTime())) return this.overview.month();
+    return new Intl.DateTimeFormat(this.i18n.locale, { month: 'long', year: 'numeric' }).format(
+      parsed,
+    );
   });
 
-  readonly monthIncomeTotal = computed(() => {
-    const incomeSum = this.incomeFacade.incomes().reduce((total, income) => total + Number(income.amount ?? 0), 0);
-    const forecastSum = this.getFilteredIncomeOccurrences().reduce((total, occurrence) => total + Number(occurrence.amount ?? 0), 0);
-    return incomeSum + forecastSum;
-  });
+  // ── Payments list ──
+  readonly allPaymentItems = computed(() =>
+    this.buildItems<PaymentRow>(
+      this.paymentFacade.payments(),
+      this.paymentFacade.paymentOccurrences(),
+      (payment) => payment.category || this.i18n.t('common.uncategorized'),
+    ),
+  );
 
-  readonly monthPaymentTotal = computed(() => {
-    const paymentSum = this.paymentFacade.payments().reduce((total, payment) => total + Number(payment.amount ?? 0), 0);
-    const forecastSum = this.getFilteredPaymentOccurrences().reduce((total, occurrence) => total + Number(occurrence.amount ?? 0), 0);
-    return paymentSum + forecastSum;
-  });
+  readonly paymentListItems = computed(() =>
+    this.buildItems<PaymentRow>(
+      this.paymentFacade.filteredPayments(),
+      this.paymentFacade.filteredOccurrences(),
+      (payment) => payment.category || this.i18n.t('common.uncategorized'),
+    ),
+  );
 
-  readonly monthNetTotal = computed(() => {
-    return this.monthIncomeTotal() - this.monthPaymentTotal();
-  });
+  readonly descriptionSuggestions = computed(() =>
+    [...new Set(this.paymentFacade.payments().map((payment) => payment.description))].sort((a, b) =>
+      a.localeCompare(b),
+    ),
+  );
 
-  readonly paymentListItems = computed(() => {
-    const paymentItems: PaymentListItem[] = this.paymentFacade.payments().map((payment) => ({
-      id: `payment-${payment.id}`,
-      kind: 'payment',
-      description: payment.description,
-      category: payment.category || 'Uncategorized',
-      date: payment.date,
-      amount: Number(payment.amount ?? 0),
-      isFutureDated: this.isFutureDated(payment.date),
-      isForecastLinked: Boolean(payment.forecastOccurrenceId),
-      payment,
-    }));
+  readonly paymentListTotal = computed(() => sumAmounts(this.paymentListItems()));
+  readonly recordedPaymentCount = computed(() => this.paymentFacade.payments().length);
+  readonly pendingPaymentCount = computed(() => this.paymentFacade.paymentOccurrences().length);
 
-    const pendingForecastItems: PaymentListItem[] = this.getFilteredPaymentOccurrences().map((occurrence) => ({
-      id: `forecast-${occurrence.id}`,
-      kind: 'forecast',
-      description: occurrence.description,
-      category: occurrence.category || 'Uncategorized',
-      date: occurrence.expectedDate,
-      amount: Number(occurrence.amount ?? 0),
-      isFutureDated: this.isFutureDated(occurrence.expectedDate),
-      isForecastLinked: true,
-      occurrence,
-    }));
+  // ── Incomes list ──
+  readonly allIncomeItems = computed(() =>
+    this.buildItems<IncomeRow>(
+      this.incomeFacade.incomes(),
+      this.incomeFacade.incomeOccurrences(),
+      () => '',
+    ),
+  );
 
-    return [...paymentItems, ...pendingForecastItems].sort((left, right) => {
-      const dateComparison = left.date.localeCompare(right.date);
-      if (dateComparison !== 0) return dateComparison;
-      if (left.kind !== right.kind) return left.kind === 'forecast' ? -1 : 1;
-      return left.description.localeCompare(right.description);
-    });
-  });
+  readonly incomeListItems = computed(() =>
+    this.buildItems<IncomeRow>(
+      this.incomeFacade.filteredIncomes(),
+      this.incomeFacade.filteredOccurrences(),
+      () => '',
+    ),
+  );
 
-  readonly incomeListItems = computed(() => {
-    const incomeItems: IncomeListItem[] = this.incomeFacade.incomes().map((income) => ({
-      id: `income-${income.id}`,
-      kind: 'income',
-      description: income.description,
-      date: income.date,
-      amount: Number(income.amount ?? 0),
-      isFutureDated: this.isFutureDated(income.date),
-      isForecastLinked: Boolean(income.forecastOccurrenceId),
-      income,
-    }));
+  readonly incomeListTotal = computed(() => sumAmounts(this.incomeListItems()));
 
-    const pendingForecastItems: IncomeListItem[] = this.getFilteredIncomeOccurrences().map((occurrence) => ({
-      id: `income-forecast-${occurrence.id}`,
-      kind: 'forecast',
-      description: occurrence.description,
-      date: occurrence.expectedDate,
-      amount: Number(occurrence.amount ?? 0),
-      isFutureDated: this.isFutureDated(occurrence.expectedDate),
-      isForecastLinked: true,
-      occurrence,
-    }));
+  readonly showPaymentsSkeleton = computed(
+    () => this.paymentFacade.isLoading() && !this.paymentFacade.hasLoaded(),
+  );
+  readonly showIncomesSkeleton = computed(
+    () => this.incomeFacade.isLoading() && !this.incomeFacade.hasLoaded(),
+  );
 
-    return [...incomeItems, ...pendingForecastItems].sort((left, right) => {
-      const dateComparison = left.date.localeCompare(right.date);
-      if (dateComparison !== 0) return dateComparison;
-      if (left.kind !== right.kind) return left.kind === 'forecast' ? -1 : 1;
-      return left.description.localeCompare(right.description);
-    });
-  });
-
-  readonly isCurrentPaymentMonth = computed(() => {
-    const selectedMonth = this.paymentFacade.selectedMonth();
+  // ── Category breakdown with month-end projection ──
+  readonly isCurrentMonth = computed(() => {
     const now = new Date();
-    const currentMonth = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`;
-    return selectedMonth === currentMonth;
+    return (
+      this.overview.month() ===
+      `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`
+    );
   });
 
-  readonly showPaymentForecastColumn = computed(() => {
-    return this.isCurrentPaymentMonth();
-  });
+  readonly showPaymentForecastColumn = computed(() => this.isCurrentMonth());
 
   readonly totalPaymentForecast = computed(() => {
     if (!this.showPaymentForecastColumn()) return 0;
-    return this.paymentCategoryBreakdown().reduce((total, item) => total + Number(item.forecastAmount ?? 0), 0);
+    return this.paymentCategoryBreakdown().reduce(
+      (total, item) => total + Number(item.forecastAmount ?? 0),
+      0,
+    );
   });
 
-  readonly paymentCategoryBreakdown = computed(() => {
-    const grouped = new Map<string, { amount: number; count: number; oneShotAmount: number; recurringAmount: number; pendingAmount: number }>();
+  readonly paymentCategoryBreakdown = computed<PaymentCategoryBreakdownItem[]>(() => {
+    const grouped = new Map<
+      string,
+      {
+        amount: number;
+        count: number;
+        oneShotAmount: number;
+        recurringAmount: number;
+        pendingAmount: number;
+      }
+    >();
+    const empty = { amount: 0, count: 0, oneShotAmount: 0, recurringAmount: 0, pendingAmount: 0 };
 
     for (const payment of this.paymentFacade.payments()) {
-      const category = payment.category || 'Uncategorized';
-      const current = grouped.get(category) ?? { amount: 0, count: 0, oneShotAmount: 0, recurringAmount: 0, pendingAmount: 0 };
+      const category = payment.category || this.i18n.t('common.uncategorized');
+      const current = grouped.get(category) ?? empty;
       const amount = Number(payment.amount ?? 0);
       grouped.set(category, {
         amount: current.amount + amount,
@@ -174,15 +181,14 @@ export class PaymentsPageComponent {
       });
     }
 
-    for (const occurrence of this.getFilteredPaymentOccurrences()) {
-      const category = occurrence.category || 'Uncategorized';
-      const current = grouped.get(category) ?? { amount: 0, count: 0, oneShotAmount: 0, recurringAmount: 0, pendingAmount: 0 };
+    for (const occurrence of this.paymentFacade.paymentOccurrences()) {
+      const category = occurrence.category || this.i18n.t('common.uncategorized');
+      const current = grouped.get(category) ?? empty;
       const amount = Number(occurrence.amount ?? 0);
       grouped.set(category, {
+        ...current,
         amount: current.amount + amount,
         count: current.count + 1,
-        oneShotAmount: current.oneShotAmount,
-        recurringAmount: current.recurringAmount,
         pendingAmount: current.pendingAmount + amount,
       });
     }
@@ -198,89 +204,144 @@ export class PaymentsPageComponent {
         amount: values.amount,
         count: values.count,
         percentage: total > 0 ? (values.amount / total) * 100 : 0,
-        forecastAmount: this.isCurrentPaymentMonth()
-          ? values.pendingAmount + values.oneShotAmount + (values.recurringAmount / currentDayOfMonth) * daysInCurrentMonth
+        forecastAmount: this.isCurrentMonth()
+          ? values.pendingAmount +
+            values.oneShotAmount +
+            (values.recurringAmount / currentDayOfMonth) * daysInCurrentMonth
           : undefined,
       }))
       .sort((left, right) => right.amount - left.amount);
   });
 
-  constructor(
-    public readonly paymentFacade: PaymentFacadeService,
-    public readonly incomeFacade: IncomeFacadeService,
-    public readonly forecastFacade: ForecastFacadeService
-  ) {}
-
   setActiveTab(tab: PaymentsPageTab): void {
     this.activeTab.set(tab);
+  }
+
+  onTabKeydown(event: KeyboardEvent): void {
+    if (event.key !== 'ArrowLeft' && event.key !== 'ArrowRight') return;
+    event.preventDefault();
+    const next: PaymentsPageTab = this.activeTab() === 'payments' ? 'incomes' : 'payments';
+    this.setActiveTab(next);
+    document.getElementById(`tab-${next}`)?.focus();
   }
 
   togglePaymentBreakdown(): void {
     this.isPaymentBreakdownCollapsed.update((v) => !v);
   }
 
-  isFutureDated(dateValue: string): boolean {
-    const parsed = new Date(dateValue);
-    if (Number.isNaN(parsed.getTime())) return false;
-    const today = new Date();
-    today.setHours(0, 0, 0, 0);
-    parsed.setHours(0, 0, 0, 0);
-    return parsed > today;
+  // ── Row actions ──
+  editPayment(item: ListItem<PaymentRow>): void {
+    if (!item.record) return;
+    this.paymentFacade.startPaymentEdit(item.record);
+    this.focusField('payment-description');
   }
 
-  trackById(_: number, item: { id: string }): string {
-    return item.id;
+  recordPendingExpense(item: ListItem<PaymentRow>): void {
+    if (!item.occurrence) return;
+    this.paymentFacade.startPaymentFromOccurrence(item.occurrence);
+    this.focusField('payment-amount');
   }
 
-  trackByCategory(_: number, item: PaymentCategoryBreakdownItem): string {
-    return item.category;
+  discardPendingExpense(item: ListItem<PaymentRow>): void {
+    if (item.occurrence) void this.forecastFacade.discardForecastOccurrence(item.occurrence, false);
   }
 
-  trackByPaymentListItem(_: number, item: PaymentListItem): string {
-    return item.id;
+  editIncome(item: ListItem<IncomeRow>): void {
+    if (!item.record) return;
+    this.incomeFacade.startIncomeEdit(item.record);
+    this.focusField('income-description');
   }
 
-  trackByIncomeListItem(_: number, item: IncomeListItem): string {
-    return item.id;
+  recordPendingIncome(item: ListItem<IncomeRow>): void {
+    if (!item.occurrence) return;
+    this.incomeFacade.startIncomeFromOccurrence(item.occurrence);
+    this.focusField('income-amount');
   }
 
-  isPendingForecastExpense(item: PaymentListItem): boolean {
-    return item.kind === 'forecast';
+  discardPendingIncome(item: ListItem<IncomeRow>): void {
+    if (item.occurrence) void this.forecastFacade.discardForecastOccurrence(item.occurrence, true);
   }
 
-  isPendingForecastIncome(item: IncomeListItem): boolean {
-    return item.kind === 'forecast';
+  isEditingRow(item: ListItem<{ id: string }>, editingId: string | null): boolean {
+    return item.kind === 'actual' && !!editingId && item.record?.id === editingId;
   }
 
-  usePendingForecastExpense(item: PaymentListItem): void {
-    if (item.occurrence) {
-      this.paymentFacade.startPaymentFromOccurrence(item.occurrence);
+  isRecordingRow(item: ListItem<unknown>, occurrenceId: string | null | undefined): boolean {
+    return item.kind === 'forecast' && !!occurrenceId && item.occurrence?.id === occurrenceId;
+  }
+
+  statusLabel(status: RowStatus): string {
+    switch (status) {
+      case 'scheduled':
+        return this.i18n.t('status.scheduled');
+      case 'pending':
+        return this.i18n.t('status.pending');
+      case 'overdue':
+        return this.i18n.t('status.overdue');
+      default:
+        return '';
     }
   }
 
-  discardPendingForecastExpense(item: PaymentListItem): void {
-    if (item.occurrence) {
-      void this.forecastFacade.discardForecastOccurrence(item.occurrence, false);
-    }
+  /** Brings the editor into view and focuses the most useful field. */
+  private focusField(id: string): void {
+    setTimeout(() => {
+      const element = document.getElementById(id) as HTMLInputElement | null;
+      if (!element) return;
+      element.closest('form')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      element.focus({ preventScroll: true });
+      element.select?.();
+    });
   }
 
-  usePendingForecastIncome(item: IncomeListItem): void {
-    if (item.occurrence) {
-      this.incomeFacade.startIncomeFromOccurrence(item.occurrence);
-    }
-  }
+  private buildItems<
+    T extends {
+      id: string;
+      description: string;
+      amount: number | null;
+      date: string;
+      forecastOccurrenceId?: string | null;
+    },
+  >(
+    records: T[],
+    occurrences: ForecastOccurrenceRow[],
+    categoryOf: (record: T) => string,
+  ): ListItem<T>[] {
+    const today = toInputDate(new Date());
 
-  discardPendingForecastIncome(item: IncomeListItem): void {
-    if (item.occurrence) {
-      void this.forecastFacade.discardForecastOccurrence(item.occurrence, true);
-    }
-  }
+    const actualItems: ListItem<T>[] = records.map((record) => ({
+      id: `actual-${record.id}`,
+      kind: 'actual',
+      description: record.description,
+      category: categoryOf(record),
+      date: record.date,
+      amount: Number(record.amount ?? 0),
+      status: record.date.slice(0, 10) > today ? 'scheduled' : 'recorded',
+      isForecastLinked: Boolean(record.forecastOccurrenceId),
+      record,
+    }));
 
-  private getFilteredPaymentOccurrences(): ForecastOccurrenceRow[] {
-    return this.paymentFacade.filteredOccurrences();
-  }
+    const forecastItems: ListItem<T>[] = occurrences.map((occurrence) => ({
+      id: `forecast-${occurrence.id}`,
+      kind: 'forecast',
+      description: occurrence.description,
+      category: occurrence.category || this.i18n.t('common.uncategorized'),
+      date: occurrence.expectedDate,
+      amount: Number(occurrence.amount ?? 0),
+      status: occurrence.expectedDate.slice(0, 10) < today ? 'overdue' : 'pending',
+      isForecastLinked: true,
+      occurrence,
+    }));
 
-  private getFilteredIncomeOccurrences(): ForecastOccurrenceRow[] {
-    return this.incomeFacade.filteredOccurrences();
+    return [...actualItems, ...forecastItems].sort((left, right) => {
+      const dateComparison = left.date.slice(0, 10).localeCompare(right.date.slice(0, 10));
+      if (dateComparison !== 0) return dateComparison;
+      if (left.kind !== right.kind) return left.kind === 'forecast' ? -1 : 1;
+      return left.description.localeCompare(right.description);
+    });
   }
+}
+
+function toInputDate(value: Date): string {
+  return `${value.getFullYear()}-${String(value.getMonth() + 1).padStart(2, '0')}-${String(value.getDate()).padStart(2, '0')}`;
 }

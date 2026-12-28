@@ -2,6 +2,7 @@ using FluentValidation;
 using MoneyTracker.BusinessLogic.Common.Exceptions;
 using MoneyTracker.BusinessLogic.Common.Handlers;
 using MoneyTracker.Data.EntityFramework;
+using MoneyTracker.BusinessLogic.Common.Localization;
 
 namespace MoneyTracker.BusinessLogic.Features.Incomes.UpdateIncome;
 
@@ -19,7 +20,7 @@ public class UpdateIncomeCommandHandler(
         var income = await dbContext.Incomes.FindAsync(
             new object[] { command.IncomeId }, cancellationToken: cancellationToken);
         if (income is null)
-            throw new EntityNotFoundException($"Income with id {command.IncomeId} not found");
+            throw new EntityNotFoundException(LocalizedMessage.Of("IncomeNotFound", command.IncomeId));
 
         if (!string.IsNullOrWhiteSpace(command.Description))
         {

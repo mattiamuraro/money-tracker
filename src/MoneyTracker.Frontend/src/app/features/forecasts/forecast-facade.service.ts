@@ -1,4 +1,6 @@
-import { Injectable } from '@angular/core';
+import { Injectable, inject } from '@angular/core';
+import { I18nService } from '../../i18n/i18n.service';
+import { getApiErrorMessage } from '../../shared/utils/api-error';
 import { ConfirmationDialogService } from '../../shared/services/confirmation-dialog.service';
 import { IncomeDataService } from '../incomes/income-data.service';
 import { PaymentDataService } from '../payments/payment-data.service';
@@ -15,28 +17,85 @@ import {
 
 @Injectable({ providedIn: 'root' })
 export class ForecastFacadeService {
-  get recurrenceRuleTypes() { return this.data.recurrenceRuleTypes; }
-  get incomeDefinitions() { return this.data.incomeDefinitions; }
-  get expenseDefinitions() { return this.data.expenseDefinitions; }
-  get incomeRows() { return this.data.incomeRows; }
-  get expenseRows() { return this.data.expenseRows; }
-  get incomeTotal() { return this.data.incomeTotal; }
-  get expenseTotal() { return this.data.expenseTotal; }
-  get balance() { return this.data.balance; }
-  get upcomingIncomes() { return this.data.upcomingIncomes; }
-  get upcomingExpenses() { return this.data.upcomingExpenses; }
-  get rangeStart() { return this.data.rangeStart; }
-  get rangeEnd() { return this.data.rangeEnd; }
+  private readonly i18n = inject(I18nService);
 
-  get incomeForm() { return this.form.incomeForm; }
-  get isEditingIncome() { return this.form.isEditingIncome; }
-  get expenseForm() { return this.form.expenseForm; }
-  get isEditingExpense() { return this.form.isEditingExpense; }
+  get recurrenceRuleTypes() {
+    return this.data.recurrenceRuleTypes;
+  }
+  get incomeDefinitions() {
+    return this.data.incomeDefinitions;
+  }
+  get expenseDefinitions() {
+    return this.data.expenseDefinitions;
+  }
+  get incomeRows() {
+    return this.data.incomeRows;
+  }
+  get expenseRows() {
+    return this.data.expenseRows;
+  }
+  get incomeTotal() {
+    return this.data.incomeTotal;
+  }
+  get expenseTotal() {
+    return this.data.expenseTotal;
+  }
+  get balance() {
+    return this.data.balance;
+  }
+  get upcomingIncomes() {
+    return this.data.upcomingIncomes;
+  }
+  get upcomingExpenses() {
+    return this.data.upcomingExpenses;
+  }
+  get rangeStart() {
+    return this.data.rangeStart;
+  }
+  get rangeEnd() {
+    return this.data.rangeEnd;
+  }
+  get rangeDays() {
+    return this.data.rangeDays;
+  }
+  get isLoading() {
+    return this.data.isLoading;
+  }
+  get hasLoaded() {
+    return this.data.hasLoaded;
+  }
 
-  get isSavingIncome() { return this.ui.isSavingIncome; }
-  get isSavingExpense() { return this.ui.isSavingExpense; }
-  get successMessage() { return this.ui.successMessage; }
-  get errorMessage() { return this.ui.errorMessage; }
+  get incomeForm() {
+    return this.form.incomeForm;
+  }
+  get isEditingIncome() {
+    return this.form.isEditingIncome;
+  }
+  get editingIncomeId() {
+    return this.form.editingIncomeId;
+  }
+  get editingExpenseId() {
+    return this.form.editingExpenseId;
+  }
+  get expenseForm() {
+    return this.form.expenseForm;
+  }
+  get isEditingExpense() {
+    return this.form.isEditingExpense;
+  }
+
+  get isSavingIncome() {
+    return this.ui.isSavingIncome;
+  }
+  get isSavingExpense() {
+    return this.ui.isSavingExpense;
+  }
+  get successMessage() {
+    return this.ui.successMessage;
+  }
+  get errorMessage() {
+    return this.ui.errorMessage;
+  }
 
   constructor(
     private readonly confirmationDialogService: ConfirmationDialogService,
@@ -44,7 +103,7 @@ export class ForecastFacadeService {
     private readonly form: ForecastFormService,
     private readonly ui: ForecastUIService,
     private readonly paymentData: PaymentDataService,
-    private readonly incomeData: IncomeDataService
+    private readonly incomeData: IncomeDataService,
   ) {}
 
   async submitIncomeDefinition(): Promise<void> {
@@ -52,8 +111,19 @@ export class ForecastFacadeService {
     const selectedRecurrenceTypeId = formValue.forecastRecurrenceRuleTypeId.trim();
     const isOneTime = this.data.isOneTimeRecurrenceType(selectedRecurrenceTypeId);
 
-    if (!selectedRecurrenceTypeId || !formValue.description.trim() || !formValue.amount || !formValue.recurrenceStart || (!isOneTime && formValue.interval < 1)) {
-      this.ui.setErrorMessage('Complete all required forecast income fields before saving.');
+    if (
+      !selectedRecurrenceTypeId ||
+      !formValue.description.trim() ||
+      !formValue.amount ||
+      !formValue.recurrenceStart ||
+      (!isOneTime && formValue.interval < 1)
+    ) {
+      this.ui.setErrorMessage(this.i18n.t('forecasts.validationIncome'));
+      return;
+    }
+
+    if (formValue.recurrenceEnd && formValue.recurrenceEnd < formValue.recurrenceStart) {
+      this.ui.setErrorMessage(this.i18n.t('forecasts.endBeforeStart'));
       return;
     }
 
@@ -70,16 +140,16 @@ export class ForecastFacadeService {
 
       if (this.form.isEditingIncome()) {
         await this.data.updateIncomeDefinition(this.form.editingIncomeId()!, model);
-        this.ui.setSuccessMessage('Forecast income updated successfully.');
+        this.ui.setSuccessMessage(this.i18n.t('forecasts.incomeUpdated'));
       } else {
         await this.data.createIncomeDefinition(model);
-        this.ui.setSuccessMessage('Forecast income created successfully.');
+        this.ui.setSuccessMessage(this.i18n.t('forecasts.incomeCreated'));
       }
 
       await this.incomeData.loadIncomeOccurrences();
       this.form.resetIncomeForm();
     } catch (error) {
-      this.ui.setErrorMessage(this.getErrorMessage(error, 'Unable to save the forecast income.'));
+      this.ui.setErrorMessage(getApiErrorMessage(error, this.i18n.t('forecasts.incomeSaveFailed')));
     } finally {
       this.ui.setSavingIncome(false);
     }
@@ -87,10 +157,10 @@ export class ForecastFacadeService {
 
   async deleteIncomeDefinition(definition: ForecastIncomeDefinition): Promise<void> {
     const confirmed = await this.confirmationDialogService.show({
-      title: 'Delete Forecast Income',
-      message: `Delete forecast income "${definition.description}"?`,
-      confirmButtonText: 'Delete',
-      cancelButtonText: 'Cancel',
+      title: this.i18n.t('forecasts.deleteIncomeTitle'),
+      message: this.i18n.t('forecasts.deleteIncomeMessage', { name: definition.description }),
+      details: this.i18n.t('forecasts.deleteIncomeDetails'),
+      confirmButtonText: this.i18n.t('common.delete'),
       isDangerous: true,
     });
 
@@ -101,13 +171,29 @@ export class ForecastFacadeService {
     try {
       await this.data.deleteIncomeDefinition(definition.id);
       await this.incomeData.loadIncomeOccurrences();
-      this.ui.setSuccessMessage('Forecast income deleted successfully.');
+      this.ui.setSuccessMessage(this.i18n.t('forecasts.incomeDeleted'), {
+        label: this.i18n.t('common.undo'),
+        run: () => this.restoreIncomeDefinition(definition),
+      });
 
       if (this.form.editingIncomeId() === definition.id) {
         this.form.resetIncomeForm();
       }
     } catch (error) {
-      this.ui.setErrorMessage(this.getErrorMessage(error, 'Unable to delete the forecast income.'));
+      this.ui.setErrorMessage(
+        getApiErrorMessage(error, this.i18n.t('forecasts.incomeDeleteFailed')),
+      );
+    }
+  }
+
+  /** Undo of a delete: reactivates the recurring item and its pending occurrences. */
+  async restoreIncomeDefinition(definition: ForecastIncomeDefinition): Promise<void> {
+    try {
+      await this.data.restoreIncomeDefinition(definition.id);
+      await this.incomeData.loadIncomeOccurrences();
+      this.ui.setSuccessMessage(this.i18n.t('forecasts.incomeRestored'));
+    } catch (error) {
+      this.ui.setErrorMessage(getApiErrorMessage(error, this.i18n.t('forecasts.restoreFailed')));
     }
   }
 
@@ -137,13 +223,24 @@ export class ForecastFacadeService {
     const selectedRecurrenceTypeId = formValue.forecastRecurrenceRuleTypeId.trim();
     const isOneTime = this.data.isOneTimeRecurrenceType(selectedRecurrenceTypeId);
 
-    if (!selectedRecurrenceTypeId || !formValue.description.trim() || !formValue.amount || !formValue.recurrenceStart || (!isOneTime && formValue.interval < 1)) {
-      this.ui.setErrorMessage('Complete all required forecast expense fields before saving.');
+    if (
+      !selectedRecurrenceTypeId ||
+      !formValue.description.trim() ||
+      !formValue.amount ||
+      !formValue.recurrenceStart ||
+      (!isOneTime && formValue.interval < 1)
+    ) {
+      this.ui.setErrorMessage(this.i18n.t('forecasts.validationExpense'));
+      return;
+    }
+
+    if (formValue.recurrenceEnd && formValue.recurrenceEnd < formValue.recurrenceStart) {
+      this.ui.setErrorMessage(this.i18n.t('forecasts.endBeforeStart'));
       return;
     }
 
     if (!formValue.paymentCategoryId) {
-      this.ui.setErrorMessage('Forecast expenses require a payment category.');
+      this.ui.setErrorMessage(this.i18n.t('forecasts.categoryRequired'));
       return;
     }
 
@@ -160,16 +257,18 @@ export class ForecastFacadeService {
 
       if (this.form.isEditingExpense()) {
         await this.data.updateExpenseDefinition(this.form.editingExpenseId()!, model);
-        this.ui.setSuccessMessage('Forecast expense updated successfully.');
+        this.ui.setSuccessMessage(this.i18n.t('forecasts.expenseUpdated'));
       } else {
         await this.data.createExpenseDefinition(model);
-        this.ui.setSuccessMessage('Forecast expense created successfully.');
+        this.ui.setSuccessMessage(this.i18n.t('forecasts.expenseCreated'));
       }
 
       await this.paymentData.loadPaymentOccurrences();
       this.form.resetExpenseForm();
     } catch (error) {
-      this.ui.setErrorMessage(this.getErrorMessage(error, 'Unable to save the forecast expense.'));
+      this.ui.setErrorMessage(
+        getApiErrorMessage(error, this.i18n.t('forecasts.expenseSaveFailed')),
+      );
     } finally {
       this.ui.setSavingExpense(false);
     }
@@ -177,10 +276,10 @@ export class ForecastFacadeService {
 
   async deleteExpenseDefinition(definition: ForecastExpenseDefinition): Promise<void> {
     const confirmed = await this.confirmationDialogService.show({
-      title: 'Delete Forecast Expense',
-      message: `Delete forecast expense "${definition.description}"?`,
-      confirmButtonText: 'Delete',
-      cancelButtonText: 'Cancel',
+      title: this.i18n.t('forecasts.deleteExpenseTitle'),
+      message: this.i18n.t('forecasts.deleteExpenseMessage', { name: definition.description }),
+      details: this.i18n.t('forecasts.deleteExpenseDetails'),
+      confirmButtonText: this.i18n.t('common.delete'),
       isDangerous: true,
     });
 
@@ -191,13 +290,29 @@ export class ForecastFacadeService {
     try {
       await this.data.deleteExpenseDefinition(definition.id);
       await this.paymentData.loadPaymentOccurrences();
-      this.ui.setSuccessMessage('Forecast expense deleted successfully.');
+      this.ui.setSuccessMessage(this.i18n.t('forecasts.expenseDeleted'), {
+        label: this.i18n.t('common.undo'),
+        run: () => this.restoreExpenseDefinition(definition),
+      });
 
       if (this.form.editingExpenseId() === definition.id) {
         this.form.resetExpenseForm();
       }
     } catch (error) {
-      this.ui.setErrorMessage(this.getErrorMessage(error, 'Unable to delete the forecast expense.'));
+      this.ui.setErrorMessage(
+        getApiErrorMessage(error, this.i18n.t('forecasts.expenseDeleteFailed')),
+      );
+    }
+  }
+
+  /** Undo of a delete: reactivates the recurring item and its pending occurrences. */
+  async restoreExpenseDefinition(definition: ForecastExpenseDefinition): Promise<void> {
+    try {
+      await this.data.restoreExpenseDefinition(definition.id);
+      await this.paymentData.loadPaymentOccurrences();
+      this.ui.setSuccessMessage(this.i18n.t('forecasts.expenseRestored'));
+    } catch (error) {
+      this.ui.setErrorMessage(getApiErrorMessage(error, this.i18n.t('forecasts.restoreFailed')));
     }
   }
 
@@ -246,12 +361,18 @@ export class ForecastFacadeService {
     return this.data.isOneTimeRecurrenceType(this.form.incomeForm().forecastRecurrenceRuleTypeId);
   }
 
-  async discardForecastOccurrence(occurrence: ForecastOccurrenceRow, isIncome: boolean): Promise<void> {
+  async discardForecastOccurrence(
+    occurrence: ForecastOccurrenceRow,
+    isIncome: boolean,
+  ): Promise<void> {
     const confirmed = await this.confirmationDialogService.show({
-      title: 'Discard Forecast Occurrence',
-      message: `Discard pending forecast occurrence "${occurrence.description}" scheduled on ${occurrence.expectedDate.slice(0, 10)}?`,
-      confirmButtonText: 'Discard',
-      cancelButtonText: 'Cancel',
+      title: this.i18n.t('forecasts.discardTitle'),
+      message: this.i18n.t('forecasts.discardMessage', {
+        name: occurrence.description,
+        date: formatDisplayDate(occurrence.expectedDate, this.i18n.locale),
+      }),
+      details: this.i18n.t('forecasts.discardDetails'),
+      confirmButtonText: this.i18n.t('common.discard'),
       isDangerous: true,
     });
 
@@ -262,20 +383,72 @@ export class ForecastFacadeService {
     try {
       if (isIncome) {
         await this.data.discardIncomeOccurrence(occurrence.id);
-        await Promise.all([this.incomeData.loadIncomeOccurrences(), this.incomeData.loadIncomes(), this.data.loadRows()]);
       } else {
         await this.data.discardExpenseOccurrence(occurrence.id);
-        await Promise.all([this.paymentData.loadPaymentOccurrences(), this.paymentData.loadPayments(), this.data.loadRows()]);
       }
+      await this.reloadAfterOccurrenceChange(isIncome);
 
-      this.ui.setSuccessMessage('Forecast occurrence discarded successfully.');
+      this.ui.setSuccessMessage(this.i18n.t('forecasts.discarded'), {
+        label: this.i18n.t('common.undo'),
+        run: () => this.reopenForecastOccurrence(occurrence, isIncome),
+      });
     } catch (error) {
-      this.ui.setErrorMessage(this.getErrorMessage(error, 'Unable to discard the forecast occurrence.'));
+      this.ui.setErrorMessage(getApiErrorMessage(error, this.i18n.t('forecasts.discardFailed')));
     }
+  }
+
+  /** Undo of a discard: the occurrence goes back to pending. */
+  async reopenForecastOccurrence(
+    occurrence: ForecastOccurrenceRow,
+    isIncome: boolean,
+  ): Promise<void> {
+    try {
+      if (isIncome) {
+        await this.data.reopenIncomeOccurrence(occurrence.id);
+      } else {
+        await this.data.reopenExpenseOccurrence(occurrence.id);
+      }
+      await this.reloadAfterOccurrenceChange(isIncome);
+      this.ui.setSuccessMessage(this.i18n.t('forecasts.reopened'));
+    } catch (error) {
+      this.ui.setErrorMessage(getApiErrorMessage(error, this.i18n.t('forecasts.reopenFailed')));
+    }
+  }
+
+  private async reloadAfterOccurrenceChange(isIncome: boolean): Promise<void> {
+    await Promise.all(
+      isIncome
+        ? [
+            this.incomeData.loadIncomeOccurrences(),
+            this.incomeData.loadIncomes(),
+            this.data.loadRows(),
+          ]
+        : [
+            this.paymentData.loadPaymentOccurrences(),
+            this.paymentData.loadPayments(),
+            this.data.loadRows(),
+          ],
+    );
+  }
+
+  isOneTimeRecurrenceType(typeId: string): boolean {
+    return this.data.isOneTimeRecurrenceType(typeId);
   }
 
   setDateRange(start: string, end: string): void {
     this.data.setDateRange(start, end);
+  }
+
+  setUpcomingWindow(days: number): void {
+    this.data.setUpcomingWindow(days);
+  }
+
+  getRecurrenceUnit(typeId: string, interval: number): string {
+    return this.data.getRecurrenceUnit(typeId, interval);
+  }
+
+  getRecurrenceTypeName(typeId: string): string {
+    return this.data.getRecurrenceTypeName(typeId);
   }
 
   async loadAll(force = false): Promise<void> {
@@ -285,9 +458,13 @@ export class ForecastFacadeService {
       this.data.loadRows(),
     ]);
   }
+}
 
-  private getErrorMessage(error: unknown, fallbackMessage: string): string {
-    if (error instanceof Error && error.message) return error.message;
-    return fallbackMessage;
-  }
+function formatDisplayDate(value: string, locale: string): string {
+  const parsed = new Date(`${value.slice(0, 10)}T00:00:00`);
+  return Number.isNaN(parsed.getTime())
+    ? value
+    : new Intl.DateTimeFormat(locale, { day: 'numeric', month: 'short', year: 'numeric' }).format(
+        parsed,
+      );
 }

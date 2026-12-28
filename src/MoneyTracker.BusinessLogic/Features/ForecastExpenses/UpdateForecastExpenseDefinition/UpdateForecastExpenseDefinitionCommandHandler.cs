@@ -5,6 +5,7 @@ using MoneyTracker.BusinessLogic.Common.Handlers;
 using MoneyTracker.BusinessLogic.Features.Forecasts.Shared;
 using MoneyTracker.Data;
 using MoneyTracker.Data.EntityFramework;
+using MoneyTracker.BusinessLogic.Common.Localization;
 
 namespace MoneyTracker.BusinessLogic.Features.ForecastExpenses.UpdateForecastExpenseDefinition;
 
@@ -25,11 +26,11 @@ public class UpdateForecastExpenseDefinitionCommandHandler(
             .FirstOrDefaultAsync(x => x.Id == command.Id && x.IsActive, cancellationToken);
 
         if (forecastExpense is null)
-            throw new EntityNotFoundException($"No active forecast expense found with ID '{command.Id}'.");
+            throw new EntityNotFoundException(LocalizedMessage.Of("ActiveForecastExpenseNotFound", command.Id));
 
         var categoryExists = await dbContext.PaymentCategories.AnyAsync(x => x.Id == command.PaymentCategoryId, cancellationToken);
         if (!categoryExists)
-            throw new EntityNotFoundException("The requested payment category does not exist.");
+            throw new EntityNotFoundException(LocalizedMessage.Of("RequestedPaymentCategoryNotFound"));
 
         forecastExpense.Description = command.Description;
         forecastExpense.Amount = command.Amount;

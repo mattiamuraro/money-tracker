@@ -14,7 +14,7 @@ export const routes: Routes = [
     canActivate: [authGuard],
   },
   {
-    path: 'payments',
+    path: 'transactions',
     loadComponent: () =>
       import('./features/payments/payments-page.component').then((m) => m.PaymentsPageComponent),
     canActivate: [authGuard],
@@ -26,12 +26,15 @@ export const routes: Routes = [
     canActivate: [authGuard],
   },
   {
-    path: 'admin/categories',
+    path: 'categories',
     loadComponent: () =>
       import('./features/categories/admin-categories-page.component').then(
-        (m) => m.AdminCategoriesPageComponent
+        (m) => m.AdminCategoriesPageComponent,
       ),
     canActivate: [authGuard],
   },
+  // Old URLs, kept so bookmarks keep working.
+  { path: 'payments', redirectTo: 'transactions' },
+  { path: 'admin/categories', redirectTo: 'categories' },
   { path: '**', redirectTo: '' },
 ];

@@ -3,6 +3,7 @@ using MoneyTracker.BusinessLogic.Common.Exceptions;
 using MoneyTracker.BusinessLogic.Common.Handlers;
 using MoneyTracker.Data;
 using MoneyTracker.Data.EntityFramework;
+using MoneyTracker.BusinessLogic.Common.Localization;
 
 namespace MoneyTracker.BusinessLogic.Features.ForecastIncomes.GetForecastIncomeRows;
 
@@ -12,10 +13,10 @@ public class GetForecastIncomeRowsQueryHandler(MoneyTrackerDbContext dbContext)
     public async Task<List<ForecastIncomeDto>> Handle(GetForecastIncomeRowsQuery query, CancellationToken cancellationToken)
     {
         if (query.EndDate < query.StartDate)
-            throw new BadRequestException("End date must be greater than or equal to start date.");
+            throw new BadRequestException(LocalizedMessage.Of("EndDateBeforeStartDate"));
 
         if ((query.EndDate.ToDateTime(TimeOnly.MinValue) - query.StartDate.ToDateTime(TimeOnly.MinValue)).TotalDays > 366)
-            throw new BadRequestException("Date range cannot exceed 366 days.");
+            throw new BadRequestException(LocalizedMessage.Of("DateRangeTooLong"));
 
         return await dbContext.ForecastOccurrences
             .AsNoTracking()

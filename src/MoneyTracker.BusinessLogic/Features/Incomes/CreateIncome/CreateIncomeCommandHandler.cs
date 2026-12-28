@@ -4,6 +4,7 @@ using MoneyTracker.BusinessLogic.Common.Exceptions;
 using MoneyTracker.BusinessLogic.Common.Handlers;
 using MoneyTracker.Data;
 using MoneyTracker.Data.EntityFramework;
+using MoneyTracker.BusinessLogic.Common.Localization;
 
 namespace MoneyTracker.BusinessLogic.Features.Incomes.CreateIncome;
 
@@ -32,9 +33,9 @@ public class CreateIncomeCommandHandler(
         if (command.ForecastOccurrenceId.HasValue)
         {
             if (occurrence == null)
-                throw new EntityNotFoundException($"ForecastOccurrence with id {command.ForecastOccurrenceId.Value} not found");
+                throw new EntityNotFoundException(LocalizedMessage.Of("ForecastOccurrenceNotFound", command.ForecastOccurrenceId.Value));
             if (occurrence.ForecastOccurrenceStatusId != ForecastOccurrenceStatus.PendingId)
-                throw new BadRequestException($"ForecastOccurrence with id {command.ForecastOccurrenceId.Value} is not pending");
+                throw new BadRequestException(LocalizedMessage.Of("ForecastOccurrenceNotPending", command.ForecastOccurrenceId.Value));
         }
 
         var normalizedDescription = command.Description.Trim();
@@ -85,7 +86,7 @@ public class CreateIncomeCommandHandler(
     {
         if (existing.IsDeleted)
             throw new ConflictException(
-                "The idempotency key has already been used by an income that was deleted.",
+                LocalizedMessage.Of("IdempotencyKeyUsedByDeletedIncome"),
                 entityName: nameof(Income),
                 entityId: existing.Id.ToString());
 
@@ -96,7 +97,7 @@ public class CreateIncomeCommandHandler(
 
         if (!samePayload)
             throw new ConflictException(
-                "The idempotency key has already been used with a different payload.",
+                LocalizedMessage.Of("IdempotencyKeyPayloadMismatch"),
                 entityName: nameof(Income),
                 entityId: existing.Id.ToString());
 

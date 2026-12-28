@@ -4,6 +4,7 @@ using MoneyTracker.BusinessLogic.Common.Handlers;
 using MoneyTracker.BusinessLogic.Common.Exceptions;
 using MoneyTracker.Data;
 using MoneyTracker.Data.EntityFramework;
+using MoneyTracker.BusinessLogic.Common.Localization;
 
 namespace MoneyTracker.BusinessLogic.Features.Payments.CreatePayment;
 
@@ -36,15 +37,15 @@ public class CreatePaymentCommandHandler(
         if (request.ForecastOccurrenceId.HasValue)
         {
             if (occurrence == null)
-                throw new EntityNotFoundException($"ForecastOccurrence with id {request.ForecastOccurrenceId.Value} not found");
+                throw new EntityNotFoundException(LocalizedMessage.Of("ForecastOccurrenceNotFound", request.ForecastOccurrenceId.Value));
             if (occurrence.ForecastOccurrenceStatusId != ForecastOccurrenceStatus.PendingId)
-                throw new BadRequestException($"ForecastOccurrence with id {request.ForecastOccurrenceId.Value} is not pending");
+                throw new BadRequestException(LocalizedMessage.Of("ForecastOccurrenceNotPending", request.ForecastOccurrenceId.Value));
         }
 
         var category = await dbContext.PaymentCategories.FindAsync(
             new object[] { request.PaymentCategoryId }, cancellationToken: cancellationToken);
         if (category == null)
-            throw new EntityNotFoundException($"PaymentCategory with id {request.PaymentCategoryId} not found");
+            throw new EntityNotFoundException(LocalizedMessage.Of("PaymentCategoryIdNotFound", request.PaymentCategoryId));
 
         var description = request.Description.Trim();
 
@@ -96,7 +97,7 @@ public class CreatePaymentCommandHandler(
     {
         if (existing.IsDeleted)
             throw new ConflictException(
-                "The idempotency key has already been used by a payment that was deleted.",
+                LocalizedMessage.Of("IdempotencyKeyUsedByDeletedPayment"),
                 entityName: nameof(Payment),
                 entityId: existing.Id.ToString());
 
@@ -109,7 +110,7 @@ public class CreatePaymentCommandHandler(
 
         if (!samePayload)
             throw new ConflictException(
-                "The idempotency key has already been used with a different payload.",
+                LocalizedMessage.Of("IdempotencyKeyPayloadMismatch"),
                 entityName: nameof(Payment),
                 entityId: existing.Id.ToString());
 

@@ -3,6 +3,7 @@ using MoneyTracker.BusinessLogic.Common.Exceptions;
 using MoneyTracker.BusinessLogic.Common.Handlers;
 using MoneyTracker.BusinessLogic.Features.Payments.GetPayment;
 using MoneyTracker.Data.EntityFramework;
+using MoneyTracker.BusinessLogic.Common.Localization;
 
 namespace MoneyTracker.BusinessLogic.Features.Payments.GetPaymentById;
 
@@ -29,7 +30,7 @@ public class GetPaymentByIdQueryHandler(MoneyTrackerDbContext dbContext)
             .FirstOrDefaultAsync(cancellationToken);
 
         if (result == null)
-            throw new EntityNotFoundException($"Payment with id {request.Id} not found");
+            throw new EntityNotFoundException(LocalizedMessage.Of("PaymentNotFound", request.Id));
 
         return result;
     }

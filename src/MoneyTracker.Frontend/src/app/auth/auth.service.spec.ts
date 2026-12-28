@@ -83,7 +83,7 @@ describe('AuthService and authInterceptor', () => {
       .expectOne('/api/v1/auth/login')
       .flush({ token: 'access-1', refreshToken: 'refresh-1' });
 
-    await expect(loginPromise).resolves.toBe(true);
+    await expect(loginPromise).resolves.toEqual({ success: true });
     expect(service.getToken()).toBe('access-1');
     expect(service.getRefreshToken()).toBe('refresh-1');
   });
@@ -99,17 +99,17 @@ describe('AuthService and authInterceptor', () => {
   it('maps registration errors returned by the API', async () => {
     const conflict = service.register('taken', 'pwd');
     httpMock.expectOne('/api/v1/auth/register').flush({}, { status: 409, statusText: 'Conflict' });
-    await expect(conflict).resolves.toEqual({
-      success: false,
-      error: 'Username is already taken.',
-    });
+    await expect(conflict).resolves.toEqual({ success: false, reason: 'usernameTaken' });
 
     const forbidden = service.register('user', 'pwd');
     httpMock.expectOne('/api/v1/auth/register').flush({}, { status: 403, statusText: 'Forbidden' });
-    await expect(forbidden).resolves.toEqual({
-      success: false,
-      error: 'Registration is disabled.',
-    });
+    await expect(forbidden).resolves.toEqual({ success: false, reason: 'registrationDisabled' });
+
+    const invalid = service.register('user', 'x');
+    httpMock
+      .expectOne('/api/v1/auth/register')
+      .flush({ errors: { Password: ['Too short.'] } }, { status: 400, statusText: 'Bad Request' });
+    await expect(invalid).resolves.toMatchObject({ success: false, reason: 'invalidInput' });
     expect(navigate).not.toHaveBeenCalled();
   });
 
@@ -213,7 +213,7 @@ describe('AuthService and authInterceptor', () => {
     const loginPromise = service.login('user', 'wrong');
     httpMock.expectOne('/api/v1/auth/login').flush({}, { status: 401, statusText: 'Unauthorized' });
 
-    await expect(loginPromise).resolves.toBe(false);
+    await expect(loginPromise).resolves.toEqual({ success: false, reason: 'invalidCredentials' });
     httpMock.expectNone('/api/v1/auth/refresh');
     expect(navigate).not.toHaveBeenCalled();
   });

@@ -5,8 +5,8 @@ test.describe('Auth and navigation smoke', () => {
     await page.goto('/login');
 
     await expect(page.getByRole('heading', { name: 'Sign In' })).toBeVisible();
-    await expect(page.getByLabel('Username')).toBeVisible();
-    await expect(page.getByLabel('Password')).toBeVisible();
+    await expect(page.getByLabel('Username', { exact: true })).toBeVisible();
+    await expect(page.getByLabel('Password', { exact: true })).toBeVisible();
   });
 
   test('handles optional registration mode toggle', async ({ page }) => {

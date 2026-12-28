@@ -12,6 +12,18 @@ interface AuthConfig {
   allowRegistration: boolean;
 }
 
+export type LoginFailureReason = 'invalidCredentials' | 'rateLimited' | 'unreachable' | 'failed';
+export type RegisterFailureReason =
+  | 'usernameTaken'
+  | 'registrationDisabled'
+  | 'invalidInput'
+  | 'rateLimited'
+  | 'unreachable'
+  | 'failed';
+
+export type AuthResult<TReason extends string> =
+  { success: true } | { success: false; reason: TReason; error?: unknown };
+
 /** Endpoints that must never trigger a token refresh or a forced logout on 401. */
 export const AUTH_API_BASE_URL = '/api/v1/auth';
 const ANONYMOUS_AUTH_ENDPOINTS = ['login', 'register', 'refresh', 'revoke', 'config'].map(
@@ -64,22 +76,23 @@ export class AuthService {
     private readonly router: Router,
   ) {}
 
-  async login(username: string, password: string): Promise<boolean> {
+  async login(username: string, password: string): Promise<AuthResult<LoginFailureReason>> {
     try {
       const response = await firstValueFrom(
         this.httpClient.post<AuthTokenResponse>(`${this.apiBaseUrl}/login`, { username, password }),
       );
       this.storeTokens(response);
-      return true;
-    } catch {
-      return false;
+      return { success: true };
+    } catch (err: unknown) {
+      const status = (err as { status?: number })?.status;
+      if (status === 400 || status === 401) return { success: false, reason: 'invalidCredentials' };
+      if (status === 429) return { success: false, reason: 'rateLimited' };
+      if (status === 0) return { success: false, reason: 'unreachable' };
+      return { success: false, reason: 'failed', error: err };
     }
   }
 
-  async register(
-    username: string,
-    password: string,
-  ): Promise<{ success: boolean; error?: string }> {
+  async register(username: string, password: string): Promise<AuthResult<RegisterFailureReason>> {
     try {
       const response = await firstValueFrom(
         this.httpClient.post<AuthTokenResponse>(`${this.apiBaseUrl}/register`, {
@@ -91,11 +104,13 @@ export class AuthService {
       return { success: true };
     } catch (err: unknown) {
       const status = (err as { status?: number })?.status;
-      if (status === 409) return { success: false, error: 'Username is already taken.' };
-      if (status === 403) return { success: false, error: 'Registration is disabled.' };
-      if (status === 400)
-        return { success: false, error: 'Username or password does not meet the requirements.' };
-      return { success: false, error: 'Registration failed. Please try again.' };
+      if (status === 409) return { success: false, reason: 'usernameTaken' };
+      if (status === 403) return { success: false, reason: 'registrationDisabled' };
+      // The validation details (e.g. password rules) are shown to the user when available.
+      if (status === 400) return { success: false, reason: 'invalidInput', error: err };
+      if (status === 429) return { success: false, reason: 'rateLimited' };
+      if (status === 0) return { success: false, reason: 'unreachable' };
+      return { success: false, reason: 'failed', error: err };
     }
   }
 

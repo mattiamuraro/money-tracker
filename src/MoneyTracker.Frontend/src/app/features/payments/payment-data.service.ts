@@ -1,11 +1,9 @@
-import { Injectable, signal, computed } from '@angular/core';
+import { Injectable, signal, computed, inject } from '@angular/core';
+import { NotificationService } from '../../shared/services/notification.service';
+import { I18nService } from '../../i18n/i18n.service';
+import { getApiErrorMessage, isUnauthorizedError } from '../../shared/utils/api-error';
 import { MoneyTrackerApiService } from '../../money-tracker-api.service';
-import {
-  PaymentCategory,
-  PaymentFormModel,
-  PaymentQuery,
-  PaymentRow,
-} from './payment.models';
+import { PaymentCategory, PaymentFormModel, PaymentQuery, PaymentRow } from './payment.models';
 import { ForecastOccurrenceRow, OccurrenceDeleteAction } from '../forecasts/forecast.models';
 
 /**
@@ -24,6 +22,16 @@ export class PaymentDataService {
 
   // Query state
   readonly selectedMonth = signal<string>(this.getCurrentMonthInput());
+
+  /** True while month data is being fetched. */
+  readonly isLoading = computed(() => this.pendingLoads() > 0 || this.reloadScheduled());
+  /** Becomes true after the first successful month load (avoids flashing empty states). */
+  readonly hasLoaded = signal(false);
+  private readonly pendingLoads = signal(0);
+  /** A month change is waiting for its debounced reload: the list is stale. */
+  private readonly reloadScheduled = signal(false);
+  private readonly notifications = inject(NotificationService);
+  private readonly i18n = inject(I18nService);
   readonly categoryFilter = signal<string>('');
   readonly descriptionFilter = signal<string>('');
   readonly minAmount = signal<number | null>(null);
@@ -33,10 +41,10 @@ export class PaymentDataService {
   readonly filteredPayments = computed(() => this.applyPaymentFilters());
   readonly filteredOccurrences = computed(() => this.applyOccurrenceFilters());
   readonly paymentTotal = computed(() =>
-    this.payments().reduce((total, p) => total + Number(p.amount ?? 0), 0)
+    this.payments().reduce((total, p) => total + Number(p.amount ?? 0), 0),
   );
   readonly occurrenceTotal = computed(() =>
-    this.filteredOccurrences().reduce((total, o) => total + Number(o.amount ?? 0), 0)
+    this.paymentOccurrences().reduce((total, o) => total + Number(o.amount ?? 0), 0),
   );
   readonly combinedTotal = computed(() => this.paymentTotal() + this.occurrenceTotal());
 
@@ -63,9 +71,11 @@ export class PaymentDataService {
   }
 
   async loadPayments(): Promise<void> {
+    this.pendingLoads.update((n) => n + 1);
+    const month = this.selectedMonth();
     try {
       const baseQuery: PaymentQuery = {
-        month: this.selectedMonth(),
+        month,
         pageNumber: 1,
         pageSize: this.pageSize,
         sortBy: 'Date',
@@ -81,20 +91,33 @@ export class PaymentDataService {
         allItems.push(...nextPage.items);
       }
 
+      // Ignore responses for a month the user already navigated away from.
+      if (month !== this.selectedMonth()) return;
       this.payments.set([...allItems].sort((a, b) => a.date.localeCompare(b.date)));
+      this.hasLoaded.set(true);
     } catch (error) {
       console.error('Failed to load payments:', error);
       throw error;
+    } finally {
+      this.pendingLoads.update((n) => n - 1);
     }
   }
 
   async loadPaymentOccurrences(): Promise<void> {
+    this.pendingLoads.update((n) => n + 1);
+    const month = this.selectedMonth();
     try {
-      const occurrences = await this.apiService.getForecastExpenseOccurrences(this.selectedMonth());
-      this.paymentOccurrences.set([...occurrences].sort((a, b) => a.expectedDate.localeCompare(b.expectedDate)));
+      const occurrences = await this.apiService.getForecastExpenseOccurrences(month);
+      // Ignore responses for a month the user already navigated away from.
+      if (month !== this.selectedMonth()) return;
+      this.paymentOccurrences.set(
+        [...occurrences].sort((a, b) => a.expectedDate.localeCompare(b.expectedDate)),
+      );
     } catch (error) {
       console.error('Failed to load payment occurrences:', error);
       throw error;
+    } finally {
+      this.pendingLoads.update((n) => n - 1);
     }
   }
 
@@ -132,13 +155,23 @@ export class PaymentDataService {
     this.maxAmount.set(max);
   }
 
+  /** Clears list filters. The selected month is left untouched. */
   resetFilters(): void {
-    this.selectedMonth.set(this.getCurrentMonthInput());
     this.categoryFilter.set('');
     this.descriptionFilter.set('');
     this.minAmount.set(null);
     this.maxAmount.set(null);
-    void Promise.all([this.loadPayments(), this.loadPaymentOccurrences()]);
+  }
+
+  /** Reloads the selected month, reporting failures to the user instead of failing silently. */
+  async reloadMonth(): Promise<void> {
+    try {
+      await Promise.all([this.loadPayments(), this.loadPaymentOccurrences()]);
+    } catch (error) {
+      if (!isUnauthorizedError(error)) {
+        this.notifications.error(getApiErrorMessage(error, this.i18n.t('errors.loadPayments')));
+      }
+    }
   }
 
   private scheduleMonthReload(): void {
@@ -146,9 +179,11 @@ export class PaymentDataService {
       clearTimeout(this.monthReloadTimer);
     }
 
+    this.reloadScheduled.set(true);
     this.monthReloadTimer = setTimeout(() => {
       this.monthReloadTimer = null;
-      void Promise.all([this.loadPayments(), this.loadPaymentOccurrences()]);
+      this.reloadScheduled.set(false);
+      void this.reloadMonth();
     }, this.monthReloadDelayMs);
   }
 

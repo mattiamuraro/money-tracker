@@ -3,6 +3,8 @@ using Microsoft.AspNetCore.Mvc;
 using MoneyTracker.Api.Endpoints.ForecastExpenses.Contracts;
 using MoneyTracker.Api.ExtensionMethods;
 using MoneyTracker.BusinessLogic.Common.Handlers;
+using MoneyTracker.BusinessLogic.Features.ForecastExpenses.ReopenForecastExpenseOccurrence;
+using MoneyTracker.BusinessLogic.Features.ForecastExpenses.RestoreForecastExpenseDefinition;
 using MoneyTracker.BusinessLogic.Features.ForecastExpenses.CreateForecastExpenseDefinition;
 using MoneyTracker.BusinessLogic.Features.ForecastExpenses.CreateForecastExpenseDefinitionAndSynchronize;
 using MoneyTracker.BusinessLogic.Features.ForecastExpenses.DeleteForecastExpenseDefinitionAndSynchronize;
@@ -12,7 +14,6 @@ using MoneyTracker.BusinessLogic.Features.ForecastExpenses.GetForecastExpenseRow
 using MoneyTracker.BusinessLogic.Features.ForecastExpenses.GetPendingForecastExpenseOccurrences;
 using MoneyTracker.BusinessLogic.Features.ForecastExpenses.UpdateForecastExpenseDefinition;
 using MoneyTracker.BusinessLogic.Features.ForecastExpenses.UpdateForecastExpenseDefinitionAndSynchronize;
-
 namespace MoneyTracker.Api.Endpoints.ForecastExpenses;
 
 public static class ForecastExpenseEndpoints
@@ -194,6 +195,39 @@ public static class ForecastExpenseEndpoints
             .Produces(StatusCodes.Status204NoContent)
             .ProducesProblem(StatusCodes.Status404NotFound)
             .ProducesProblem(StatusCodes.Status400BadRequest)
+            .ProducesProblem(StatusCodes.Status500InternalServerError);
+
+        group.MapPost("/occurrences/{id:guid}/reopen", static async (
+                [FromServices] IHandler<ReopenForecastExpenseOccurrenceCommand> handler,
+                Guid id,
+                CancellationToken cancellationToken) =>
+            {
+                await handler.Handle(new ReopenForecastExpenseOccurrenceCommand(id), cancellationToken);
+
+                return Results.NoContent();
+            })
+            .RequireWriteAccess()
+            .WithName("ReopenForecastExpenseOccurrence")
+            .WithDescription("Moves a discarded forecast expense occurrence back to pending (undo)")
+            .Produces(StatusCodes.Status204NoContent)
+            .ProducesProblem(StatusCodes.Status404NotFound)
+            .ProducesProblem(StatusCodes.Status409Conflict)
+            .ProducesProblem(StatusCodes.Status500InternalServerError);
+
+        group.MapPost("/definitions/{id:guid}/restore", static async (
+                [FromServices] IHandler<RestoreForecastExpenseDefinitionCommand> handler,
+                Guid id,
+                CancellationToken cancellationToken) =>
+            {
+                await handler.Handle(new RestoreForecastExpenseDefinitionCommand(id), cancellationToken);
+
+                return Results.NoContent();
+            })
+            .RequireWriteAccess()
+            .WithName("RestoreForecastExpenseDefinition")
+            .WithDescription("Restores a deleted forecast expense definition and its pending occurrences (undo)")
+            .Produces(StatusCodes.Status204NoContent)
+            .ProducesProblem(StatusCodes.Status404NotFound)
             .ProducesProblem(StatusCodes.Status500InternalServerError);
 
         return app;

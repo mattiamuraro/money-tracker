@@ -1,4 +1,6 @@
-import { Injectable, computed } from '@angular/core';
+import { Injectable, computed, inject } from '@angular/core';
+import { I18nService } from '../../i18n/i18n.service';
+import { getApiErrorMessage } from '../../shared/utils/api-error';
 import { ConfirmationDialogService } from '../../shared/services/confirmation-dialog.service';
 import { DateUtilService } from '../../shared/services/date-util.service';
 import { ForecastOccurrenceRow, OccurrenceDeleteAction } from '../forecasts/forecast.models';
@@ -9,12 +11,32 @@ import { IncomeFormModel, IncomeRow } from './income.models';
 
 @Injectable({ providedIn: 'root' })
 export class IncomeFacadeService {
-  get incomes() { return this.data.incomes; }
-  get incomeOccurrences() { return this.data.incomeOccurrences; }
-  get filteredIncomes() { return this.data.filteredIncomes; }
-  get filteredOccurrences() { return this.data.filteredOccurrences; }
-  get incomeTotal() { return this.data.incomeTotal; }
-  get selectedMonth() { return this.data.selectedMonth; }
+  private readonly i18n = inject(I18nService);
+
+  get incomes() {
+    return this.data.incomes;
+  }
+  get incomeOccurrences() {
+    return this.data.incomeOccurrences;
+  }
+  get filteredIncomes() {
+    return this.data.filteredIncomes;
+  }
+  get filteredOccurrences() {
+    return this.data.filteredOccurrences;
+  }
+  get incomeTotal() {
+    return this.data.incomeTotal;
+  }
+  get selectedMonth() {
+    return this.data.selectedMonth;
+  }
+  get isLoading() {
+    return this.data.isLoading;
+  }
+  get hasLoaded() {
+    return this.data.hasLoaded;
+  }
 
   readonly incomeFilters = computed(() => ({
     descriptionFilter: this.data.descriptionFilter(),
@@ -22,26 +44,46 @@ export class IncomeFacadeService {
     maxAmount: this.data.maxAmount(),
   }));
 
-  get incomeForm() { return this.form.form; }
-  get isEditingIncome() { return this.form.isEditing; }
+  readonly hasActiveFilters = computed(() => {
+    const filters = this.incomeFilters();
+    return (
+      !!filters.descriptionFilter.trim() || filters.minAmount !== null || filters.maxAmount !== null
+    );
+  });
 
-  get isSavingIncome() { return this.ui.isSavingIncome; }
-  get successMessage() { return this.ui.successMessage; }
-  get errorMessage() { return this.ui.errorMessage; }
+  get incomeForm() {
+    return this.form.form;
+  }
+  get isEditingIncome() {
+    return this.form.isEditing;
+  }
+  get editingIncomeId() {
+    return this.form.editingId;
+  }
+
+  get isSavingIncome() {
+    return this.ui.isSavingIncome;
+  }
+  get successMessage() {
+    return this.ui.successMessage;
+  }
+  get errorMessage() {
+    return this.ui.errorMessage;
+  }
 
   constructor(
     private readonly confirmationDialogService: ConfirmationDialogService,
     private readonly dateUtil: DateUtilService,
     private readonly data: IncomeDataService,
     private readonly form: IncomeFormService,
-    private readonly ui: IncomeUIService
+    private readonly ui: IncomeUIService,
   ) {}
 
   async submitIncome(): Promise<void> {
     const formValue = this.form.form();
 
     if (!formValue.description.trim() || !formValue.amount || !formValue.date) {
-      this.ui.setErrorMessage('Complete all required income fields before saving.');
+      this.ui.setErrorMessage(this.i18n.t('incomes.validation'));
       return;
     }
 
@@ -57,47 +99,48 @@ export class IncomeFacadeService {
 
       if (this.form.isEditing()) {
         await this.data.updateIncome(this.form.editingId()!, model);
-        this.ui.setSuccessMessage('Income updated successfully.');
+        this.ui.setSuccessMessage(this.i18n.t('incomes.updated'));
       } else {
         await this.data.createIncome(model);
-        this.ui.setSuccessMessage('Income created successfully.');
+        this.ui.setSuccessMessage(this.i18n.t('incomes.created'));
       }
 
       this.form.reset();
     } catch (error) {
-      this.ui.setErrorMessage(this.getErrorMessage(error, 'Unable to save the income.'));
+      this.ui.setErrorMessage(getApiErrorMessage(error, this.i18n.t('incomes.saveFailed')));
     } finally {
       this.ui.setSavingIncome(false);
     }
   }
 
   async deleteIncome(income: IncomeRow): Promise<void> {
-    const confirmed = await this.confirmationDialogService.show({
-      title: 'Delete Income',
-      message: `Delete income "${income.description}"?`,
-      confirmButtonText: 'Delete',
-      cancelButtonText: 'Cancel',
-      isDangerous: true,
-    });
-
-    if (!confirmed) return;
+    const occurrenceAction = await this.confirmIncomeDeletion(income);
+    if (occurrenceAction === null) return;
 
     this.ui.clearMessages();
 
     try {
-      const occurrenceAction = await this.resolveOccurrenceDeleteAction(
-        income.description,
-        income.forecastOccurrenceId,
-        income.forecastExpectedDate
-      );
       await this.data.deleteIncome(income.id, occurrenceAction);
-      this.ui.setSuccessMessage('Income deleted successfully.');
+      this.ui.setSuccessMessage(this.i18n.t('incomes.deleted'), {
+        label: this.i18n.t('common.undo'),
+        run: () => this.restoreIncome(income),
+      });
 
       if (this.form.editingId() === income.id) {
         this.form.reset();
       }
     } catch (error) {
-      this.ui.setErrorMessage(this.getErrorMessage(error, 'Unable to delete the income.'));
+      this.ui.setErrorMessage(getApiErrorMessage(error, this.i18n.t('incomes.deleteFailed')));
+    }
+  }
+
+  /** Undo of a delete: brings the income back (and its forecast back to recorded). */
+  async restoreIncome(income: IncomeRow): Promise<void> {
+    try {
+      await this.data.restoreIncome(income.id);
+      this.ui.setSuccessMessage(this.i18n.t('incomes.restored'));
+    } catch (error) {
+      this.ui.setErrorMessage(getApiErrorMessage(error, this.i18n.t('incomes.restoreFailed')));
     }
   }
 
@@ -153,44 +196,65 @@ export class IncomeFacadeService {
   }
 
   async loadAll(): Promise<void> {
-    await Promise.all([
-      this.data.loadIncomes(),
-      this.data.loadIncomeOccurrences(),
-    ]);
+    await Promise.all([this.data.loadIncomes(), this.data.loadIncomeOccurrences()]);
   }
 
-  updateIncomeFilters(filters: { descriptionFilter?: string; minAmount?: number | null; maxAmount?: number | null }): void {
+  updateIncomeFilters(filters: {
+    descriptionFilter?: string;
+    minAmount?: number | null;
+    maxAmount?: number | null;
+  }): void {
     if (filters.descriptionFilter !== undefined) {
       this.setDescriptionFilter(filters.descriptionFilter);
     }
 
-    const minAmount = filters.minAmount !== undefined ? filters.minAmount : this.data.minAmount();
-    const maxAmount = filters.maxAmount !== undefined ? filters.maxAmount : this.data.maxAmount();
+    const minAmount =
+      filters.minAmount !== undefined ? toAmountOrNull(filters.minAmount) : this.data.minAmount();
+    const maxAmount =
+      filters.maxAmount !== undefined ? toAmountOrNull(filters.maxAmount) : this.data.maxAmount();
     this.setAmountRange(minAmount, maxAmount);
   }
 
-  private async resolveOccurrenceDeleteAction(
-    description: string,
-    forecastOccurrenceId?: string | null,
-    forecastExpectedDate?: string | null
-  ): Promise<OccurrenceDeleteAction | undefined> {
-    if (!forecastOccurrenceId || !forecastExpectedDate || !this.dateUtil.isPastDate(forecastExpectedDate)) {
-      return undefined;
+  /**
+   * Asks for confirmation. When the income fulfilled a forecast occurrence whose date has passed,
+   * a single dialog also asks what should happen to that occurrence.
+   * Resolves to `null` when the user cancels.
+   */
+  private async confirmIncomeDeletion(
+    income: IncomeRow,
+  ): Promise<OccurrenceDeleteAction | undefined | null> {
+    const isLinkedToPastOccurrence =
+      !!income.forecastOccurrenceId &&
+      !!income.forecastExpectedDate &&
+      this.dateUtil.isPastDate(income.forecastExpectedDate);
+
+    if (!isLinkedToPastOccurrence) {
+      const confirmed = await this.confirmationDialogService.show({
+        title: this.i18n.t('incomes.deleteTitle'),
+        message: this.i18n.t('delete.simpleMessage', { name: income.description }),
+        details: this.i18n.t('delete.simpleDetails'),
+        confirmButtonText: this.i18n.t('common.delete'),
+        isDangerous: true,
+      });
+      return confirmed ? undefined : null;
     }
 
-    const reopen = await this.confirmationDialogService.show({
-      title: 'Forecast Occurrence Handling',
-      message: `"${description}" is linked to a past forecast occurrence scheduled on ${this.dateUtil.toDisplayDate(forecastExpectedDate)}. Move it back to pending?`,
-      confirmButtonText: 'Move to pending',
-      cancelButtonText: 'Skip occurrence',
-      isDangerous: false,
+    return this.confirmationDialogService.choose<OccurrenceDeleteAction>({
+      title: this.i18n.t('incomes.deleteTitle'),
+      message: this.i18n.t('delete.linkedMessage', { name: income.description }),
+      details: this.i18n.t('delete.linkedDetails', {
+        date: this.dateUtil.toDisplayDate(income.forecastExpectedDate!),
+      }),
+      choices: [
+        { value: 'Skip', label: this.i18n.t('delete.skipForecast'), variant: 'danger' },
+        { value: 'Reopen', label: this.i18n.t('delete.keepForecast'), variant: 'primary' },
+      ],
     });
-
-    return reopen ? 'Reopen' : 'Skip';
   }
+}
 
-  private getErrorMessage(error: unknown, fallbackMessage: string): string {
-    if (error instanceof Error && error.message) return error.message;
-    return fallbackMessage;
-  }
+function toAmountOrNull(value: number | string | null): number | null {
+  if (value === null || value === '') return null;
+  const parsed = Number(value);
+  return Number.isFinite(parsed) ? parsed : null;
 }

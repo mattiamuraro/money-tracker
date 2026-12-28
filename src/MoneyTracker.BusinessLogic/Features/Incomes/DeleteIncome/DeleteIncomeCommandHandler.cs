@@ -5,6 +5,7 @@ using MoneyTracker.BusinessLogic.Common.Time;
 using MoneyTracker.BusinessLogic.Features.Payments.DeletePayment.ExtensionMethods;
 using MoneyTracker.Data;
 using MoneyTracker.Data.EntityFramework;
+using MoneyTracker.BusinessLogic.Common.Localization;
 
 namespace MoneyTracker.BusinessLogic.Features.Incomes.DeleteIncome;
 
@@ -14,12 +15,12 @@ public class DeleteIncomeCommandHandler(MoneyTrackerDbContext dbContext, TimePro
     public async Task Handle(DeleteIncomeCommand request, CancellationToken cancellationToken)
     {
         if (!request.OccurrenceAction.TryParseOccurrenceAction(out var parsedAction))
-            throw new BadRequestException("Occurrence action must be Auto, Reopen, or Skip.");
+            throw new BadRequestException(LocalizedMessage.Of("InvalidOccurrenceAction"));
 
         var income = await dbContext.Incomes.FindAsync(
             new object[] { request.IncomeId }, cancellationToken: cancellationToken);
         if (income == null)
-            throw new EntityNotFoundException($"Income with id {request.IncomeId} not found");
+            throw new EntityNotFoundException(LocalizedMessage.Of("IncomeNotFound", request.IncomeId));
 
         if (income.ForecastOccurrenceId.HasValue)
         {

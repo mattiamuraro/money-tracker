@@ -1,10 +1,12 @@
 ﻿using System.Data.Common;
+using System.Globalization;
 using System.Text.Json;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.Extensions.Options;
 using MoneyTracker.Api.Options;
 using MoneyTracker.Api.Resources;
 using MoneyTracker.BusinessLogic.Common.Exceptions;
+using MoneyTracker.BusinessLogic.Common.Localization;
 
 namespace MoneyTracker.Api.Middleware;
 
@@ -161,15 +163,15 @@ public partial class GlobalExceptionHandlingMiddleware
             UnauthorizedAccessException unauthorizedEx =>
                 (StatusCodes.Status401Unauthorized, ErrorCodes.Unauthorized, ErrorMessageResources.Unauthorized, GetClientDetail(unauthorizedEx.Message), ErrorCodes.Unauthorized, (string?)null, (string?)null),
             ForbiddenException forbiddenEx =>
-                (StatusCodes.Status403Forbidden, ErrorCodes.Forbidden, ErrorMessageResources.Forbidden, GetClientDetail(forbiddenEx.Message), ErrorCodes.Forbidden, (string?)null, (string?)null),
+                (StatusCodes.Status403Forbidden, ErrorCodes.Forbidden, ErrorMessageResources.Forbidden, GetClientDetail(ClientMessage(forbiddenEx)), ErrorCodes.Forbidden, (string?)null, (string?)null),
             ConflictException conflictEx =>
-                (StatusCodes.Status409Conflict, ErrorCodes.Conflict, ErrorMessageResources.Conflict, GetClientDetail(conflictEx.Message), conflictEx.ErrorCode ?? ErrorCodes.Conflict, conflictEx.EntityName, conflictEx.EntityId),
+                (StatusCodes.Status409Conflict, ErrorCodes.Conflict, ErrorMessageResources.Conflict, GetClientDetail(ClientMessage(conflictEx)), conflictEx.ErrorCode ?? ErrorCodes.Conflict, conflictEx.EntityName, conflictEx.EntityId),
             BadRequestException badRequestEx =>
-                (StatusCodes.Status400BadRequest, ErrorCodes.BadRequest, ErrorMessageResources.BadRequest, GetClientDetail(badRequestEx.Message), badRequestEx.ErrorCode ?? ErrorCodes.BadRequest, badRequestEx.EntityName, badRequestEx.EntityId),
+                (StatusCodes.Status400BadRequest, ErrorCodes.BadRequest, ErrorMessageResources.BadRequest, GetClientDetail(ClientMessage(badRequestEx)), badRequestEx.ErrorCode ?? ErrorCodes.BadRequest, badRequestEx.EntityName, badRequestEx.EntityId),
             ArgumentException argumentEx =>
                 (StatusCodes.Status400BadRequest, ErrorCodes.BadRequest, ErrorMessageResources.BadRequest, GetClientDetail(argumentEx.Message), ErrorCodes.BadRequest, (string?)null, (string?)null),
             EntityNotFoundException notFoundEx =>
-                (StatusCodes.Status404NotFound, ErrorCodes.NotFound, ErrorMessageResources.NotFound, GetClientDetail(notFoundEx.Message), notFoundEx.ErrorCode ?? ErrorCodes.NotFound, notFoundEx.EntityName, notFoundEx.EntityId),
+                (StatusCodes.Status404NotFound, ErrorCodes.NotFound, ErrorMessageResources.NotFound, GetClientDetail(ClientMessage(notFoundEx)), notFoundEx.ErrorCode ?? ErrorCodes.NotFound, notFoundEx.EntityName, notFoundEx.EntityId),
             TimeoutException timeoutEx =>
                 (StatusCodes.Status503ServiceUnavailable, ErrorCodes.TransientFailure, ErrorMessageResources.TransientFailure, GetClientDetail(timeoutEx.Message), ErrorCodes.TransientFailure, (string?)null, (string?)null),
             DbException dbException => ClassifyDbException(dbException),
@@ -255,6 +257,12 @@ public partial class GlobalExceptionHandlingMiddleware
         Transient,
         Conflict
     }
+
+    /// <summary>Business messages are translated into the request language; logs keep the English text.</summary>
+    private static string ClientMessage(Exception exception)
+        => exception is ILocalizedException { LocalizedMessage: { } message }
+            ? message.ToString(CultureInfo.CurrentUICulture)
+            : exception.Message;
 
     private string? GetClientDetail(string? detail)
     {

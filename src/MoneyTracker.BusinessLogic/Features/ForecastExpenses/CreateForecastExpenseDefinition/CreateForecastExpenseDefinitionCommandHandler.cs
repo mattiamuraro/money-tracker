@@ -5,6 +5,7 @@ using MoneyTracker.BusinessLogic.Common.Handlers;
 using MoneyTracker.BusinessLogic.Features.Forecasts.Shared;
 using MoneyTracker.Data;
 using MoneyTracker.Data.EntityFramework;
+using MoneyTracker.BusinessLogic.Common.Localization;
 
 namespace MoneyTracker.BusinessLogic.Features.ForecastExpenses.CreateForecastExpenseDefinition;
 
@@ -22,7 +23,7 @@ public class CreateForecastExpenseDefinitionCommandHandler(
 
         var categoryExists = await dbContext.PaymentCategories.AnyAsync(x => x.Id == command.PaymentCategoryId, cancellationToken);
         if (!categoryExists)
-            throw new EntityNotFoundException("The requested payment category does not exist.");
+            throw new EntityNotFoundException(LocalizedMessage.Of("RequestedPaymentCategoryNotFound"));
 
         var forecastExpense = new ForecastExpense
         {

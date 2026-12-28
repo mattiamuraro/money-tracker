@@ -169,7 +169,7 @@ describe('ForecastFacadeService', () => {
         amount: 1500,
         isIncome: true,
       } as ForecastOccurrenceRow,
-      true
+      true,
     );
 
     expect(dataStub.discardIncomeOccurrence).toHaveBeenCalledWith('occ-9');
