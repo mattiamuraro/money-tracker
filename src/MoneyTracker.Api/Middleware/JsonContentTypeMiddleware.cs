@@ -42,7 +42,7 @@ public class JsonContentTypeMiddleware(RequestDelegate next)
     }
 
     /// <summary>
-    /// The Excel import endpoints receive the file as the raw request body.
+    /// The Excel import endpoints receive the file as a multipart form or as the raw request body.
     /// </summary>
     private static bool IsAllowedFileUpload(HttpRequest request)
     {
@@ -51,7 +51,8 @@ public class JsonContentTypeMiddleware(RequestDelegate next)
             return false;
 
         return request.ContentType.StartsWith("application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", StringComparison.OrdinalIgnoreCase)
-            || request.ContentType.StartsWith("application/octet-stream", StringComparison.OrdinalIgnoreCase);
+            || request.ContentType.StartsWith("application/octet-stream", StringComparison.OrdinalIgnoreCase)
+            || request.ContentType.StartsWith("multipart/form-data", StringComparison.OrdinalIgnoreCase);
     }
 
     private static bool IsJsonContentType(string? contentType)

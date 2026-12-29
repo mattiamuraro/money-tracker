@@ -111,6 +111,9 @@
   <data name="ImportBothAmounts" xml:space="preserve">
     <value>Compila l'importo in Entrata oppure in Uscita, non entrambi.</value>
   </data>
+  <data name="ImportCategoryMappingsInvalid" xml:space="preserve">
+    <value>Le associazioni delle categorie non sono valide.</value>
+  </data>
   <data name="ImportCategoryRequired" xml:space="preserve">
     <value>La categoria è obbligatoria per le spese.</value>
   </data>
@@ -135,26 +138,47 @@
   <data name="ImportHasInvalidRows" xml:space="preserve">
     <value>Il file contiene {0} righe non valide. Correggile e riprova.</value>
   </data>
+  <data name="ImportMappedCategoryNotFound" xml:space="preserve">
+    <value>La categoria scelta per '{0}' non esiste più.</value>
+  </data>
   <data name="ImportMissingColumns" xml:space="preserve">
     <value>Colonne obbligatorie mancanti: {0}.</value>
+  </data>
+  <data name="ImportNewCategoryNameRequired" xml:space="preserve">
+    <value>Inserisci un nome per la nuova categoria che sostituisce '{0}'.</value>
+  </data>
+  <data name="ImportNewCategoryNameTooLong" xml:space="preserve">
+    <value>Il nome della nuova categoria per '{0}' non può superare i 50 caratteri.</value>
+  </data>
+  <data name="ImportNoReadableSheets" xml:space="preserve">
+    <value>Nessun foglio può essere importato: guarda i problemi indicati per ogni foglio.</value>
   </data>
   <data name="ImportNoRows" xml:space="preserve">
     <value>Il file non contiene movimenti.</value>
   </data>
+  <data name="ImportNoSheetSelected" xml:space="preserve">
+    <value>Seleziona almeno un foglio da importare.</value>
+  </data>
   <data name="ImportOneOffInvalid" xml:space="preserve">
     <value>Valore '{0}' non valido per Una tantum: usa Sì o No.</value>
+  </data>
+  <data name="ImportOptionsInvalid" xml:space="preserve">
+    <value>Le opzioni di importazione non sono valide.</value>
   </data>
   <data name="ImportRowError" xml:space="preserve">
     <value>Riga {0}: {1}</value>
   </data>
-  <data name="ImportSheetMissingColumns" xml:space="preserve">
-    <value>Foglio '{0}': colonne obbligatorie mancanti: {1}.</value>
-  </data>
   <data name="ImportSheetMonthUnknown" xml:space="preserve">
-    <value>Foglio '{0}': la colonna della data contiene il giorno del mese, quindi il nome del foglio deve indicare mese e anno (es. 'Luglio 2026').</value>
+    <value>La prima colonna contiene il giorno del mese: rinomina il foglio con mese e anno (es. 'Luglio 2026').</value>
   </data>
   <data name="ImportSheetRowError" xml:space="preserve">
     <value>{0}, riga {1}: {2}</value>
+  </data>
+  <data name="ImportSkippedNoAmount" xml:space="preserve">
+    <value>Importo assente: saltata automaticamente.</value>
+  </data>
+  <data name="ImportSkippedNoDescription" xml:space="preserve">
+    <value>Descrizione vuota: saltata automaticamente.</value>
   </data>
   <data name="ImportTooManyRows" xml:space="preserve">
     <value>Il file contiene più di {0} righe. Dividilo in file più piccoli.</value>

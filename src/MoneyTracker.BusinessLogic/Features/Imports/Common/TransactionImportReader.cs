@@ -16,29 +16,49 @@ internal sealed record ParsedImportRow(
     bool IsOneShot,
     IReadOnlyList<string> Errors)
 {
-    public bool IsValid => Errors.Count == 0;
+    /// <summary>The values come from a correction made in the app, not from the file.</summary>
+    public bool IsCorrected { get; init; }
+
+    /// <summary>Left out (by the user, or automatically): neither imported nor blocking the import.</summary>
+    public bool IsSkipped { get; init; }
+
+    /// <summary>Why the row was left out automatically (no description, no amount); null when skipped by the user.</summary>
+    public string? SkipReason { get; init; }
+
+    public bool IsValid => Errors.Count == 0 && !IsSkipped;
 }
 
-/// <summary>A worksheet that contributed rows to the import.</summary>
-internal sealed record ImportSheetSummary(string Name, int RowCount);
+public enum ImportSheetStatus
+{
+    /// <summary>Readable and selected: its rows are imported.</summary>
+    Included,
+    /// <summary>Readable but left out by the user (summaries with the same columns, projections...).</summary>
+    Excluded,
+    /// <summary>No recognised header: notes, statistics, charts. Never read.</summary>
+    NoTransactions,
+    /// <summary>Looks like a transactions sheet but cannot be read (missing columns, no month in the name).</summary>
+    Unreadable
+}
+
+/// <summary>A non-empty worksheet of the workbook and how the import treats it.</summary>
+internal sealed record ImportSheetSummary(string Name, ImportSheetStatus Status, int RowCount, string? Problem);
 
 internal sealed record ParsedImportFile(
     IReadOnlyList<string> FileErrors,
     IReadOnlyList<ParsedImportRow> Rows,
-    IReadOnlyList<ImportSheetSummary> Sheets,
-    IReadOnlyList<string> SkippedSheets)
+    IReadOnlyList<ImportSheetSummary> Sheets)
 {
     /// <summary>True when rows come from more than one worksheet (e.g. one sheet per month): messages then name the sheet.</summary>
-    public bool IsMultiSheet => Sheets.Count > 1;
+    public bool IsMultiSheet => Sheets.Count(s => s.Status == ImportSheetStatus.Included) > 1;
 }
 
 /// <summary>
 /// Reads an .xlsx workbook into <see cref="ParsedImportRow"/>s. Error messages use the current UI culture.
 /// <para>
-/// Every visible sheet is read (except the template's instructions/lists sheets), so a workbook with one tab
-/// per month works as is, and so does the template: sheets without any recognised header (notes, summaries)
-/// are skipped and reported, while sheets with only some of the required columns are an error, so a typo
-/// in one month's header cannot silently drop that month.
+/// Every visible sheet is inspected (except the template's instructions/lists sheets) and reported in
+/// <see cref="ParsedImportFile.Sheets"/>. Readable sheets are imported unless the caller passes a selection,
+/// so a workbook with one tab per month works as is, while summaries or projections that share the same
+/// columns can be left out. Sheets without a recognised header are never read.
 /// </para>
 /// </summary>
 internal static class TransactionImportReader
@@ -51,7 +71,9 @@ internal static class TransactionImportReader
         "dd/MM/yyyy", "d/M/yyyy", "yyyy-MM-dd", "dd-MM-yyyy", "d-M-yyyy", "dd.MM.yyyy", "d.M.yyyy"
     ];
 
-    public static ParsedImportFile Read(byte[] content)
+    /// <param name="content">The .xlsx file.</param>
+    /// <param name="selectedSheets">Sheets to import; null or empty imports every readable sheet.</param>
+    public static ParsedImportFile Read(byte[] content, IReadOnlyCollection<string>? selectedSheets = null)
     {
         if (content.Length == 0)
             return FileError(Messages.Get("ImportFileEmpty"));
@@ -66,6 +88,10 @@ internal static class TransactionImportReader
             return FileError(Messages.Get("ImportFileInvalid"));
         }
 
+        var selection = selectedSheets is { Count: > 0 }
+            ? new HashSet<string>(selectedSheets, StringComparer.Ordinal)
+            : null;
+
         using (workbook)
         {
             var candidates = workbook.Worksheets
@@ -74,18 +100,18 @@ internal static class TransactionImportReader
                 .ToList();
 
             var culture = CultureInfo.CurrentUICulture;
-            var fileErrors = new List<string>();
             var rows = new List<ParsedImportRow>();
             var sheets = new List<ImportSheetSummary>();
-            var skipped = new List<string>();
 
             foreach (var worksheet in candidates)
             {
+                if (worksheet.FirstRowUsed() is null)
+                    continue;
+
                 var (headerRow, columns) = FindHeader(worksheet);
                 if (headerRow is null)
                 {
-                    if (worksheet.FirstRowUsed() is not null)
-                        skipped.Add(worksheet.Name);
+                    sheets.Add(new ImportSheetSummary(worksheet.Name, ImportSheetStatus.NoTransactions, 0, null));
                     continue;
                 }
 
@@ -93,9 +119,7 @@ internal static class TransactionImportReader
                 if (missing.Count > 0)
                 {
                     var labels = string.Join(", ", missing.Select(c => TransactionImportFormat.HeaderLabel(c, culture)));
-                    fileErrors.Add(candidates.Count == 1
-                        ? Messages.Get("ImportMissingColumns", labels)
-                        : Messages.Get("ImportSheetMissingColumns", worksheet.Name, labels));
+                    sheets.Add(new ImportSheetSummary(worksheet.Name, ImportSheetStatus.Unreadable, 0, Messages.Get("ImportMissingColumns", labels)));
                     continue;
                 }
 
@@ -106,11 +130,12 @@ internal static class TransactionImportReader
                     sheetMonth = TransactionImportFormat.ParseSheetMonth(worksheet.Name);
                     if (sheetMonth is null)
                     {
-                        fileErrors.Add(Messages.Get("ImportSheetMonthUnknown", worksheet.Name));
+                        sheets.Add(new ImportSheetSummary(worksheet.Name, ImportSheetStatus.Unreadable, 0, Messages.Get("ImportSheetMonthUnknown")));
                         continue;
                     }
                 }
 
+                var included = selection is null || selection.Contains(worksheet.Name);
                 var layout = new SheetLayout(worksheet.Name, columns, sheetMonth);
                 var sheetRows = 0;
                 var lastRow = worksheet.LastRowUsed()?.RowNumber() ?? 0;
@@ -120,31 +145,52 @@ internal static class TransactionImportReader
                     if (IsIgnorableRow(cells))
                         continue;
 
+                    sheetRows++;
+                    if (!included)
+                        continue;
+
                     if (rows.Count == TransactionImportFormat.MaxRows)
                         return FileError(Messages.Get("ImportTooManyRows", TransactionImportFormat.MaxRows));
 
                     rows.Add(ParseRow(layout, rowNumber, cells));
-                    sheetRows++;
                 }
 
-                if (sheetRows > 0)
-                    sheets.Add(new ImportSheetSummary(worksheet.Name, sheetRows));
+                sheets.Add(new ImportSheetSummary(
+                    worksheet.Name,
+                    included ? ImportSheetStatus.Included : ImportSheetStatus.Excluded,
+                    sheetRows,
+                    null));
             }
 
-            if (fileErrors.Count > 0)
-                return new ParsedImportFile(fileErrors, [], [], skipped);
+            if (rows.Count > 0)
+                return new ParsedImportFile([], rows, sheets);
 
-            if (rows.Count == 0)
-            {
-                // Nothing looked like a transactions sheet: explain which columns are expected.
-                var expected = string.Join(", ", TransactionImportFormat.RequiredColumns.Select(c => TransactionImportFormat.HeaderLabel(c, culture)));
-                return new ParsedImportFile(
-                    [sheets.Count == 0 && skipped.Count > 0 ? Messages.Get("ImportMissingColumns", expected) : Messages.Get("ImportNoRows")],
-                    [], [], skipped);
-            }
-
-            return new ParsedImportFile([], rows, sheets, skipped);
+            return new ParsedImportFile([NothingToImportMessage(sheets, culture)], [], sheets);
         }
+    }
+
+    /// <summary>Explains why no row was read, so the user knows whether to fix the file or the selection.</summary>
+    private static string NothingToImportMessage(IReadOnlyList<ImportSheetSummary> sheets, CultureInfo culture)
+    {
+        if (sheets.Any(s => s.Status == ImportSheetStatus.Excluded) && !sheets.Any(s => s.Status == ImportSheetStatus.Included))
+            return Messages.Get("ImportNoSheetSelected");
+
+        if (sheets.Any(s => s.Status is ImportSheetStatus.Included or ImportSheetStatus.Excluded))
+            return Messages.Get("ImportNoRows");
+
+        var unreadable = sheets.Where(s => s.Status == ImportSheetStatus.Unreadable).ToList();
+        if (unreadable.Count == 1 && sheets.Count == 1)
+            return unreadable[0].Problem!;
+        if (unreadable.Count > 0)
+            return Messages.Get("ImportNoReadableSheets");
+
+        if (sheets.Count > 0)
+        {
+            var expected = string.Join(", ", TransactionImportFormat.RequiredColumns.Select(c => TransactionImportFormat.HeaderLabel(c, culture)));
+            return Messages.Get("ImportMissingColumns", expected);
+        }
+
+        return Messages.Get("ImportNoRows");
     }
 
     /// <summary>
@@ -266,7 +312,7 @@ internal static class TransactionImportReader
                 isOneShot = ParseOneOff(oneOffCell, errors);
         }
 
-        return new ParsedImportRow(
+        var row = new ParsedImportRow(
             layout.Name,
             rowNumber,
             type,
@@ -276,7 +322,21 @@ internal static class TransactionImportReader
             string.IsNullOrEmpty(category) ? null : category,
             isOneShot,
             errors);
+
+        // Rows without a description or without an amount (empty, 0 or "-") are notes or placeholders:
+        // they are skipped instead of blocking the import. They can still be fixed in the app.
+        var skipReason = description.Length == 0
+            ? Messages.Get("ImportSkippedNoDescription")
+            : !HasAmount(layout, cells) ? Messages.Get("ImportSkippedNoAmount") : null;
+
+        return skipReason is null ? row : row with { Errors = [], IsSkipped = true, SkipReason = skipReason };
     }
+
+    private static bool HasAmount(SheetLayout layout, IReadOnlyDictionary<ImportColumn, IXLCell> cells)
+        => layout.SplitAmounts
+            ? (cells.TryGetValue(ImportColumn.IncomeAmount, out var income) && IsFilledAmount(income))
+                || (cells.TryGetValue(ImportColumn.ExpenseAmount, out var expense) && IsFilledAmount(expense))
+            : IsFilledAmount(cells[ImportColumn.Amount]);
 
     /// <summary>
     /// Fills in the type and amount from whichever of "Entrata"/"Uscita" is filled; an empty cell,
@@ -475,5 +535,5 @@ internal static class TransactionImportReader
         return cell.GetFormattedString();
     }
 
-    private static ParsedImportFile FileError(string message) => new([message], [], [], []);
+    private static ParsedImportFile FileError(string message) => new([message], [], []);
 }

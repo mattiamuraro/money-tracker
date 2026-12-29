@@ -99,7 +99,7 @@ The **Import** page brings past payments and incomes in from an `.xlsx` file (up
    | Type / Tipo | yes | `Expense`/`Spesa` or `Income`/`Entrata` |
    | Description / Descrizione | yes | up to 100 characters |
    | Amount / Importo | yes | positive, at most 2 decimals (`1234.56`, `1.234,56` also accepted as text) |
-   | Category / Categoria | expenses only | name or code of an existing category; unknown names are created |
+   | Category / Categoria | expenses only | name or code of an existing category; unknown names can be mapped in the preview or are created |
    | One-off / Una tantum | no | `Yes`/`Sì` or `No` (empty = No) |
 
    Headers are matched in either language and in any order; extra columns are ignored. The header may sit below a title row.
@@ -110,9 +110,15 @@ The **Import** page brings past payments and incomes in from an `.xlsx` file (up
    - an asterisk in `Mensile/extra` marks a one-off expense; unknown columns such as `Metodo pagamento` are ignored;
    - rows with only the day, and `Totale` rows without a day, are skipped.
 
-   Instead of a single sheet you can use **one sheet per month** (e.g. `Settembre 2026`, `Ottobre 2026`, ...), each with the same header: every visible sheet is read and the preview shows the sheet of each row. Sheets without any recognised header (notes, summaries) are ignored and listed in the preview; a sheet with only some of the required columns blocks the import, so a typo in one month's header cannot silently drop that month.
+   Instead of a single sheet you can use **one sheet per month** (e.g. `Settembre 2026`, `Ottobre 2026`, ...), each with the same header. After the upload the preview lists **every sheet with a checkbox**: sheets with transaction columns start ticked, and you can untick summaries, statistics or projections that share the same columns; only the ticked sheets are checked and imported (API: repeatable `sheets` query parameter on the preview and import endpoints). Sheets without a recognised header are shown as ignored, and sheets that look like transactions but cannot be read (missing columns, no month in the name of a day-of-month sheet) are shown with the reason.
 3. Upload the file: the preview shows totals, rows with errors, possible duplicates and the categories that will be created. Nothing is saved yet.
-4. Confirm. All rows are stored in a single transaction, and only if no row has errors.
+
+   Categories that match an existing one perfectly (same name or code, ignoring case, accents, spaces and punctuation, e.g. `spesa-alimentare` = `Spesa alimentare`) are used directly, without asking. The other expense categories are listed under **Categories to match**. For each one you can keep the default (a new category with the same name), create a new category with another name, or map it to an existing category; a similar existing category is suggested and can be applied with one click (or all suggestions at once). Tick several names to map them **in bulk** to one existing category or to one new category. The preview refreshes and the table shows the original name next to the mapped one (API: `categoryMappings`, an array of `{ "source", "categoryId" }` or `{ "source", "newCategoryName" }`).
+
+   Rows **without a description** or **without an amount** (empty, `0` or `-`) are skipped automatically, with the reason shown; they do not block the import and can still be fixed. Rows with errors can be **fixed in the app**: *Fix* opens the row's values (type, date, description, amount, category, one-off), which are checked again with the same rules as the file; *Skip row* leaves a row out, and *Undo fix* / *Restore* go back to the file. Fixes are kept while you change sheets or mappings and are applied by the import too, so there is no need to edit the workbook and upload it again. Mappings do not change the idempotency key, so remapping and re-importing the same rows still skips them.
+4. Confirm. All rows are stored in a single transaction, and only if no row has errors (skipped rows aside).
+
+The preview and import endpoints take a `multipart/form-data` request with a `file` part and an optional `options` JSON part: `{ "sheets": [...], "categoryMappings": [...], "rowCorrections": [{ "sheet", "rowNumber", "skip" } or { "sheet", "rowNumber", "type", "date", "description", "amount", "category", "isOneShot" }], "includePossibleDuplicates": false }`. The raw file as request body with `sheets` / `categoryMappings` / `includePossibleDuplicates` query parameters still works.
 
 Every imported row gets an idempotency key derived from its content, so importing the same (or a longer) file again skips the rows already imported, even if they were deleted afterwards. Rows matching an existing transaction with the same type, date, amount and description are flagged as possible duplicates and skipped unless you include them.
 

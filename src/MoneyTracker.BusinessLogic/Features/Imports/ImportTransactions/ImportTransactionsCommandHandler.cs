@@ -19,8 +19,8 @@ public sealed class ImportTransactionsCommandHandler(MoneyTrackerDbContext dbCon
     {
         ArgumentNullException.ThrowIfNull(command);
 
-        var file = TransactionImportReader.Read(command.Content);
-        var analysis = await TransactionImportAnalyzer.AnalyzeAsync(dbContext, file, cancellationToken);
+        var file = RowCorrections.Apply(TransactionImportReader.Read(command.Content, command.Sheets), command.RowCorrections);
+        var analysis = await TransactionImportAnalyzer.AnalyzeAsync(dbContext, file, command.CategoryMappings, cancellationToken);
 
         EnsureImportable(analysis);
 
@@ -52,7 +52,7 @@ public sealed class ImportTransactionsCommandHandler(MoneyTrackerDbContext dbCon
             else
             {
                 var category = analyzed.ExistingCategory
-                    ?? createdCategories[TransactionImportAnalyzer.NormalizeName(row.Category!)];
+                    ?? createdCategories[TransactionImportAnalyzer.NormalizeName(analyzed.NewCategoryName!)];
 
                 dbContext.Payments.Add(new Payment
                 {
@@ -79,6 +79,7 @@ public sealed class ImportTransactionsCommandHandler(MoneyTrackerDbContext dbCon
             SkippedPossibleDuplicates = command.IncludePossibleDuplicates
                 ? 0
                 : analysis.Rows.Count(r => r.Status == ImportRowStatus.PossibleDuplicate),
+            SkippedByUser = analysis.Rows.Count(r => r.Status == ImportRowStatus.Skipped),
             CreatedCategories = createdCategories.Values.Select(c => c.Name).OrderBy(n => n, StringComparer.CurrentCultureIgnoreCase).ToList()
         };
     }
@@ -114,7 +115,7 @@ public sealed class ImportTransactionsCommandHandler(MoneyTrackerDbContext dbCon
 
         foreach (var row in rows.Where(r => r.Row.Type == ImportTransactionType.Expense && r.ExistingCategory is null))
         {
-            var name = row.Row.Category!;
+            var name = row.NewCategoryName!;
             var normalized = TransactionImportAnalyzer.NormalizeName(name);
             if (created.ContainsKey(normalized))
                 continue;

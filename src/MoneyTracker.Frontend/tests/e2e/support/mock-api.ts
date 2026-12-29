@@ -64,6 +64,8 @@ export interface MockApi {
   state: MockState;
   /** Every request received, as "METHOD /path?query". */
   requests: string[];
+  /** Import uploads: path and the `options` part of the multipart form. */
+  uploads: { path: string; options: Record<string, unknown> }[];
 }
 
 interface MockState {
@@ -280,7 +282,7 @@ function problem(route: Route, status: number, title: string, detail: string) {
 
 export async function installMockApi(page: Page, options: MockApiOptions = {}): Promise<MockApi> {
   const state = buildState(options.empty ?? false);
-  const api: MockApi = { state, requests: [] };
+  const api: MockApi = { state, requests: [], uploads: [] };
   // Soft-deleted items, so that the "Undo" endpoints can bring them back.
   const trash = {
     payments: new Map<string, Payment>(),
@@ -587,56 +589,195 @@ export async function installMockApi(page: Page, options: MockApiOptions = {}): 
 
       const uploaded = request.postDataBuffer()?.toString() ?? '';
       const hasErrors = uploaded.includes('bad');
-      // Containing "monthly" simulates a workbook with one tab per month plus a notes tab.
+      // Containing "monthly" simulates a workbook with one tab per month, a projections tab with the
+      // same columns and a statistics tab. The repeatable `sheets` query parameter selects tabs.
       const monthly = uploaded.includes('monthly');
+      // Containing "mapping" adds a second unknown expense category, to exercise bulk mapping.
+      const withPizza = uploaded.includes('mapping');
+      // Containing "notes" adds a row without an amount, which the server skips automatically.
+      const withNote = uploaded.includes('notes');
+      // The form has a `file` part and an optional `options` JSON part.
+      type Mapping = {
+        source: string;
+        categoryId?: string | null;
+        newCategoryName?: string | null;
+      };
+      type Correction = Record<string, unknown> & {
+        sheet: string;
+        rowNumber: number;
+        skip?: boolean;
+      };
+      type Options = {
+        sheets?: string[];
+        categoryMappings?: Mapping[];
+        rowCorrections?: Correction[];
+        includePossibleDuplicates?: boolean;
+      };
+      let options: Options = {};
+      const optionsPart = /name="options"\r\n\r\n([\s\S]*?)\r\n--/.exec(uploaded)?.[1];
+      try {
+        options = optionsPart ? (JSON.parse(optionsPart) as Options) : {};
+      } catch {
+        return problem(route, 400, 'Bad Request', 'The import options are not valid.');
+      }
+      if (method === 'POST') api.uploads.push({ path, options });
+      // `categoryMappings` redirects file categories to existing (categoryId) or new ones.
+      const mappings = options.categoryMappings ?? [];
+      const corrections = options.rowCorrections ?? [];
+      const resolve = (source: string) => {
+        const mapping = mappings.find((m) => m.source === source);
+        const existing = mapping?.categoryId
+          ? state.categories.find((c) => c.id === mapping.categoryId)
+          : undefined;
+        if (existing) return { category: existing.name, sourceCategory: source, isNew: false };
+        if (mapping?.newCategoryName)
+          return { category: mapping.newCategoryName, sourceCategory: source, isNew: true };
+        return { category: source, sourceCategory: null, isNew: true };
+      };
       if (method === 'POST' && segments[2] === 'preview') {
+        const selection = options.sheets ?? [];
+        const isIncluded = (name: string) => selection.length === 0 || selection.includes(name);
+        const row = (sheet: string, rowNumber: number, overrides: Record<string, unknown>) => ({
+          sheet,
+          rowNumber,
+          type: 'expense',
+          date: '2024-01-15',
+          description: 'Old groceries',
+          amount: 54.3,
+          category: 'Restaurants',
+          isNewCategory: true,
+          isOneShot: false,
+          status: 'valid',
+          skipReason: null as string | null,
+          errors: [] as string[],
+          ...overrides,
+        });
+        const income = {
+          type: 'income',
+          date: '2024-01-27',
+          description: 'Old salary',
+          amount: 1850,
+          category: null,
+          isNewCategory: false,
+          status: hasErrors ? 'invalid' : 'valid',
+          errors: hasErrors ? ['Invalid date.'] : [],
+        };
+        const allRows = monthly
+          ? [
+              row('Novembre 2026', 2, {}),
+              row('Dicembre 2026', 2, income),
+              row('Proiezioni 2027', 2, {
+                ...income,
+                description: 'Future salary',
+                status: 'valid',
+                errors: [],
+              }),
+            ]
+          : [row('Movimenti', 2, {}), row('Movimenti', 3, income)];
+        if (withNote) {
+          allRows.push(
+            row('Movimenti', 5, {
+              description: 'Da definire',
+              amount: null,
+              status: 'skipped',
+              skipReason: 'No amount: skipped automatically.',
+            }),
+          );
+        }
+        if (withPizza) {
+          allRows.push(
+            row('Movimenti', 4, { description: 'Pizza night', amount: 30, category: 'Pizza' }),
+          );
+        }
+        const rows = allRows
+          .filter((r) => isIncluded(r.sheet))
+          .map((r) => {
+            // Corrections replace the values (and clear the errors); `skip` leaves the row out.
+            const correction = corrections.find(
+              (c) => c.sheet === r.sheet && c.rowNumber === r.rowNumber,
+            );
+            if (correction?.skip)
+              return { ...r, status: 'skipped', skipReason: null, isCorrected: false };
+            if (correction) {
+              const { sheet: _sheet, rowNumber: _row, skip: _skip, ...values } = correction;
+              return {
+                ...r,
+                ...values,
+                status: 'valid',
+                skipReason: null,
+                errors: [] as string[],
+                isCorrected: true,
+              };
+            }
+            return { ...r, isCorrected: false };
+          })
+          .map((r) => {
+            if (r.type !== 'expense' || r.status === 'skipped')
+              return { ...r, sourceCategory: null };
+            const resolved = resolve(r.category as string);
+            return {
+              ...r,
+              category: resolved.category,
+              sourceCategory: resolved.sourceCategory,
+              isNewCategory: resolved.isNew,
+            };
+          });
+        const fileCategories = [
+          ...new Set(
+            rows
+              .filter((r) => r.type === 'expense' && r.status !== 'skipped')
+              .map((r) => r.sourceCategory ?? r.category),
+          ),
+        ] as string[];
+        const unmatchedCategories = fileCategories.map((name) => {
+          const mapping = mappings.find((m) => m.source === name);
+          const suggestion =
+            name === 'Restaurants' ? state.categories.find((c) => c.id === 'cat-fun') : undefined;
+          return {
+            name,
+            rowCount: rows.filter((r) => (r.sourceCategory ?? r.category) === name).length,
+            suggestedCategoryId: suggestion?.id ?? null,
+            suggestedCategoryName: suggestion?.name ?? null,
+            mappedCategoryId: mapping?.categoryId ?? null,
+            newCategoryName: mapping?.categoryId ? null : (mapping?.newCategoryName ?? name),
+          };
+        });
+        const readable = monthly
+          ? ['Novembre 2026', 'Dicembre 2026', 'Proiezioni 2027']
+          : ['Movimenti'];
+        const valid = rows.filter((r) => r.status === 'valid');
+        const sum = (type: string) =>
+          valid
+            .filter((r) => r.type === type)
+            .reduce((total, r) => total + (r.amount as number), 0);
         return json({
-          fileErrors: [],
-          rows: [
-            {
-              sheet: monthly ? 'Novembre 2026' : 'Movimenti',
-              rowNumber: 2,
-              type: 'expense',
-              date: '2024-01-15',
-              description: 'Old groceries',
-              amount: 54.3,
-              category: 'Restaurants',
-              isNewCategory: true,
-              isOneShot: false,
-              status: 'valid',
-              errors: [],
-            },
-            {
-              sheet: monthly ? 'Dicembre 2026' : 'Movimenti',
-              rowNumber: monthly ? 2 : 3,
-              type: 'income',
-              date: '2024-01-27',
-              description: 'Old salary',
-              amount: 1850,
-              category: null,
-              isNewCategory: false,
-              isOneShot: false,
-              status: hasErrors ? 'invalid' : 'valid',
-              errors: hasErrors ? ['Invalid date.'] : [],
-            },
+          fileErrors: rows.length ? [] : ['Select at least one sheet to import.'],
+          rows,
+          newCategories: [
+            ...new Set(rows.filter((r) => r.isNewCategory).map((r) => r.category as string)),
           ],
-          newCategories: ['Restaurants'],
-          sheets: monthly
-            ? [
-                { name: 'Novembre 2026', rowCount: 1 },
-                { name: 'Dicembre 2026', rowCount: 1 },
-              ]
-            : [{ name: 'Movimenti', rowCount: 2 }],
-          skippedSheets: monthly ? ['Note'] : [],
-          totalRows: 2,
-          validCount: hasErrors ? 1 : 2,
-          invalidCount: hasErrors ? 1 : 0,
+          unmatchedCategories,
+          sheets: [
+            ...readable.map((name) => ({
+              name,
+              status: isIncluded(name) ? 'included' : 'excluded',
+              rowCount: allRows.filter((r) => r.sheet === name).length,
+              problem: null,
+            })),
+            ...(monthly
+              ? [{ name: 'Statistiche', status: 'noTransactions', rowCount: 0, problem: null }]
+              : []),
+          ],
+          totalRows: rows.length,
+          validCount: valid.length,
+          invalidCount: rows.filter((r) => r.status === 'invalid').length,
+          skippedCount: rows.filter((r) => r.status === 'skipped').length,
           alreadyImportedCount: 0,
           possibleDuplicateCount: 0,
-          expenseCount: 1,
-          incomeCount: hasErrors ? 0 : 1,
-          expenseTotal: 54.3,
-          incomeTotal: hasErrors ? 0 : 1850,
+          expenseCount: valid.filter((r) => r.type === 'expense').length,
+          incomeCount: valid.filter((r) => r.type === 'income').length,
+          expenseTotal: sum('expense'),
+          incomeTotal: sum('income'),
           fromDate: '2024-01-15',
           toDate: '2024-01-27',
         });
@@ -647,7 +788,15 @@ export async function installMockApi(page: Page, options: MockApiOptions = {}): 
           importedIncomes: 1,
           skippedAlreadyImported: 0,
           skippedPossibleDuplicates: 0,
-          createdCategories: ['Restaurants'],
+          skippedByUser: corrections.filter((c) => c.skip).length,
+          createdCategories: [
+            ...new Set(
+              ['Restaurants', ...(withPizza ? ['Pizza'] : [])]
+                .map(resolve)
+                .filter((r) => r.isNew)
+                .map((r) => r.category),
+            ),
+          ],
         });
       }
     }

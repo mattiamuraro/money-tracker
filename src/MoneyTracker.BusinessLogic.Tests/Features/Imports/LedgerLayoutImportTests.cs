@@ -108,7 +108,8 @@ public class LedgerLayoutImportTests
         var file = TransactionImportReader.Read(Ledger(("Foglio1", [[1, "Stipendio", null, 1850, null, null, null]])));
 
         var error = Assert.Single(file.FileErrors);
-        Assert.Contains("Foglio1", error);
+        Assert.Contains("month and year", error);
+        Assert.Equal(ImportSheetStatus.Unreadable, Assert.Single(file.Sheets).Status);
     }
 
     [Theory]

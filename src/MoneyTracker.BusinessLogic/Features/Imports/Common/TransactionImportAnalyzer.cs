@@ -2,6 +2,7 @@ using System.Globalization;
 using System.Security.Cryptography;
 using System.Text;
 using Microsoft.EntityFrameworkCore;
+using MoneyTracker.BusinessLogic.Common.Localization;
 using MoneyTracker.Data;
 using MoneyTracker.Data.EntityFramework;
 
@@ -16,21 +17,48 @@ public enum ImportRowStatus
     /// <summary>The same row was already imported (also when it was deleted later); it is always skipped.</summary>
     AlreadyImported,
     /// <summary>A transaction with the same type, date, amount and description already exists; skipped unless requested.</summary>
-    PossibleDuplicate
+    PossibleDuplicate,
+    /// <summary>Left out by the user in the preview: not imported, does not block the import.</summary>
+    Skipped
 }
 
+/// <summary>
+/// What to do with an expense category of the file that has no exact match:
+/// link it to an existing category, or create a new one with another name.
+/// Without a mapping, a category with the file's name is created.
+/// </summary>
+/// <param name="Source">Category name as written in the file (matched case-insensitively).</param>
+/// <param name="CategoryId">Existing category to use.</param>
+/// <param name="NewCategoryName">Name of the category to create (or of an existing one, which is then reused).</param>
+public sealed record CategoryMapping(string Source, Guid? CategoryId, string? NewCategoryName);
+
+/// <param name="ExistingCategory">Category the expense goes to, when it already exists.</param>
+/// <param name="NewCategoryName">Category to create for the expense, when it does not.</param>
 internal sealed record AnalyzedImportRow(
     ParsedImportRow Row,
     ImportRowStatus Status,
     string? IdempotencyKey,
-    PaymentCategory? ExistingCategory);
+    PaymentCategory? ExistingCategory,
+    string? NewCategoryName = null);
+
+/// <summary>A category name of the file without an exact match among the existing categories.</summary>
+/// <param name="Suggestion">Existing category with a similar name, if any.</param>
+/// <param name="MappedTo">Existing category chosen by the user.</param>
+/// <param name="NewCategoryName">Category that will be created for these rows (the file name unless remapped).</param>
+internal sealed record UnmatchedCategory(
+    string Name,
+    int RowCount,
+    PaymentCategory? Suggestion,
+    PaymentCategory? MappedTo,
+    string? NewCategoryName);
 
 internal sealed record TransactionImportAnalysis(
     ParsedImportFile File,
     IReadOnlyList<string> FileErrors,
     IReadOnlyList<AnalyzedImportRow> Rows,
     IReadOnlyList<string> NewCategories,
-    IReadOnlyList<PaymentCategory> Categories);
+    IReadOnlyList<PaymentCategory> Categories,
+    IReadOnlyList<UnmatchedCategory> UnmatchedCategories);
 
 /// <summary>
 /// Compares parsed rows with the database: resolves categories, detects rows imported before
@@ -41,12 +69,17 @@ internal static class TransactionImportAnalyzer
     public static async Task<TransactionImportAnalysis> AnalyzeAsync(
         MoneyTrackerDbContext dbContext,
         ParsedImportFile file,
+        IReadOnlyCollection<CategoryMapping>? categoryMappings,
         CancellationToken cancellationToken)
     {
         if (file.FileErrors.Count > 0)
-            return new TransactionImportAnalysis(file, file.FileErrors, [], [], []);
+            return new TransactionImportAnalysis(file, file.FileErrors, [], [], [], []);
 
         var categories = await dbContext.PaymentCategories.ToListAsync(cancellationToken);
+
+        var (mappings, mappingErrors) = ValidateMappings(categoryMappings, categories);
+        if (mappingErrors.Count > 0)
+            return new TransactionImportAnalysis(file, mappingErrors, [], [], categories, []);
         var keys = ComputeIdempotencyKeys(file.Rows);
 
         var validRows = file.Rows.Where(r => r.IsValid).ToList();
@@ -69,6 +102,12 @@ internal static class TransactionImportAnalyzer
         for (var index = 0; index < file.Rows.Count; index++)
         {
             var row = file.Rows[index];
+            if (row.IsSkipped)
+            {
+                analyzed.Add(new AnalyzedImportRow(row, ImportRowStatus.Skipped, null, null));
+                continue;
+            }
+
             if (!row.IsValid)
             {
                 analyzed.Add(new AnalyzedImportRow(row, ImportRowStatus.Invalid, null, null));
@@ -76,7 +115,9 @@ internal static class TransactionImportAnalyzer
             }
 
             var key = keys[index]!;
-            var category = row.Type == ImportTransactionType.Expense ? FindCategory(categories, row.Category!) : null;
+            var (category, newCategoryName) = row.Type == ImportTransactionType.Expense
+                ? ResolveCategory(categories, mappings, row.Category!)
+                : (null, null);
 
             ImportRowStatus status;
             if (existingKeys.Contains(key))
@@ -93,23 +134,192 @@ internal static class TransactionImportAnalyzer
                 status = ImportRowStatus.Valid;
             }
 
-            if (status != ImportRowStatus.AlreadyImported && row.Type == ImportTransactionType.Expense && category is null)
-                newCategories.TryAdd(NormalizeName(row.Category!), row.Category!);
+            if (status != ImportRowStatus.AlreadyImported && newCategoryName is not null)
+                newCategories.TryAdd(NormalizeName(newCategoryName), newCategoryName);
 
-            analyzed.Add(new AnalyzedImportRow(row, status, key, category));
+            analyzed.Add(new AnalyzedImportRow(row, status, key, category, newCategoryName));
         }
 
-        return new TransactionImportAnalysis(file, [], analyzed, newCategories.Values.OrderBy(n => n, StringComparer.CurrentCultureIgnoreCase).ToList(), categories);
+        return new TransactionImportAnalysis(
+            file,
+            [],
+            analyzed,
+            newCategories.Values.OrderBy(n => n, StringComparer.CurrentCultureIgnoreCase).ToList(),
+            categories,
+            FindUnmatched(analyzed, categories));
+    }
+
+    /// <summary>Keys mappings by normalized source name and checks their targets.</summary>
+    private static (Dictionary<string, CategoryMapping> Mappings, List<string> Errors) ValidateMappings(
+        IReadOnlyCollection<CategoryMapping>? categoryMappings,
+        IReadOnlyCollection<PaymentCategory> categories)
+    {
+        var mappings = new Dictionary<string, CategoryMapping>(StringComparer.Ordinal);
+        var errors = new List<string>();
+
+        foreach (var mapping in categoryMappings ?? [])
+        {
+            if (string.IsNullOrWhiteSpace(mapping.Source))
+                continue;
+
+            if (mapping.CategoryId is { } id)
+            {
+                if (categories.All(c => c.Id != id))
+                {
+                    errors.Add(Messages.Get("ImportMappedCategoryNotFound", mapping.Source.Trim()));
+                    continue;
+                }
+            }
+            else if (mapping.NewCategoryName is not null)
+            {
+                var name = mapping.NewCategoryName.Trim();
+                if (name.Length == 0)
+                {
+                    errors.Add(Messages.Get("ImportNewCategoryNameRequired", mapping.Source.Trim()));
+                    continue;
+                }
+
+                if (name.Length > TransactionImportFormat.CategoryMaxLength)
+                {
+                    errors.Add(Messages.Get("ImportNewCategoryNameTooLong", mapping.Source.Trim()));
+                    continue;
+                }
+            }
+            else
+            {
+                continue;
+            }
+
+            mappings[NormalizeName(mapping.Source)] = mapping;
+        }
+
+        return (mappings, errors);
+    }
+
+    /// <summary>
+    /// The user's mapping wins; otherwise an exact match (name or code); otherwise a new category named as in the file.
+    /// </summary>
+    private static (PaymentCategory? Existing, string? NewName) ResolveCategory(
+        IReadOnlyCollection<PaymentCategory> categories,
+        IReadOnlyDictionary<string, CategoryMapping> mappings,
+        string source)
+    {
+        if (mappings.TryGetValue(NormalizeName(source), out var mapping))
+        {
+            if (mapping.CategoryId is { } id)
+                return (categories.First(c => c.Id == id), null);
+
+            var name = mapping.NewCategoryName!.Trim();
+            return FindCategory(categories, name) is { } byName ? (byName, null) : (null, name);
+        }
+
+        return FindCategory(categories, source) is { } exact ? (exact, null) : (null, source.Trim());
+    }
+
+    private static List<UnmatchedCategory> FindUnmatched(
+        IReadOnlyList<AnalyzedImportRow> rows,
+        IReadOnlyCollection<PaymentCategory> categories)
+    {
+        return rows
+            .Where(r => r.Status is ImportRowStatus.Valid or ImportRowStatus.PossibleDuplicate
+                && r.Row.Type == ImportTransactionType.Expense
+                && FindCategory(categories, r.Row.Category!) is null)
+            .GroupBy(r => NormalizeName(r.Row.Category!))
+            .Select(g =>
+            {
+                var first = g.First();
+                return new UnmatchedCategory(
+                    first.Row.Category!.Trim(),
+                    g.Count(),
+                    SuggestCategory(categories, first.Row.Category!),
+                    first.ExistingCategory,
+                    first.NewCategoryName);
+            })
+            .OrderBy(u => u.Name, StringComparer.CurrentCultureIgnoreCase)
+            .ToList();
+    }
+
+    /// <summary>
+    /// Finds an existing category with a similar name: same letters ignoring accents, spaces and punctuation,
+    /// singular/plural ("Bolletta"/"Bollette"), one name containing the other, or a small typo.
+    /// </summary>
+    internal static PaymentCategory? SuggestCategory(IEnumerable<PaymentCategory> categories, string source)
+    {
+        var target = TransactionImportFormat.Normalize(source);
+        if (target.Length == 0)
+            return null;
+
+        PaymentCategory? best = null;
+        var bestScore = int.MaxValue;
+        foreach (var category in categories)
+        {
+            var name = TransactionImportFormat.Normalize(category.Name);
+            if (name.Length == 0)
+                continue;
+
+            int score;
+            if (name == target)
+                score = 0;
+            else if (name.Length > 3 && target.Length > 3 && name[..^1] == target[..^1])
+                score = 1;
+            else if (Math.Min(name.Length, target.Length) >= 4
+                && (name.Contains(Stem(target), StringComparison.Ordinal) || target.Contains(Stem(name), StringComparison.Ordinal)))
+                score = 2 + Math.Abs(name.Length - target.Length);
+            else if (Math.Min(name.Length, target.Length) >= 5 && Levenshtein(name, target) is var distance && distance <= 2)
+                score = 10 + distance;
+            else
+                continue;
+
+            if (score < bestScore)
+            {
+                bestScore = score;
+                best = category;
+            }
+        }
+
+        return best;
+    }
+
+    /// <summary>Drops a final vowel so that singular and plural match ("ristorante" → "ristorant").</summary>
+    private static string Stem(string word)
+        => word.Length > 4 && "aeiou".Contains(word[^1]) ? word[..^1] : word;
+
+    private static int Levenshtein(string a, string b)
+    {
+        var previous = new int[b.Length + 1];
+        var current = new int[b.Length + 1];
+        for (var j = 0; j <= b.Length; j++)
+            previous[j] = j;
+
+        for (var i = 1; i <= a.Length; i++)
+        {
+            current[0] = i;
+            for (var j = 1; j <= b.Length; j++)
+            {
+                var cost = a[i - 1] == b[j - 1] ? 0 : 1;
+                current[j] = Math.Min(Math.Min(current[j - 1] + 1, previous[j] + 1), previous[j - 1] + cost);
+            }
+
+            (previous, current) = (current, previous);
+        }
+
+        return previous[b.Length];
     }
 
     internal static string NormalizeName(string name) => name.Trim().ToUpperInvariant();
 
+    /// <summary>
+    /// A perfect match, which needs no confirmation: same name or code ignoring case, or the same
+    /// letters and digits ignoring accents, spaces and punctuation ("spesa-alimentare" = "Spesa alimentare").
+    /// </summary>
     internal static PaymentCategory? FindCategory(IEnumerable<PaymentCategory> categories, string name)
     {
         var normalized = NormalizeName(name);
         var list = categories as IReadOnlyCollection<PaymentCategory> ?? categories.ToList();
+        var letters = TransactionImportFormat.Normalize(name);
         return list.FirstOrDefault(c => c.NameNormalized == normalized)
-            ?? list.FirstOrDefault(c => string.Equals(c.Code, normalized, StringComparison.Ordinal));
+            ?? list.FirstOrDefault(c => string.Equals(c.Code, normalized, StringComparison.Ordinal))
+            ?? (letters.Length == 0 ? null : list.FirstOrDefault(c => TransactionImportFormat.Normalize(c.Name) == letters));
     }
 
     /// <summary>

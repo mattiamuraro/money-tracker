@@ -1,4 +1,4 @@
-import { HttpClient, HttpHeaders, HttpParams } from '@angular/common/http';
+import { HttpClient, HttpParams } from '@angular/common/http';
 import { Injectable } from '@angular/core';
 import { firstValueFrom } from 'rxjs';
 import {
@@ -13,9 +13,9 @@ import {
   OccurrenceDeleteAction,
 } from './features/forecasts/forecast.models';
 import {
+  ImportOptions,
   TransactionImportPreview,
   TransactionImportResult,
-  XLSX_CONTENT_TYPE,
 } from './features/import/import.models';
 import { IncomeFormModel, IncomeQuery, IncomeRow } from './features/incomes/income.models';
 import { PaginatedResponse } from './shared/models/pagination.models';
@@ -349,30 +349,39 @@ export class MoneyTrackerApiService {
     );
   }
 
-  /** The Excel file is sent as the raw request body. Nothing is saved. */
-  previewTransactionImport(file: Blob): Promise<TransactionImportPreview> {
+  /** The Excel file and the options are sent as a multipart form. Nothing is saved. */
+  previewTransactionImport(
+    file: Blob,
+    options: ImportOptions = {},
+  ): Promise<TransactionImportPreview> {
     return firstValueFrom(
       this.httpClient.post<TransactionImportPreview>(
         `${this.apiBaseUrl}/imports/transactions/preview`,
-        file,
-        { headers: new HttpHeaders({ 'Content-Type': XLSX_CONTENT_TYPE }) },
+        importForm(file, options),
       ),
     );
   }
 
-  importTransactions(
-    file: Blob,
-    includePossibleDuplicates: boolean,
-  ): Promise<TransactionImportResult> {
+  importTransactions(file: Blob, options: ImportOptions = {}): Promise<TransactionImportResult> {
     return firstValueFrom(
       this.httpClient.post<TransactionImportResult>(
         `${this.apiBaseUrl}/imports/transactions`,
-        file,
-        {
-          headers: new HttpHeaders({ 'Content-Type': XLSX_CONTENT_TYPE }),
-          params: new HttpParams().set('includePossibleDuplicates', includePossibleDuplicates),
-        },
+        importForm(file, options),
       ),
     );
   }
+}
+
+/** `file` part plus an `options` JSON part with only the options that are set. */
+function importForm(file: Blob, options: ImportOptions): FormData {
+  const form = new FormData();
+  form.append('file', file, file instanceof File ? file.name : 'import.xlsx');
+  const set = Object.fromEntries(
+    Object.entries(options).filter(
+      ([, value]) =>
+        value !== null && value !== undefined && !(Array.isArray(value) && !value.length),
+    ),
+  );
+  if (Object.keys(set).length) form.append('options', JSON.stringify(set));
+  return form;
 }

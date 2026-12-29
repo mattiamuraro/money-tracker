@@ -184,7 +184,7 @@ public class ImportTransactionsCommandHandlerTests
     }
 
     [Fact]
-    public async Task Preview_Should_ListSheets_And_SkippedSheets()
+    public async Task Preview_Should_ListEverySheet_WithItsStatus()
     {
         using var db = InMemoryDbContextFactory.Create();
         using var workbook = new ClosedXML.Excel.XLWorkbook();
@@ -194,10 +194,26 @@ public class ImportTransactionsCommandHandlerTests
 
         var preview = await Preview(db, Save(workbook));
 
-        Assert.Equal(["Novembre 2026", "Dicembre 2026"], preview.Sheets.Select(s => s.Name));
-        Assert.Equal(["Note"], preview.SkippedSheets);
+        Assert.Equal(
+            [("Novembre 2026", "included"), ("Dicembre 2026", "included"), ("Note", "noTransactions")],
+            preview.Sheets.Select(s => (s.Name, s.Status)));
         Assert.Equal(["Novembre 2026", "Dicembre 2026"], preview.Rows.Select(r => r.Sheet));
         Assert.Equal(2, preview.ValidCount);
+    }
+
+    [Fact]
+    public async Task Handle_Should_ImportOnlyTheSelectedSheets()
+    {
+        using var db = InMemoryDbContextFactory.Create();
+        using var workbook = new ClosedXML.Excel.XLWorkbook();
+        Fill(workbook.Worksheets.Add("Dicembre 2026"), ItalianHeaders, Income(new DateTime(2026, 12, 27), "Stipendio", 1850m));
+        Fill(workbook.Worksheets.Add("Proiezioni 2027"), ItalianHeaders, Income(new DateTime(2027, 1, 27), "Stipendio", 1900m));
+
+        var result = await new ImportTransactionsCommandHandler(db).Handle(
+            new ImportTransactionsCommand(Save(workbook), Sheets: ["Dicembre 2026"]), CancellationToken.None);
+
+        Assert.Equal(1, result.ImportedIncomes);
+        Assert.Equal(1850m, (await db.Incomes.SingleAsync()).Amount);
     }
 
     [Fact]

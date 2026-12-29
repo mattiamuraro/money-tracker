@@ -141,6 +141,8 @@ public class JsonContentTypeMiddlewareTests
     [Theory]
     [InlineData("/api/v1/imports/transactions", "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", true)]
     [InlineData("/api/v1/imports/transactions/preview", "application/octet-stream", true)]
+    [InlineData("/api/v1/imports/transactions/preview", "multipart/form-data; boundary=x", true)]
+    [InlineData("/api/v1/payments", "multipart/form-data; boundary=x", false)]
     [InlineData("/api/v1/imports/transactions", "text/plain", false)]
     [InlineData("/api/v1/payments", "application/octet-stream", false)]
     [InlineData("/api/v1/payments", "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", false)]

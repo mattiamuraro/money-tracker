@@ -101,7 +101,7 @@ public class TransactionImportReaderTests
 
         Assert.Empty(file.FileErrors);
         Assert.Single(file.Rows);
-        Assert.Empty(file.SkippedSheets);
+        Assert.Equal(["Movimenti"], file.Sheets.Select(s => s.Name));
     }
 
     [Fact]
@@ -122,9 +122,10 @@ public class TransactionImportReaderTests
         Assert.Equal(3, file.Rows.Count);
         Assert.Equal(["Settembre 2026", "Settembre 2026", "Ottobre 2026"], file.Rows.Select(r => r.Sheet));
         Assert.Equal([2, 3, 2], file.Rows.Select(r => r.RowNumber));
-        Assert.Equal([("Settembre 2026", 2), ("Ottobre 2026", 1)], file.Sheets.Select(s => (s.Name, s.RowCount)));
+        Assert.Equal(
+            [("Settembre 2026", ImportSheetStatus.Included, 2), ("Ottobre 2026", ImportSheetStatus.Included, 1), ("Riepilogo", ImportSheetStatus.NoTransactions, 0)],
+            file.Sheets.Select(s => (s.Name, s.Status, s.RowCount)));
         Assert.True(file.IsMultiSheet);
-        Assert.Equal(["Riepilogo"], file.SkippedSheets);
     }
 
     [Fact]
@@ -149,7 +150,7 @@ public class TransactionImportReaderTests
     }
 
     [Fact]
-    public void Read_Should_FailWithSheetName_When_OneMonthHasIncompleteHeader()
+    public void Read_Should_ReportUnreadableSheet_WithItsProblem_WithoutBlockingTheOthers()
     {
         using var workbook = new XLWorkbook();
         Fill(workbook.Worksheets.Add("Settembre 2026"), ItalianHeaders, Income(new DateTime(2026, 9, 1), "A", 1m));
@@ -157,17 +158,61 @@ public class TransactionImportReaderTests
 
         var file = TransactionImportReader.Read(Save(workbook));
 
-        var error = Assert.Single(file.FileErrors);
-        Assert.Contains("Ottobre 2026", error);
-        Assert.Contains("Description", error);
+        Assert.Empty(file.FileErrors);
+        Assert.Single(file.Rows);
+        var october = Assert.Single(file.Sheets, s => s.Name == "Ottobre 2026");
+        Assert.Equal(ImportSheetStatus.Unreadable, october.Status);
+        Assert.Contains("Description", october.Problem);
+    }
+
+    private static byte[] WorkbookWithProjection()
+    {
+        using var workbook = new XLWorkbook();
+        Fill(workbook.Worksheets.Add("Novembre 2026"), ItalianHeaders, Income(new DateTime(2026, 11, 27), "Stipendio", 1850m));
+        Fill(workbook.Worksheets.Add("Dicembre 2026"), ItalianHeaders,
+            Income(new DateTime(2026, 12, 27), "Stipendio", 1850m),
+            Expense(new DateTime(2026, 12, 3), "Spesa", 40m, "Alimentari"));
+        Fill(workbook.Worksheets.Add("Proiezioni 2027"), ItalianHeaders, Income(new DateTime(2027, 1, 27), "Stipendio", 1900m));
+        return Save(workbook);
+    }
+
+    [Fact]
+    public void Read_Should_ImportOnlySelectedSheets_And_StillCountTheOthers()
+    {
+        var file = TransactionImportReader.Read(WorkbookWithProjection(), ["Novembre 2026", "Dicembre 2026"]);
+
+        Assert.Empty(file.FileErrors);
+        Assert.Equal(3, file.Rows.Count);
+        Assert.DoesNotContain(file.Rows, r => r.Sheet == "Proiezioni 2027");
+        Assert.Equal(
+            [("Novembre 2026", ImportSheetStatus.Included, 1), ("Dicembre 2026", ImportSheetStatus.Included, 2), ("Proiezioni 2027", ImportSheetStatus.Excluded, 1)],
+            file.Sheets.Select(s => (s.Name, s.Status, s.RowCount)));
+    }
+
+    [Fact]
+    public void Read_Should_ImportEveryReadableSheet_When_NoSelectionIsGiven()
+    {
+        var file = TransactionImportReader.Read(WorkbookWithProjection(), []);
+
+        Assert.Equal(4, file.Rows.Count);
+        Assert.All(file.Sheets, s => Assert.Equal(ImportSheetStatus.Included, s.Status));
+    }
+
+    [Fact]
+    public void Read_Should_AskToSelectASheet_When_SelectionMatchesNothing()
+    {
+        var file = TransactionImportReader.Read(WorkbookWithProjection(), ["Riepilogo"]);
+
+        Assert.Single(file.FileErrors);
         Assert.Empty(file.Rows);
+        Assert.Equal(3, file.Sheets.Count);
+        Assert.All(file.Sheets, s => Assert.Equal(ImportSheetStatus.Excluded, s.Status));
     }
 
     [Theory]
     [InlineData("Bonifico", "2024-01-01", "10", "Cat", "type")]
     [InlineData("Spesa", "31/02/2024", "10", "Cat", "date")]
     [InlineData("Spesa", "2024-01-01", "-10", "Cat", "amount")]
-    [InlineData("Spesa", "2024-01-01", "0", "Cat", "amount")]
     [InlineData("Spesa", "2024-01-01", "10.123", "Cat", "amount")]
     [InlineData("Spesa", "2024-01-01", "abc", "Cat", "amount")]
     [InlineData("Spesa", "2024-01-01", "10", "", "category")]
@@ -184,10 +229,41 @@ public class TransactionImportReaderTests
     [Fact]
     public void Read_Should_CollectEveryError_On_TheSameRow()
     {
-        var file = TransactionImportReader.Read(Build(ItalianHeaders, [null, "?", null, null, null, null]));
+        var file = TransactionImportReader.Read(Build(ItalianHeaders, [null, "?", "Desc", "abc", null, null]));
 
         var row = Assert.Single(file.Rows);
-        Assert.Equal(4, row.Errors.Count);
+        Assert.Equal(3, row.Errors.Count);
+    }
+
+    [Theory]
+    [InlineData(null, "10")]
+    [InlineData("   ", "10")]
+    [InlineData("Desc", null)]
+    [InlineData("Desc", "0")]
+    [InlineData("Desc", "-")]
+    [InlineData(null, null)]
+    public void Read_Should_SkipRows_WithoutDescriptionOrAmount(string? description, string? amount)
+    {
+        var file = TransactionImportReader.Read(Build(ItalianHeaders,
+            ["31/02/2024", "Spesa", description, amount, null, null]));
+
+        var row = Assert.Single(file.Rows);
+        Assert.True(row.IsSkipped);
+        Assert.False(row.IsValid);
+        Assert.Empty(row.Errors);
+        Assert.NotNull(row.SkipReason);
+    }
+
+    [Fact]
+    public void Read_Should_SkipLedgerRows_WithNeitherIncomeNorExpense()
+    {
+        var file = TransactionImportReader.Read(Build("Luglio 2026",
+            ["Luglio", "Causale", "Categoria", "Entrata", "Uscita"],
+            [3, "Nota a margine", "Varie", null, "-"],
+            [4, "Spesa", "Alimentari", null, 20m]));
+
+        Assert.True(file.Rows[0].IsSkipped);
+        Assert.True(file.Rows[1].IsValid);
     }
 
     [Fact]

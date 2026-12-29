@@ -147,6 +147,138 @@ public sealed class TransactionImportIntegrationTests : IDisposable
     }
 
     [Fact]
+    public async Task Preview_HonoursSheetSelection_FromQuery()
+    {
+        await AuthenticateAsync();
+        var ct = TestContext.Current.CancellationToken;
+
+        using var workbook = new XLWorkbook();
+        foreach (var name in new[] { "Novembre 2026", "Dicembre 2026", "Proiezioni 2027" })
+        {
+            var sheet = workbook.Worksheets.Add(name);
+            string[] headers = ["Data", "Tipo", "Descrizione", "Importo"];
+            for (var i = 0; i < headers.Length; i++)
+                sheet.Cell(1, i + 1).Value = headers[i];
+            sheet.Cell(2, 1).Value = new DateTime(2026, 11, 1);
+            sheet.Cell(2, 2).Value = "Entrata";
+            sheet.Cell(2, 3).Value = $"Voce {name}";
+            sheet.Cell(2, 4).Value = 10;
+        }
+        using var stream = new MemoryStream();
+        workbook.SaveAs(stream);
+
+        var response = await _client.PostAsync(
+            "/api/v1/imports/transactions/preview?sheets=Novembre%202026&sheets=Dicembre%202026",
+            Xlsx(stream.ToArray()), ct);
+
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        using var preview = JsonDocument.Parse(await response.Content.ReadAsStringAsync(ct));
+        Assert.Equal(2, preview.RootElement.GetProperty("totalRows").GetInt32());
+        var statuses = preview.RootElement.GetProperty("sheets").EnumerateArray()
+            .Select(s => (s.GetProperty("name").GetString(), s.GetProperty("status").GetString()))
+            .ToList();
+        Assert.Equal([("Novembre 2026", "included"), ("Dicembre 2026", "included"), ("Proiezioni 2027", "excluded")], statuses);
+    }
+
+    [Fact]
+    public async Task Preview_AppliesCategoryMappings_FromQuery_And_RejectsInvalidJson()
+    {
+        await AuthenticateAsync();
+        var ct = TestContext.Current.CancellationToken;
+        var marker = Guid.NewGuid().ToString("N")[..6];
+
+        using var workbook = new XLWorkbook();
+        var sheet = workbook.Worksheets.Add("Movimenti");
+        string[] headers = ["Data", "Tipo", "Descrizione", "Importo", "Categoria"];
+        for (var i = 0; i < headers.Length; i++)
+            sheet.Cell(1, i + 1).Value = headers[i];
+        sheet.Cell(2, 1).Value = new DateTime(2018, 3, 1);
+        sheet.Cell(2, 2).Value = "Spesa";
+        sheet.Cell(2, 3).Value = "Pizza";
+        sheet.Cell(2, 4).Value = 25;
+        sheet.Cell(2, 5).Value = $"Pizz {marker}";
+        using var stream = new MemoryStream();
+        workbook.SaveAs(stream);
+        var file = stream.ToArray();
+
+        var mappings = Uri.EscapeDataString($$"""[{"source":"Pizz {{marker}}","newCategoryName":"Ristoranti {{marker}}"}]""");
+        var response = await _client.PostAsync($"/api/v1/imports/transactions/preview?categoryMappings={mappings}", Xlsx(file), ct);
+
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        using (var preview = JsonDocument.Parse(await response.Content.ReadAsStringAsync(ct)))
+        {
+            Assert.Equal($"Ristoranti {marker}", Assert.Single(preview.RootElement.GetProperty("newCategories").EnumerateArray()).GetString());
+            var unmatched = Assert.Single(preview.RootElement.GetProperty("unmatchedCategories").EnumerateArray());
+            Assert.Equal($"Pizz {marker}", unmatched.GetProperty("name").GetString());
+        }
+
+        var invalid = await _client.PostAsync("/api/v1/imports/transactions/preview?categoryMappings=%7Bnot-json", Xlsx(file), ct);
+        Assert.Equal(HttpStatusCode.BadRequest, invalid.StatusCode);
+    }
+
+    private static MultipartFormDataContent Multipart(byte[] file, string? options)
+    {
+        var form = new MultipartFormDataContent { { Xlsx(file), "file", "history.xlsx" } };
+        if (options is not null)
+            form.Add(new StringContent(options), "options");
+        return form;
+    }
+
+    [Fact]
+    public async Task Multipart_AppliesRowCorrections_And_ImportsTheFixedRows()
+    {
+        await AuthenticateAsync();
+        var ct = TestContext.Current.CancellationToken;
+        var marker = Guid.NewGuid().ToString("N")[..6];
+
+        using var workbook = new XLWorkbook();
+        var sheet = workbook.Worksheets.Add("Movimenti");
+        string[] headers = ["Data", "Tipo", "Descrizione", "Importo", "Categoria"];
+        for (var i = 0; i < headers.Length; i++)
+            sheet.Cell(1, i + 1).Value = headers[i];
+        sheet.Cell(2, 1).Value = "non è una data";
+        sheet.Cell(2, 2).Value = "Spesa";
+        sheet.Cell(2, 3).Value = $"Corretta {marker}";
+        sheet.Cell(2, 4).Value = 12.5;
+        sheet.Cell(2, 5).Value = $"Cat {marker}";
+        sheet.Cell(3, 1).Value = "boh";
+        sheet.Cell(3, 2).Value = "Spesa";
+        sheet.Cell(3, 3).Value = $"Saltata {marker}";
+        sheet.Cell(3, 4).Value = 1;
+        sheet.Cell(3, 5).Value = $"Cat {marker}";
+        using var stream = new MemoryStream();
+        workbook.SaveAs(stream);
+        var file = stream.ToArray();
+
+        var options = $$"""
+            {
+              "rowCorrections": [
+                { "sheet": "Movimenti", "rowNumber": 2, "type": "expense", "date": "2017-06-01", "description": "Corretta {{marker}}", "amount": 12.5, "category": "Cat {{marker}}" },
+                { "sheet": "Movimenti", "rowNumber": 3, "skip": true }
+              ]
+            }
+            """;
+
+        var previewResponse = await _client.PostAsync("/api/v1/imports/transactions/preview", Multipart(file, options), ct);
+        Assert.Equal(HttpStatusCode.OK, previewResponse.StatusCode);
+        using (var preview = JsonDocument.Parse(await previewResponse.Content.ReadAsStringAsync(ct)))
+        {
+            Assert.Equal(0, preview.RootElement.GetProperty("invalidCount").GetInt32());
+            Assert.Equal(1, preview.RootElement.GetProperty("skippedCount").GetInt32());
+            Assert.True(preview.RootElement.GetProperty("rows")[0].GetProperty("isCorrected").GetBoolean());
+        }
+
+        var importResponse = await _client.PostAsync("/api/v1/imports/transactions", Multipart(file, options), ct);
+        Assert.Equal(HttpStatusCode.OK, importResponse.StatusCode);
+        using var result = JsonDocument.Parse(await importResponse.Content.ReadAsStringAsync(ct));
+        Assert.Equal(1, result.RootElement.GetProperty("importedExpenses").GetInt32());
+        Assert.Equal(1, result.RootElement.GetProperty("skippedByUser").GetInt32());
+
+        var invalid = await _client.PostAsync("/api/v1/imports/transactions/preview", Multipart(file, "{not json"), ct);
+        Assert.Equal(HttpStatusCode.BadRequest, invalid.StatusCode);
+    }
+
+    [Fact]
     public async Task Preview_Returns413_When_FileIsTooLarge()
     {
         await AuthenticateAsync();
