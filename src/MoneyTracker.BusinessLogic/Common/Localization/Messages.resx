@@ -288,4 +288,64 @@
   <data name="UsernameTooLong" xml:space="preserve">
     <value>Username cannot exceed 50 characters.</value>
   </data>
+  <data name="AccountNameRequired" xml:space="preserve">
+    <value>Account name is required.</value>
+  </data>
+  <data name="AccountNameTooLong" xml:space="preserve">
+    <value>Account name cannot exceed 100 characters.</value>
+  </data>
+  <data name="AccountTypeRequired" xml:space="preserve">
+    <value>Account type is required.</value>
+  </data>
+  <data name="AccountBalanceDateRequired" xml:space="preserve">
+    <value>Balance date is required.</value>
+  </data>
+  <data name="AccountBalanceNegative" xml:space="preserve">
+    <value>Balance cannot be negative for this account type.</value>
+  </data>
+  <data name="AccountInvestedAmountNegative" xml:space="preserve">
+    <value>Invested amount cannot be negative.</value>
+  </data>
+  <data name="AccountIdRequired" xml:space="preserve">
+    <value>Account id is required.</value>
+  </data>
+  <data name="AccountNotFound" xml:space="preserve">
+    <value>Account with id {0} not found.</value>
+  </data>
+  <data name="AccountTypeNotFound" xml:space="preserve">
+    <value>Account type with id {0} not found.</value>
+  </data>
+  <data name="ReceivableDescriptionRequired" xml:space="preserve">
+    <value>Reason is required.</value>
+  </data>
+  <data name="ReceivableDescriptionTooLong" xml:space="preserve">
+    <value>Reason cannot exceed 100 characters.</value>
+  </data>
+  <data name="ReceivableCounterpartyRequired" xml:space="preserve">
+    <value>Debtor is required.</value>
+  </data>
+  <data name="ReceivableCounterpartyTooLong" xml:space="preserve">
+    <value>Debtor cannot exceed 100 characters.</value>
+  </data>
+  <data name="ReceivableAmountPositive" xml:space="preserve">
+    <value>Amount must be greater than zero.</value>
+  </data>
+  <data name="ReceivableStartDateRequired" xml:space="preserve">
+    <value>Start date is required.</value>
+  </data>
+  <data name="ReceivableCloseBeforeStart" xml:space="preserve">
+    <value>The expected close date cannot be before the start date.</value>
+  </data>
+  <data name="ReceivableClosedDateRequired" xml:space="preserve">
+    <value>Collection date is required.</value>
+  </data>
+  <data name="ReceivableClosedBeforeStart" xml:space="preserve">
+    <value>The collection date cannot be before the start date.</value>
+  </data>
+  <data name="ReceivableIdRequired" xml:space="preserve">
+    <value>Receivable id is required.</value>
+  </data>
+  <data name="ReceivableNotFound" xml:space="preserve">
+    <value>Receivable with id {0} not found.</value>
+  </data>
 </root>

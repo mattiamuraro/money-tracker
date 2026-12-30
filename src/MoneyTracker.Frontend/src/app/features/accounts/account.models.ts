@@ -1,0 +1,62 @@
+/** Codes of the seeded account types (see AccountType on the API). */
+export type AccountTypeCode = 'CHK' | 'CARD' | 'CASH' | 'INV';
+
+export interface AccountType {
+  id: string;
+  name: string;
+  code: AccountTypeCode;
+  isLiability: boolean;
+  allowsNegativeBalance: boolean;
+  isInvestment: boolean;
+}
+
+export interface Account {
+  id: string;
+  name: string;
+  accountTypeId: string;
+  accountTypeCode: AccountTypeCode;
+  /** Amount owed for credit cards, current market value for investments. */
+  balance: number;
+  investedAmount?: number | null;
+  /** `YYYY-MM-DD`: the balance is the one at the end of this day. */
+  balanceDate: string;
+  isLiability: boolean;
+  modifiedAt?: string;
+}
+
+export interface AccountFormModel {
+  name: string;
+  accountTypeId: string;
+  balance: number | null;
+  investedAmount: number | null;
+  balanceDate: string;
+}
+
+/** How investments count in the net worth: what was put in, or what it is worth today. */
+export type InvestmentValuation = 'invested' | 'market';
+
+export interface BalanceProjection {
+  endDate: string;
+  referenceDate: string | null;
+  oldestBalanceDate: string | null;
+  accountCount: number;
+  startingBalance: number;
+  recordedIncome: number;
+  recordedExpenses: number;
+  pendingIncome: number;
+  pendingExpenses: number;
+  /** Every open receivable, whatever its expected close date. */
+  openReceivables: number;
+  projectedBalance: number | null;
+  endsBeforeReference: boolean;
+  exceedsForecastWindow: boolean;
+}
+
+/** Second projection horizon shown next to the month end. */
+export type HorizonPreset = 'yearEnd' | 'months6' | 'months12' | 'nextYearEnd' | 'custom';
+
+export interface ProjectionHorizon {
+  preset: HorizonPreset;
+  /** `YYYY-MM-DD`, used when `preset` is `custom`. */
+  customDate: string;
+}

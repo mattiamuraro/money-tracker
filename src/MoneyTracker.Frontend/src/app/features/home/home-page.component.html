@@ -103,6 +103,13 @@
     }
   </section>
 
+  <app-balance-projection-card
+    [projection]="accounts.projection()"
+    [loading]="accounts.projectionLoading()"
+    [error]="accounts.projectionError()"
+    [compact]="true"
+  />
+
   <section class="overview-grid">
     <article class="list-card">
       <div class="card-heading">

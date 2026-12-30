@@ -13,6 +13,9 @@ internal static class ApiRoutes
     internal const string ForecastExpenses = "forecast-expenses";
     internal const string ForecastExpenseDefinitions = "forecast-expenses/definitions";
     internal const string Imports = "imports";
+    internal const string Accounts = "accounts";
+    internal const string AccountTypes = "account-types";
+    internal const string Receivables = "receivables";
 
     internal static string CreateGroupPath(string routeSegment)
     {

@@ -14,6 +14,9 @@ namespace MoneyTracker.Data.EntityFramework
         public DbSet<Payment> Payments { get; set; }
         public DbSet<PaymentCategory> PaymentCategories { get; set; }
         public DbSet<Income> Incomes { get; set; }
+        public DbSet<Account> Accounts { get; set; }
+        public DbSet<AccountType> AccountTypes { get; set; }
+        public DbSet<Receivable> Receivables { get; set; }
 
         public DbSet<ForecastExpense> ForecastExpenses { get; set; }
         public DbSet<ForecastIncome> ForecastIncomes { get; set; }
@@ -47,6 +50,66 @@ namespace MoneyTracker.Data.EntityFramework
             ConfigureForecastRecurrenceRuleTypeEntity(modelBuilder.Entity<ForecastRecurrenceRuleType>());
             ConfigureForecastOccurrenceStatusEntity(modelBuilder.Entity<ForecastOccurrenceStatus>());
             ConfigureForecastOccurrenceEntity(modelBuilder.Entity<ForecastOccurrence>());
+            ConfigureAccountTypeEntity(modelBuilder.Entity<AccountType>());
+            ConfigureAccountEntity(modelBuilder.Entity<Account>());
+            ConfigureReceivableEntity(modelBuilder.Entity<Receivable>());
+        }
+
+        private static void ConfigureReceivableEntity(EntityTypeBuilder<Receivable> entity)
+        {
+            entity.HasKey(e => e.Id);
+
+            entity.Property(e => e.Description)
+                .IsRequired()
+                .HasMaxLength(100);
+
+            entity.Property(e => e.Counterparty)
+                .IsRequired()
+                .HasMaxLength(100);
+
+            entity.Property(e => e.Amount)
+                .HasPrecision(18, 2);
+
+            entity.Property(e => e.StartDate)
+                .IsRequired();
+
+            ConfigureAuditedEntity(entity);
+            ConfigureSoftDeleteEntity(entity);
+
+            entity.HasIndex(e => new { e.ClosedDate, e.ExpectedCloseDate });
+        }
+
+        private static void ConfigureAccountTypeEntity(EntityTypeBuilder<AccountType> entity)
+        {
+            ConfigureContextEntity(entity);
+        }
+
+        private static void ConfigureAccountEntity(EntityTypeBuilder<Account> entity)
+        {
+            entity.HasKey(e => e.Id);
+
+            entity.Property(e => e.Name)
+                .IsRequired()
+                .HasMaxLength(100);
+
+            entity.Property(e => e.Balance)
+                .HasPrecision(18, 2);
+
+            entity.Property(e => e.InvestedAmount)
+                .HasPrecision(18, 2);
+
+            entity.Property(e => e.BalanceDate)
+                .IsRequired();
+
+            entity.HasOne(e => e.AccountType)
+                .WithMany()
+                .HasForeignKey(e => e.AccountTypeId)
+                .OnDelete(DeleteBehavior.Restrict);
+
+            ConfigureAuditedEntity(entity);
+            ConfigureSoftDeleteEntity(entity);
+
+            entity.HasIndex(e => e.AccountTypeId);
         }
 
         private static void ConfigureUserEntity(EntityTypeBuilder<User> entity)

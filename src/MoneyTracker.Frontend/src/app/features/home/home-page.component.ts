@@ -11,6 +11,8 @@ import { CurrencyPipe, DatePipe } from '@angular/common';
 import { Router, RouterLink } from '@angular/router';
 import { MonthNavigatorComponent } from '../../shared/components/month-navigator.component';
 import { TranslatePipe, TranslatePluralPipe } from '../../i18n/translate.pipe';
+import { AccountFacadeService } from '../accounts/account-facade.service';
+import { BalanceProjectionCardComponent } from '../accounts/balance-projection-card.component';
 import { ForecastFacadeService } from '../forecasts/forecast-facade.service';
 import { IncomeFacadeService } from '../incomes/income-facade.service';
 import { PaymentFacadeService } from '../payments/payment-facade.service';
@@ -35,6 +37,7 @@ const dateInput = (offsetDays: number) => {
     MonthNavigatorComponent,
     TranslatePipe,
     TranslatePluralPipe,
+    BalanceProjectionCardComponent,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
@@ -43,6 +46,7 @@ export class HomePageComponent {
   readonly paymentFacade = inject(PaymentFacadeService);
   private readonly incomeFacade = inject(IncomeFacadeService);
   private readonly forecastFacade = inject(ForecastFacadeService);
+  readonly accounts = inject(AccountFacadeService);
   private readonly router = inject(Router);
 
   private readonly pendingPreviewSize = 6;
@@ -58,6 +62,16 @@ export class HomePageComponent {
       this.paymentFacade.paymentOccurrences();
       this.incomeFacade.incomeOccurrences();
       untracked(() => void this.overview.loadUpcoming());
+    });
+
+    // The cash projection depends on the month and on every recorded or pending movement.
+    effect(() => {
+      const month = this.overview.month();
+      this.paymentFacade.payments();
+      this.paymentFacade.paymentOccurrences();
+      this.incomeFacade.incomes();
+      this.incomeFacade.incomeOccurrences();
+      if (month) untracked(() => void this.accounts.loadProjection(month));
     });
   }
 

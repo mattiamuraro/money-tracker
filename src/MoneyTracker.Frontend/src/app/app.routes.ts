@@ -26,6 +26,28 @@ export const routes: Routes = [
     canActivate: [authGuard],
   },
   {
+    path: 'net-worth',
+    loadComponent: () =>
+      import('./features/accounts/accounts-page.component').then((m) => m.AccountsPageComponent),
+    canActivate: [authGuard],
+  },
+  {
+    path: 'receivables',
+    loadComponent: () =>
+      import('./features/receivables/receivables-page.component').then(
+        (m) => m.ReceivablesPageComponent,
+      ),
+    canActivate: [authGuard],
+  },
+  {
+    path: 'investments',
+    loadComponent: () =>
+      import('./features/investments/investments-page.component').then(
+        (m) => m.InvestmentsPageComponent,
+      ),
+    canActivate: [authGuard],
+  },
+  {
     path: 'categories',
     loadComponent: () =>
       import('./features/categories/admin-categories-page.component').then(

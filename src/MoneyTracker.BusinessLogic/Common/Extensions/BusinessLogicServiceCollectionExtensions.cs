@@ -1,5 +1,6 @@
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
+using MoneyTracker.BusinessLogic.Features.Accounts;
 using MoneyTracker.BusinessLogic.Features.Auth;
 using MoneyTracker.BusinessLogic.Features.ForecastExpenses;
 using MoneyTracker.BusinessLogic.Features.ForecastIncomes;
@@ -8,6 +9,7 @@ using MoneyTracker.BusinessLogic.Features.Forecasts;
 using MoneyTracker.BusinessLogic.Features.Incomes;
 using MoneyTracker.BusinessLogic.Features.PaymentCategories;
 using MoneyTracker.BusinessLogic.Features.Payments;
+using MoneyTracker.BusinessLogic.Features.Receivables;
 
 namespace MoneyTracker.BusinessLogic.Common.Extensions;
 
@@ -33,6 +35,8 @@ public static class BusinessLogicServiceCollectionExtensions
         services = services.AddForecastExpensesFeatureServices();
         services = services.AddForecastsFeatureServices();
         services = services.AddImportsFeatureServices();
+        services = services.AddAccountsFeatureServices();
+        services = services.AddReceivablesFeatureServices();
 
         return services;
     }

@@ -12,6 +12,20 @@ public class FeatureRegistrationCoverageTests
 
         var registrationTypeNames = new[]
         {
+            "MoneyTracker.BusinessLogic.Features.Accounts.CreateAccount.CreateAccountRegistration",
+            "MoneyTracker.BusinessLogic.Features.Accounts.UpdateAccount.UpdateAccountRegistration",
+            "MoneyTracker.BusinessLogic.Features.Accounts.DeleteAccount.DeleteAccountRegistration",
+            "MoneyTracker.BusinessLogic.Features.Accounts.RestoreAccount.RestoreAccountRegistration",
+            "MoneyTracker.BusinessLogic.Features.Accounts.GetAccounts.GetAccountsRegistration",
+            "MoneyTracker.BusinessLogic.Features.Accounts.GetAccountTypes.GetAccountTypesRegistration",
+            "MoneyTracker.BusinessLogic.Features.Accounts.GetBalanceProjection.GetBalanceProjectionRegistration",
+            "MoneyTracker.BusinessLogic.Features.Receivables.CreateReceivable.CreateReceivableRegistration",
+            "MoneyTracker.BusinessLogic.Features.Receivables.UpdateReceivable.UpdateReceivableRegistration",
+            "MoneyTracker.BusinessLogic.Features.Receivables.DeleteReceivable.DeleteReceivableRegistration",
+            "MoneyTracker.BusinessLogic.Features.Receivables.RestoreReceivable.RestoreReceivableRegistration",
+            "MoneyTracker.BusinessLogic.Features.Receivables.CloseReceivable.CloseReceivableRegistration",
+            "MoneyTracker.BusinessLogic.Features.Receivables.ReopenReceivable.ReopenReceivableRegistration",
+            "MoneyTracker.BusinessLogic.Features.Receivables.GetReceivables.GetReceivablesRegistration",
             "MoneyTracker.BusinessLogic.Features.Auth.Login.LoginRegistration",
             "MoneyTracker.BusinessLogic.Features.Auth.Register.RegisterRegistration",
             "MoneyTracker.BusinessLogic.Features.Payments.CreatePayment.CreatePaymentRegistration",

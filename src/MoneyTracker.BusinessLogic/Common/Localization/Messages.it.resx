@@ -288,4 +288,64 @@
   <data name="UsernameTooLong" xml:space="preserve">
     <value>Il nome utente non può superare i 50 caratteri.</value>
   </data>
+  <data name="AccountNameRequired" xml:space="preserve">
+    <value>Il nome del conto è obbligatorio.</value>
+  </data>
+  <data name="AccountNameTooLong" xml:space="preserve">
+    <value>Il nome del conto non può superare i 100 caratteri.</value>
+  </data>
+  <data name="AccountTypeRequired" xml:space="preserve">
+    <value>Il tipo di conto è obbligatorio.</value>
+  </data>
+  <data name="AccountBalanceDateRequired" xml:space="preserve">
+    <value>La data del saldo è obbligatoria.</value>
+  </data>
+  <data name="AccountBalanceNegative" xml:space="preserve">
+    <value>Il saldo non può essere negativo per questo tipo di conto.</value>
+  </data>
+  <data name="AccountInvestedAmountNegative" xml:space="preserve">
+    <value>L'importo investito non può essere negativo.</value>
+  </data>
+  <data name="AccountIdRequired" xml:space="preserve">
+    <value>L'id del conto è obbligatorio.</value>
+  </data>
+  <data name="AccountNotFound" xml:space="preserve">
+    <value>Conto con id {0} non trovato.</value>
+  </data>
+  <data name="AccountTypeNotFound" xml:space="preserve">
+    <value>Tipo di conto con id {0} non trovato.</value>
+  </data>
+  <data name="ReceivableDescriptionRequired" xml:space="preserve">
+    <value>La causale è obbligatoria.</value>
+  </data>
+  <data name="ReceivableDescriptionTooLong" xml:space="preserve">
+    <value>La causale non può superare i 100 caratteri.</value>
+  </data>
+  <data name="ReceivableCounterpartyRequired" xml:space="preserve">
+    <value>La provenienza è obbligatoria.</value>
+  </data>
+  <data name="ReceivableCounterpartyTooLong" xml:space="preserve">
+    <value>La provenienza non può superare i 100 caratteri.</value>
+  </data>
+  <data name="ReceivableAmountPositive" xml:space="preserve">
+    <value>L'importo deve essere maggiore di zero.</value>
+  </data>
+  <data name="ReceivableStartDateRequired" xml:space="preserve">
+    <value>La data di inizio è obbligatoria.</value>
+  </data>
+  <data name="ReceivableCloseBeforeStart" xml:space="preserve">
+    <value>La data di chiusura prevista non può essere precedente alla data di inizio.</value>
+  </data>
+  <data name="ReceivableClosedDateRequired" xml:space="preserve">
+    <value>La data di incasso è obbligatoria.</value>
+  </data>
+  <data name="ReceivableClosedBeforeStart" xml:space="preserve">
+    <value>La data di incasso non può essere precedente alla data di inizio.</value>
+  </data>
+  <data name="ReceivableIdRequired" xml:space="preserve">
+    <value>L'id del credito è obbligatorio.</value>
+  </data>
+  <data name="ReceivableNotFound" xml:space="preserve">
+    <value>Credito con id {0} non trovato.</value>
+  </data>
 </root>

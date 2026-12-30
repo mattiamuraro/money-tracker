@@ -11,6 +11,20 @@ import { ForecastExpenseDefinition, ForecastIncomeDefinition } from './forecast.
 
 type ForecastPageTab = 'expenses' | 'incomes';
 
+/** Case- and accent-insensitive form used by the definition search. */
+const normalize = (value: string | null | undefined) =>
+  (value ?? '')
+    .normalize('NFD')
+    .replace(/\p{Diacritic}/gu, '')
+    .toLowerCase()
+    .trim();
+
+const matches = (query: string, ...fields: (string | null | undefined)[]) => {
+  const terms = normalize(query).split(/\s+/).filter(Boolean);
+  const haystack = fields.map(normalize).join(' ');
+  return terms.every((term) => haystack.includes(term));
+};
+
 @Component({
   selector: 'app-forecasts-page',
   templateUrl: './forecasts-page.component.html',
@@ -29,6 +43,25 @@ export class ForecastsPageComponent {
     { days: 90, label: 'forecasts.window90' },
     { days: 365, label: 'forecasts.window365' },
   ];
+
+  readonly expenseSearch = signal('');
+  readonly incomeSearch = signal('');
+
+  /** Recurring expenses matching the search (description or category). */
+  readonly filteredExpenseDefinitions = computed(() => {
+    const query = this.expenseSearch();
+    const definitions = this.forecastFacade.expenseDefinitions();
+    return query.trim()
+      ? definitions.filter((d) => matches(query, d.description, d.category))
+      : definitions;
+  });
+
+  /** Recurring incomes matching the search (description). */
+  readonly filteredIncomeDefinitions = computed(() => {
+    const query = this.incomeSearch();
+    const definitions = this.forecastFacade.incomeDefinitions();
+    return query.trim() ? definitions.filter((d) => matches(query, d.description)) : definitions;
+  });
 
   private readonly previewSize = 8;
   readonly showAllUpcoming = signal(false);

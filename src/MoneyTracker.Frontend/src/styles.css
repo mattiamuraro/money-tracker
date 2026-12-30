@@ -1907,3 +1907,139 @@ select.language-switcher {
     padding: 8px 10px;
   }
 }
+
+/* ── Net worth & projection ─────────────────────────────── */
+
+.segmented-compact {
+  margin: 8px 0 6px;
+}
+
+.segmented-compact .segmented-option {
+  padding: 3px 10px;
+  font-size: 0.78rem;
+}
+
+.cell-amount.is-negative,
+.projection-breakdown dd.is-negative {
+  color: var(--expense);
+}
+
+.projection-breakdown dd.is-positive {
+  color: var(--income);
+}
+
+.data-table .group-row th,
+.data-table .group-row td {
+  padding-top: 14px;
+  color: var(--text-muted);
+  font-size: 0.78rem;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-align: left;
+  text-transform: uppercase;
+}
+
+.data-table .group-row td.align-right {
+  text-align: right;
+}
+
+.data-table .cell-desc .tag {
+  margin-left: 8px;
+}
+
+.projection-section .card-heading {
+  margin-bottom: 12px;
+}
+
+.projection-card .card-heading {
+  margin-bottom: 6px;
+}
+
+.projection-empty {
+  margin: 6px 0 12px;
+  color: var(--text-soft);
+}
+
+.projection-breakdown {
+  display: grid;
+  gap: 6px;
+  max-width: 420px;
+  margin: 16px 0 8px;
+}
+
+.projection-breakdown div {
+  display: flex;
+  justify-content: space-between;
+  gap: 16px;
+}
+
+.projection-breakdown dt {
+  color: var(--text-muted);
+}
+
+.projection-breakdown dd {
+  margin: 0;
+  font-variant-numeric: tabular-nums;
+}
+
+.projection-breakdown .projection-total {
+  padding-top: 6px;
+  border-top: 1px solid var(--border);
+  font-weight: 600;
+}
+
+.projection-warning {
+  color: var(--warning);
+}
+
+.row-subtitle {
+  display: block;
+  color: var(--text-muted);
+  font-size: 0.82rem;
+}
+
+.receivables-table.is-closed {
+  opacity: 0.85;
+}
+
+.projection-pair {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 20px;
+  align-items: start;
+}
+
+.projection-column {
+  display: grid;
+  gap: 10px;
+}
+
+.projection-control {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 12px;
+  min-height: 46px;
+}
+
+.projection-control .field-label {
+  margin: 0;
+}
+
+.projection-horizon-inputs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.projection-horizon-inputs .field-input {
+  width: auto;
+  margin: 0;
+}
+
+@media (max-width: 960px) {
+  .projection-pair {
+    grid-template-columns: 1fr;
+  }
+}

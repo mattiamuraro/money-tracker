@@ -2,6 +2,12 @@ import { HttpClient, HttpParams } from '@angular/common/http';
 import { Injectable } from '@angular/core';
 import { firstValueFrom } from 'rxjs';
 import {
+  Account,
+  AccountFormModel,
+  AccountType,
+  BalanceProjection,
+} from './features/accounts/account.models';
+import {
   ForecastExpenseDefinition,
   ForecastExpenseFormModel,
   ForecastExpenseRow,
@@ -19,6 +25,7 @@ import {
 } from './features/import/import.models';
 import { IncomeFormModel, IncomeQuery, IncomeRow } from './features/incomes/income.models';
 import { PaginatedResponse } from './shared/models/pagination.models';
+import { Receivable, ReceivableFormModel } from './features/receivables/receivable.models';
 import {
   PaymentCategory,
   PaymentCategoryFormModel,
@@ -34,6 +41,115 @@ export class MoneyTrackerApiService {
   private readonly apiBaseUrl = '/api/v1';
 
   constructor(private readonly httpClient: HttpClient) {}
+
+  getAccountTypes(): Promise<AccountType[]> {
+    return firstValueFrom(this.httpClient.get<AccountType[]>(`${this.apiBaseUrl}/account-types`));
+  }
+
+  getAccounts(): Promise<Account[]> {
+    return firstValueFrom(this.httpClient.get<Account[]>(`${this.apiBaseUrl}/accounts`));
+  }
+
+  createAccount(model: AccountFormModel): Promise<string> {
+    return firstValueFrom(
+      this.httpClient.post<string>(`${this.apiBaseUrl}/accounts`, this.toAccountBody(model)),
+    );
+  }
+
+  updateAccount(id: string, model: AccountFormModel): Promise<void> {
+    return firstValueFrom(
+      this.httpClient.put<void>(`${this.apiBaseUrl}/accounts/${id}`, this.toAccountBody(model)),
+    );
+  }
+
+  deleteAccount(id: string): Promise<void> {
+    return firstValueFrom(this.httpClient.delete<void>(`${this.apiBaseUrl}/accounts/${id}`));
+  }
+
+  restoreAccount(id: string): Promise<void> {
+    return firstValueFrom(
+      this.httpClient.post<void>(`${this.apiBaseUrl}/accounts/${id}/restore`, {}),
+    );
+  }
+
+  /** Projected liquid balance at the end of `month` (`YYYY-MM`). */
+  getBalanceProjection(month: string): Promise<BalanceProjection> {
+    return firstValueFrom(
+      this.httpClient.get<BalanceProjection>(`${this.apiBaseUrl}/accounts/projection`, {
+        params: new HttpParams().set('month', month),
+      }),
+    );
+  }
+
+  /** Projected liquid balance at the end of `date` (`YYYY-MM-DD`). */
+  getBalanceProjectionAt(date: string): Promise<BalanceProjection> {
+    return firstValueFrom(
+      this.httpClient.get<BalanceProjection>(`${this.apiBaseUrl}/accounts/projection`, {
+        params: new HttpParams().set('date', date),
+      }),
+    );
+  }
+
+  getReceivables(): Promise<Receivable[]> {
+    return firstValueFrom(this.httpClient.get<Receivable[]>(`${this.apiBaseUrl}/receivables`));
+  }
+
+  createReceivable(model: ReceivableFormModel): Promise<string> {
+    return firstValueFrom(
+      this.httpClient.post<string>(`${this.apiBaseUrl}/receivables`, this.toReceivableBody(model)),
+    );
+  }
+
+  updateReceivable(id: string, model: ReceivableFormModel): Promise<void> {
+    return firstValueFrom(
+      this.httpClient.put<void>(
+        `${this.apiBaseUrl}/receivables/${id}`,
+        this.toReceivableBody(model),
+      ),
+    );
+  }
+
+  closeReceivable(id: string, closedDate: string): Promise<void> {
+    return firstValueFrom(
+      this.httpClient.post<void>(`${this.apiBaseUrl}/receivables/${id}/close`, { closedDate }),
+    );
+  }
+
+  reopenReceivable(id: string): Promise<void> {
+    return firstValueFrom(
+      this.httpClient.post<void>(`${this.apiBaseUrl}/receivables/${id}/reopen`, {}),
+    );
+  }
+
+  deleteReceivable(id: string): Promise<void> {
+    return firstValueFrom(this.httpClient.delete<void>(`${this.apiBaseUrl}/receivables/${id}`));
+  }
+
+  restoreReceivable(id: string): Promise<void> {
+    return firstValueFrom(
+      this.httpClient.post<void>(`${this.apiBaseUrl}/receivables/${id}/restore`, {}),
+    );
+  }
+
+  private toReceivableBody(model: ReceivableFormModel) {
+    return {
+      description: model.description.trim(),
+      counterparty: model.counterparty.trim(),
+      amount: Number(model.amount ?? 0),
+      startDate: model.startDate,
+      expectedCloseDate: model.expectedCloseDate || null,
+    };
+  }
+
+  private toAccountBody(model: AccountFormModel) {
+    return {
+      name: model.name.trim(),
+      accountTypeId: model.accountTypeId,
+      balance: Number(model.balance ?? 0),
+      investedAmount: model.investedAmount === null ? null : Number(model.investedAmount),
+      balanceDate: model.balanceDate,
+    };
+  }
 
   getCategories(): Promise<PaymentCategory[]> {
     return firstValueFrom(this.httpClient.get<PaymentCategory[]>(`${this.apiBaseUrl}/categories`));

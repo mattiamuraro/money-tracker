@@ -257,17 +257,52 @@
                 <h2 class="card-title">{{ 'forecasts.listExpenses' | t }}</h2>
                 <p class="muted-copy">
                   {{
-                    'forecasts.listHint' | t: { count: forecastFacade.expenseDefinitions().length }
+                    expenseSearch().trim()
+                      ? ('forecasts.searchResults'
+                        | t
+                          : {
+                              shown: filteredExpenseDefinitions().length,
+                              total: forecastFacade.expenseDefinitions().length,
+                            })
+                      : ('forecasts.listHint'
+                        | t: { count: forecastFacade.expenseDefinitions().length })
                   }}
                 </p>
               </div>
             </div>
+
+            @if (forecastFacade.expenseDefinitions().length) {
+              <div
+                class="filter-bar"
+                role="search"
+                [attr.aria-label]="'forecasts.searchExpenses' | t"
+              >
+                <input
+                  class="field-input filter-search"
+                  type="search"
+                  maxlength="100"
+                  [attr.aria-label]="'forecasts.searchExpenses' | t"
+                  [placeholder]="'forecasts.searchExpenses' | t"
+                  [ngModel]="expenseSearch()"
+                  (ngModelChange)="expenseSearch.set($event ?? '')"
+                />
+              </div>
+            }
 
             @if (showSkeleton()) {
               <div class="skeleton-list" aria-hidden="true">
                 @for (i of [1, 2, 3]; track i) {
                   <span class="skeleton-line row"></span>
                 }
+              </div>
+            } @else if (
+              forecastFacade.expenseDefinitions().length && !filteredExpenseDefinitions().length
+            ) {
+              <div class="empty-state compact-empty-state">
+                <p>{{ 'forecasts.searchEmpty' | t: { query: expenseSearch() } }}</p>
+                <button class="text-button" type="button" (click)="expenseSearch.set('')">
+                  {{ 'common.clearFilters' | t }}
+                </button>
               </div>
             } @else if (forecastFacade.expenseDefinitions().length) {
               <div class="table-shell">
@@ -284,7 +319,7 @@
                     </tr>
                   </thead>
                   <tbody>
-                    @for (definition of forecastFacade.expenseDefinitions(); track definition.id) {
+                    @for (definition of filteredExpenseDefinitions(); track definition.id) {
                       <tr [class.row-editing]="forecastFacade.editingExpenseId() === definition.id">
                         <td class="cell-desc">
                           <span class="row-title">{{ definition.description }}</span>
@@ -601,17 +636,52 @@
                 <h2 class="card-title">{{ 'forecasts.listIncomes' | t }}</h2>
                 <p class="muted-copy">
                   {{
-                    'forecasts.listHint' | t: { count: forecastFacade.incomeDefinitions().length }
+                    incomeSearch().trim()
+                      ? ('forecasts.searchResults'
+                        | t
+                          : {
+                              shown: filteredIncomeDefinitions().length,
+                              total: forecastFacade.incomeDefinitions().length,
+                            })
+                      : ('forecasts.listHint'
+                        | t: { count: forecastFacade.incomeDefinitions().length })
                   }}
                 </p>
               </div>
             </div>
+
+            @if (forecastFacade.incomeDefinitions().length) {
+              <div
+                class="filter-bar"
+                role="search"
+                [attr.aria-label]="'forecasts.searchIncomes' | t"
+              >
+                <input
+                  class="field-input filter-search"
+                  type="search"
+                  maxlength="100"
+                  [attr.aria-label]="'forecasts.searchIncomes' | t"
+                  [placeholder]="'forecasts.searchIncomes' | t"
+                  [ngModel]="incomeSearch()"
+                  (ngModelChange)="incomeSearch.set($event ?? '')"
+                />
+              </div>
+            }
 
             @if (showSkeleton()) {
               <div class="skeleton-list" aria-hidden="true">
                 @for (i of [1, 2, 3]; track i) {
                   <span class="skeleton-line row"></span>
                 }
+              </div>
+            } @else if (
+              forecastFacade.incomeDefinitions().length && !filteredIncomeDefinitions().length
+            ) {
+              <div class="empty-state compact-empty-state">
+                <p>{{ 'forecasts.searchEmpty' | t: { query: incomeSearch() } }}</p>
+                <button class="text-button" type="button" (click)="incomeSearch.set('')">
+                  {{ 'common.clearFilters' | t }}
+                </button>
               </div>
             } @else if (forecastFacade.incomeDefinitions().length) {
               <div class="table-shell">
@@ -628,7 +698,7 @@
                     </tr>
                   </thead>
                   <tbody>
-                    @for (definition of forecastFacade.incomeDefinitions(); track definition.id) {
+                    @for (definition of filteredIncomeDefinitions(); track definition.id) {
                       <tr [class.row-editing]="forecastFacade.editingIncomeId() === definition.id">
                         <td class="cell-desc">
                           <span class="row-title">{{ definition.description }}</span>

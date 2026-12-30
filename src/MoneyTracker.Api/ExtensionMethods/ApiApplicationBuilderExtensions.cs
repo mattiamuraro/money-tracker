@@ -3,6 +3,7 @@ using System.Reflection;
 using Microsoft.AspNetCore.Diagnostics.HealthChecks;
 using Microsoft.AspNetCore.Localization;
 using Microsoft.Extensions.Options;
+using MoneyTracker.Api.Endpoints.Accounts;
 using MoneyTracker.Api.Endpoints.Auth;
 using MoneyTracker.Api.Endpoints.ForecastExpenses;
 using MoneyTracker.Api.Endpoints.ForecastIncomes;
@@ -11,6 +12,7 @@ using MoneyTracker.Api.Endpoints.Imports;
 using MoneyTracker.Api.Endpoints.Incomes;
 using MoneyTracker.Api.Endpoints.PaymentCategories;
 using MoneyTracker.Api.Endpoints.Payments;
+using MoneyTracker.Api.Endpoints.Receivables;
 using MoneyTracker.Api.Middleware;
 using MoneyTracker.Api.Options;
 using MoneyTracker.ServiceDefaults;
@@ -114,6 +116,8 @@ internal static class ApiApplicationBuilderExtensions
         app.AddForecastIncomeApis();
         app.AddForecastExpenseApis();
         app.AddImportApis();
+        app.AddAccountApis();
+        app.AddReceivableApis();
         app.MapHealthChecks("/health/ready");
         app.MapHealthChecks("/health/live", new HealthCheckOptions
         {

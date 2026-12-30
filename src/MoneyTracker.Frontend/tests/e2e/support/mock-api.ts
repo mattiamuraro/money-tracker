@@ -68,7 +68,65 @@ export interface MockApi {
   uploads: { path: string; options: Record<string, unknown> }[];
 }
 
+interface Account {
+  id: string;
+  name: string;
+  accountTypeId: string;
+  accountTypeCode: string;
+  balance: number;
+  investedAmount: number | null;
+  balanceDate: string;
+  isLiability: boolean;
+}
+
+const accountTypes = [
+  {
+    id: 'at-chk',
+    name: 'Checking account',
+    code: 'CHK',
+    isLiability: false,
+    allowsNegativeBalance: true,
+    isInvestment: false,
+  },
+  {
+    id: 'at-card',
+    name: 'Credit card',
+    code: 'CARD',
+    isLiability: true,
+    allowsNegativeBalance: false,
+    isInvestment: false,
+  },
+  {
+    id: 'at-cash',
+    name: 'Cash',
+    code: 'CASH',
+    isLiability: false,
+    allowsNegativeBalance: false,
+    isInvestment: false,
+  },
+  {
+    id: 'at-inv',
+    name: 'Investments',
+    code: 'INV',
+    isLiability: false,
+    allowsNegativeBalance: false,
+    isInvestment: true,
+  },
+];
+
+interface Receivable {
+  id: string;
+  description: string;
+  counterparty: string;
+  amount: number;
+  startDate: string;
+  expectedCloseDate: string | null;
+  closedDate: string | null;
+}
+
 interface MockState {
+  accounts: Account[];
+  receivables: Receivable[];
   categories: Category[];
   payments: Payment[];
   incomes: Income[];
@@ -93,6 +151,8 @@ const ruleTypes = [
 function buildState(empty: boolean): MockState {
   if (empty) {
     return {
+      accounts: [],
+      receivables: [],
       categories: [],
       payments: [],
       incomes: [],
@@ -132,7 +192,43 @@ function buildState(empty: boolean): MockState {
     isOneShot,
   });
 
+  const account = (
+    name: string,
+    typeId: string,
+    balance: number,
+    investedAmount: number | null = null,
+  ): Account => {
+    const type = accountTypes.find((t) => t.id === typeId)!;
+    return {
+      id: newId(),
+      name,
+      accountTypeId: typeId,
+      accountTypeCode: type.code,
+      balance,
+      investedAmount,
+      balanceDate: day(1),
+      isLiability: type.isLiability,
+    };
+  };
+
   return {
+    accounts: [
+      account('Main bank', 'at-chk', 3250),
+      account('Visa', 'at-card', 420),
+      account('Wallet', 'at-cash', 80),
+      account('ETF portfolio', 'at-inv', 12400, 11000),
+    ],
+    receivables: [
+      {
+        id: newId(),
+        description: 'Concert tickets',
+        counterparty: 'Marco',
+        amount: 200,
+        startDate: day(1),
+        expectedCloseDate: isoDate(new Date(now.getFullYear(), now.getMonth() + 1, 0)),
+        closedDate: null,
+      },
+    ],
     categories,
     payments: [
       payment('Esselunga', 'cat-food', 84.35, day(2)),
@@ -323,6 +419,130 @@ export async function installMockApi(page: Page, options: MockApiOptions = {}): 
     if (path === '/auth/refresh')
       return json({ token: fakeJwt(), refreshToken: 'refresh-token-2' });
     if (path === '/auth/revoke') return noContent();
+
+    // ── accounts ──
+    if (segments[0] === 'account-types') return json(accountTypes);
+    if (segments[0] === 'accounts') {
+      const id = segments[1];
+      const projectionDate = url.searchParams.get('date');
+      if (id === 'projection' && (month || projectionDate)) {
+        const included = state.accounts.filter((a) => a.accountTypeCode !== 'INV');
+        const [year, monthNumber] = (month ?? '').split('-').map(Number);
+        const endDate = projectionDate ?? isoDate(new Date(year, monthNumber, 0));
+        if (!included.length)
+          return json({
+            endDate,
+            referenceDate: null,
+            oldestBalanceDate: null,
+            accountCount: 0,
+            startingBalance: 0,
+            recordedIncome: 0,
+            recordedExpenses: 0,
+            pendingIncome: 0,
+            pendingExpenses: 0,
+            openReceivables: 0,
+            projectedBalance: null,
+            endsBeforeReference: false,
+            exceedsForecastWindow: false,
+          });
+        const referenceDate = included
+          .map((a) => a.balanceDate)
+          .sort()
+          .at(-1)!;
+        const after = (date: string) =>
+          date.slice(0, 10) > referenceDate && date.slice(0, 10) <= endDate;
+        const total = (items: { amount: number }[]) => items.reduce((t, i) => t + i.amount, 0);
+        const startingBalance = total(
+          included.map((a) => ({ amount: a.isLiability ? -a.balance : a.balance })),
+        );
+        const recordedIncome = total(state.incomes.filter((i) => after(i.date)));
+        const recordedExpenses = total(state.payments.filter((p) => after(p.date)));
+        const pending = state.occurrences.filter((o) => after(o.expectedDate));
+        const pendingIncome = total(pending.filter((o) => o.isIncome));
+        const pendingExpenses = total(pending.filter((o) => !o.isIncome));
+        const openReceivables = total(
+          state.receivables.filter((r) => !r.closedDate && r.startDate <= endDate),
+        );
+        return json({
+          endDate,
+          referenceDate,
+          oldestBalanceDate: included.map((a) => a.balanceDate).sort()[0],
+          accountCount: included.length,
+          startingBalance,
+          recordedIncome,
+          recordedExpenses,
+          pendingIncome,
+          pendingExpenses,
+          openReceivables,
+          projectedBalance:
+            startingBalance +
+            recordedIncome -
+            recordedExpenses +
+            pendingIncome -
+            pendingExpenses +
+            openReceivables,
+          endsBeforeReference: endDate < referenceDate,
+          exceedsForecastWindow: false,
+        });
+      }
+      if (method === 'GET') return json(state.accounts);
+      const toAccount = (accountId: string): Account => {
+        const type = accountTypes.find((t) => t.id === body.accountTypeId)!;
+        return {
+          id: accountId,
+          name: body.name,
+          accountTypeId: type.id,
+          accountTypeCode: type.code,
+          balance: Number(body.balance),
+          investedAmount: type.isInvestment ? body.investedAmount : null,
+          balanceDate: body.balanceDate,
+          isLiability: type.isLiability,
+        };
+      };
+      if (method === 'POST' && !id) {
+        const created = toAccount(newId());
+        state.accounts.push(created);
+        return json(created.id, 201);
+      }
+      if (method === 'PUT' && id) {
+        state.accounts = state.accounts.map((a) => (a.id === id ? toAccount(id) : a));
+        return noContent();
+      }
+      if (method === 'DELETE' && id) {
+        state.accounts = state.accounts.filter((a) => a.id !== id);
+        return noContent();
+      }
+    }
+
+    // ── receivables ──
+    if (segments[0] === 'receivables') {
+      const id = segments[1];
+      const action = segments[2];
+      if (method === 'GET') return json(state.receivables);
+      if (method === 'POST' && !id) {
+        const created: Receivable = { id: newId(), ...body, closedDate: null };
+        state.receivables.push(created);
+        return json(created.id, 201);
+      }
+      const receivable = state.receivables.find((r) => r.id === id);
+      if (!receivable) return problem(route, 404, 'Not Found', 'Receivable not found.');
+      if (method === 'PUT') {
+        Object.assign(receivable, body);
+        return noContent();
+      }
+      if (action === 'close') {
+        receivable.closedDate = body.closedDate;
+        return noContent();
+      }
+      if (action === 'reopen') {
+        receivable.closedDate = null;
+        return noContent();
+      }
+      if (method === 'DELETE') {
+        state.receivables = state.receivables.filter((r) => r.id !== id);
+        return noContent();
+      }
+    }
 
     // ── categories ──
     if (segments[0] === 'categories') {
