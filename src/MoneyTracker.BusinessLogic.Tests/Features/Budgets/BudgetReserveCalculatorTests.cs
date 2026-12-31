@@ -26,7 +26,7 @@ public class BudgetReserveCalculatorTests
             At(Food, 2026, 11, 30, 999m)
         };
 
-        var reserve = Assert.Single(BudgetReserveCalculator.Calculate([FoodBudget()], Reference, new DateOnly(2026, 12, 31), recorded, []));
+        var reserve = Assert.Single(BudgetReserveCalculator.Calculate([FoodBudget()], Reference, new DateOnly(2026, 12, 31), recorded));
 
         Assert.Equal(500m, reserve.Budgeted);
         Assert.Equal(250m, reserve.Consumed);
@@ -34,16 +34,11 @@ public class BudgetReserveCalculatorTests
     }
 
     [Fact]
-    public void Calculate_CountsForecastExpensesAfterTheReferenceDate_AndNeverGoesBelowZero()
+    public void Calculate_NeverGoesBelowZero()
     {
-        var forecast = new[]
-        {
-            At(Food, 2026, 12, 10, 999m),
-            At(Food, 2026, 12, 20, 300m),
-            At(Food, 2026, 12, 27, 300m)
-        };
+        var recorded = new[] { At(Food, 2026, 12, 20, 300m), At(Food, 2026, 12, 27, 300m) };
 
-        var reserve = Assert.Single(BudgetReserveCalculator.Calculate([FoodBudget()], Reference, new DateOnly(2026, 12, 31), [], forecast));
+        var reserve = Assert.Single(BudgetReserveCalculator.Calculate([FoodBudget()], Reference, new DateOnly(2026, 12, 31), recorded));
 
         Assert.Equal(600m, reserve.Consumed);
         Assert.Equal(0m, reserve.Reserve);
@@ -52,10 +47,9 @@ public class BudgetReserveCalculatorTests
     [Fact]
     public void Calculate_AddsEveryMonth_AndAnOverrunDoesNotEatOtherMonths()
     {
-        var recorded = new[] { At(Food, 2026, 12, 5, 800m) };
-        var forecast = new[] { At(Food, 2027, 1, 10, 100m) };
+        var recorded = new[] { At(Food, 2026, 12, 5, 800m), At(Food, 2027, 1, 10, 100m) };
 
-        var reserve = Assert.Single(BudgetReserveCalculator.Calculate([FoodBudget()], Reference, new DateOnly(2027, 2, 28), recorded, forecast));
+        var reserve = Assert.Single(BudgetReserveCalculator.Calculate([FoodBudget()], Reference, new DateOnly(2027, 2, 28), recorded));
 
         Assert.Equal(1500m, reserve.Budgeted);
         Assert.Equal(900m, reserve.Consumed);
@@ -65,10 +59,9 @@ public class BudgetReserveCalculatorTests
     [Fact]
     public void Calculate_CountsTheWholeBudgetOfAMonthCutByTheEndDate()
     {
-        var recorded = new[] { At(Food, 2027, 1, 5, 60m) };
-        var forecast = new[] { At(Food, 2027, 1, 8, 40m), At(Food, 2027, 1, 20, 999m) };
+        var recorded = new[] { At(Food, 2027, 1, 5, 60m), At(Food, 2027, 1, 8, 40m), At(Food, 2027, 1, 20, 999m) };
 
-        var reserve = Assert.Single(BudgetReserveCalculator.Calculate([FoodBudget(310m)], new DateOnly(2026, 12, 31), new DateOnly(2027, 1, 10), recorded, forecast));
+        var reserve = Assert.Single(BudgetReserveCalculator.Calculate([FoodBudget(310m)], new DateOnly(2026, 12, 31), new DateOnly(2027, 1, 10), recorded));
 
         Assert.Equal(310m, reserve.Budgeted);
         Assert.Equal(100m, reserve.Consumed);
@@ -80,7 +73,7 @@ public class BudgetReserveCalculatorTests
     {
         var recorded = new[] { At(Food, 2026, 12, 5, 100m) };
 
-        var reserve = Assert.Single(BudgetReserveCalculator.Calculate([FoodBudget()], new DateOnly(2026, 12, 31), new DateOnly(2027, 1, 31), recorded, []));
+        var reserve = Assert.Single(BudgetReserveCalculator.Calculate([FoodBudget()], new DateOnly(2026, 12, 31), new DateOnly(2027, 1, 31), recorded));
 
         Assert.Equal(500m, reserve.Budgeted);
         Assert.Equal(500m, reserve.Reserve);
@@ -89,6 +82,6 @@ public class BudgetReserveCalculatorTests
     [Fact]
     public void Calculate_ReturnsNothing_WhenTheEndDateIsNotAfterTheReferenceDate()
     {
-        Assert.Empty(BudgetReserveCalculator.Calculate([FoodBudget()], Reference, Reference, [], []));
+        Assert.Empty(BudgetReserveCalculator.Calculate([FoodBudget()], Reference, Reference, []));
     }
 }

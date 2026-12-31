@@ -4,7 +4,10 @@ using MoneyTracker.BusinessLogic.Common.Exceptions;
 
 namespace MoneyTracker.Api.Endpoints.Accounts.Contracts;
 
-/// <summary>Projection end: either <see cref="Date"/> (yyyy-MM-dd, any horizon) or <see cref="Month"/> (yyyy-MM, its last day).</summary>
+/// <summary>
+/// Projection end: either <see cref="Date"/> (yyyy-MM-dd, any horizon) or <see cref="Month"/> (yyyy-MM, its last day);
+/// <see cref="Investments"/> picks how the investments are valued (<c>market</c>, the default, or <c>invested</c>).
+/// </summary>
 public class BalanceProjectionQuery
 {
     private const string MonthValidationMessage = "Month is required and must use yyyy-MM format.";
@@ -13,6 +16,9 @@ public class BalanceProjectionQuery
 
     public string? Month { get; set; }
     public string? Date { get; set; }
+    public string? Investments { get; set; }
+
+    public bool UsesInvestedAmount() => InvestmentValuationQuery.UsesInvestedAmount(Investments);
 
     public (int Year, int Month) GetRequiredYearMonth()
         => Month.GetRequiredYearMonth(MonthValidationMessage);

@@ -14,8 +14,9 @@ namespace MoneyTracker.BusinessLogic.Features.Accounts.GetBalanceProjection;
 /// balances are taken at the most recent balance date (end of day) and every movement
 /// strictly after that date, up to the end date, is applied on top. Open receivables always count.
 /// Forecast occurrences only exist inside the synchronization window: after it, recurrences are
-/// computed on the fly from the active definitions. Monthly budgets add the generic spending still
-/// expected: what their categories have not consumed yet (see <see cref="BudgetReserveCalculator"/>).
+/// computed on the fly from the active definitions. Monthly budgets add, on top of the forecasts, the
+/// generic spending still expected: what is left after the payments recorded outside the forecasts
+/// (see <see cref="BudgetReserveCalculator"/>).
 /// </summary>
 public class GetBalanceProjectionQueryHandler(MoneyTrackerDbContext dbContext, TimeProvider timeProvider)
     : IHandler<GetBalanceProjectionQuery, BalanceProjectionDto>
@@ -27,14 +28,15 @@ public class GetBalanceProjectionQueryHandler(MoneyTrackerDbContext dbContext, T
         var result = new BalanceProjectionDto
         {
             EndDate = endDate,
-            ExceedsForecastWindow = endDate > windowEnd
+            ExceedsForecastWindow = endDate > windowEnd,
+            InvestmentsAtInvestedAmount = request.UseInvestedAmount
         };
 
-        var accounts = await dbContext.Accounts
+        var allAccounts = await dbContext.Accounts
             .AsNoTracking()
-            .Where(a => a.AccountTypeId != AccountType.InvestmentId)
-            .Select(a => new { a.AccountTypeId, a.Balance, a.BalanceDate })
+            .Select(a => new { a.AccountTypeId, a.Balance, a.InvestedAmount, a.BalanceDate })
             .ToListAsync(cancellationToken);
+        var accounts = allAccounts.Where(a => a.AccountTypeId != AccountType.InvestmentId).ToList();
 
         if (accounts.Count == 0)
             return result;
@@ -44,6 +46,9 @@ public class GetBalanceProjectionQueryHandler(MoneyTrackerDbContext dbContext, T
         result.ReferenceDate = referenceDate;
         result.OldestBalanceDate = accounts.Min(a => a.BalanceDate);
         result.StartingBalance = accounts.Sum(a => AccountType.IsLiability(a.AccountTypeId) ? -a.Balance : a.Balance);
+        result.Investments = allAccounts
+            .Where(a => a.AccountTypeId == AccountType.InvestmentId)
+            .Sum(a => request.UseInvestedAmount ? a.InvestedAmount ?? a.Balance : a.Balance);
 
         if (endDate < referenceDate)
         {
@@ -67,16 +72,11 @@ public class GetBalanceProjectionQueryHandler(MoneyTrackerDbContext dbContext, T
                 && x.ExpectedDate > referenceDate
                 && x.ExpectedDate <= endDate
                 && x.ExpectedDate <= windowEnd)
-            .Select(x => new { x.IsIncome, x.PaymentCategoryId, x.ExpectedDate, x.Amount })
+            .Select(x => new { x.IsIncome, x.Amount })
             .ToListAsync(cancellationToken);
 
         result.PendingIncome = pending.Where(p => p.IsIncome).Sum(p => p.Amount);
         result.PendingExpenses = pending.Where(p => !p.IsIncome).Sum(p => p.Amount);
-
-        var forecastExpenses = pending
-            .Where(p => !p.IsIncome && p.PaymentCategoryId is not null)
-            .Select(p => new CategoryAmount(p.PaymentCategoryId!.Value, p.ExpectedDate, p.Amount))
-            .ToList();
 
         if (endDate > windowEnd)
         {
@@ -84,26 +84,21 @@ public class GetBalanceProjectionQueryHandler(MoneyTrackerDbContext dbContext, T
             result.PendingIncome += EstimateRecurrences(
                 await LoadActiveDefinitions(dbContext.ForecastIncomes, estimateStart, endDate, cancellationToken), estimateStart, endDate);
 
-            foreach (var definition in await LoadActiveDefinitions(dbContext.ForecastExpenses, estimateStart, endDate, cancellationToken))
-            {
-                foreach (var date in definition.GetRecurrences(estimateStart, endDate))
-                {
-                    result.PendingExpenses += definition.Amount;
-                    forecastExpenses.Add(new CategoryAmount(definition.PaymentCategoryId, date, definition.Amount));
-                }
-            }
+            result.PendingExpenses += EstimateRecurrences(
+                await LoadActiveDefinitions(dbContext.ForecastExpenses, estimateStart, endDate, cancellationToken), estimateStart, endDate);
         }
 
-        await AddBudgetReserve(result, referenceDate, endDate, forecastExpenses, cancellationToken);
+        await AddBudgetReserve(result, referenceDate, endDate, cancellationToken);
 
         result.OpenReceivables = await dbContext.Receivables
             .Where(x => x.ClosedDate == null && x.StartDate <= endDate)
             .SumAsync(x => x.Amount, cancellationToken);
 
         result.ProjectedBalance = result.StartingBalance
+            + result.OpenReceivables
+            + result.Investments
             + result.RecordedIncome - result.RecordedExpenses
             + result.PendingIncome - result.PendingExpenses
-            + result.OpenReceivables
             - result.BudgetReserve;
 
         return result;
@@ -113,7 +108,6 @@ public class GetBalanceProjectionQueryHandler(MoneyTrackerDbContext dbContext, T
         BalanceProjectionDto result,
         DateOnly referenceDate,
         DateOnly endDate,
-        IReadOnlyCollection<CategoryAmount> forecastExpenses,
         CancellationToken cancellationToken)
     {
         var budgets = await dbContext.Budgets
@@ -132,13 +126,14 @@ public class GetBalanceProjectionQueryHandler(MoneyTrackerDbContext dbContext, T
             return;
 
         // Budgets work on whole months: payments made earlier in the first month erode it as well.
+        // Payments recorded from a forecast are forecast spending: budgets come on top of it.
         var firstDay = referenceDate.AddDays(1);
         var from = new DateTime(firstDay.Year, firstDay.Month, 1);
         var to = endDate.AddDays(1).ToDateTime(TimeOnly.MinValue);
         var categoryIds = budgets.SelectMany(b => b.CategoryIds).Distinct().ToList();
 
         var recorded = (await dbContext.Payments
-                .Where(p => p.Date >= from && p.Date < to && categoryIds.Contains(p.PaymentCategoryId))
+                .Where(p => p.Date >= from && p.Date < to && p.ForecastOccurrenceId == null && categoryIds.Contains(p.PaymentCategoryId))
                 .Select(p => new { p.PaymentCategoryId, p.Date, p.Amount })
                 .ToListAsync(cancellationToken))
             .Select(x => new CategoryAmount(x.PaymentCategoryId, DateOnly.FromDateTime(x.Date), x.Amount))
@@ -148,8 +143,7 @@ public class GetBalanceProjectionQueryHandler(MoneyTrackerDbContext dbContext, T
             budgets.Select(b => new BudgetDefinition(b.Id, b.Name, b.MonthlyAmount, b.CategoryIds)),
             referenceDate,
             endDate,
-            recorded,
-            forecastExpenses);
+            recorded);
 
         result.Budgets = reserves
             .Select(r => new BudgetProjectionLineDto

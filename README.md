@@ -122,6 +122,18 @@ The preview and import endpoints take a `multipart/form-data` request with a `fi
 
 Every imported row gets an idempotency key derived from its content, so importing the same (or a longer) file again skips the rows already imported, even if they were deleted afterwards. Rows matching an existing transaction with the same type, date, amount and description are flagged as possible duplicates and skipped unless you include them.
 
+## Reconciling Amazon charges
+
+Card statements only say "Amazon". In **Transactions → Payments**, the **Reconcile Amazon** button above the list (with the number of charges still to reconcile) opens a wizard in place of the list that links those payments to the real Amazon charges and their products, so that each one gets the right category.
+
+1. **Install the button once**: drag *Export Amazon* from the wizard to the bookmarks bar. It is a bookmarklet whose source is in `MoneyTracker.Frontend/src/app/features/amazon/amazon-bookmarklet.ts` (also shown in the wizard). It runs only when clicked and only on amazon.it, loads no external code and sends nothing anywhere: its only requests are GETs of your own order pages, and the result goes to the clipboard or to a downloaded file.
+2. **Export**: on amazon.it open *Your payments → Transactions*, click the bookmark and choose the first date. It reads the charges page by page (date, amount, payment method, order number), then opens each order to read its products, and offers *Copy* / *Download file*. If a page change reloads the page, click the bookmark again to continue.
+3. **Import**: paste (or upload) the export in the wizard. Charges are recognised by order number, date, amount and position among identical charges, so exports can overlap: what was already imported is skipped. Refunds are not imported.
+4. **Pair**: the card payments with "Amazon" or "AMZN" in the description, not yet linked, around the dates of the pending charges, are listed with the proposed charge (same amount, payment dated from 3 days before to 7 days after the charge; ambiguous pairs are flagged). Change a pair from the drop-down (● marks the same amount), leave a payment without a charge, pair a leftover charge with a payment, or ignore it (e.g. paid with a gift card). Charges left unpaired stay for the next run.
+5. **Categories**: confirm the category of each payment. Categories chosen before for the same or similar products are suggested; the first option keeps the current one. Optionally the description of paired payments becomes `Amazon - product (+N)`. Saving is a single transaction and can be undone from the toast.
+
+Deleting a linked payment puts its charge back among those to reconcile.
+
 ## Testing
 
 Run all tests:

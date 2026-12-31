@@ -6,7 +6,10 @@ using MoneyTracker.Data.EntityFramework;
 
 namespace MoneyTracker.BusinessLogic.Features.Budgets.GetBudgets;
 
-/// <summary>Budgets ordered by name, each with what its categories spent and still plan to spend this month.</summary>
+/// <summary>
+/// Budgets ordered by name, each with what its categories spent this month outside the forecasts
+/// (budgets come on top of forecast spending).
+/// </summary>
 public class GetBudgetsQueryHandler(MoneyTrackerDbContext dbContext, TimeProvider timeProvider)
     : IHandler<GetBudgetsQuery, List<BudgetDto>>
 {
@@ -39,26 +42,15 @@ public class GetBudgetsQueryHandler(MoneyTrackerDbContext dbContext, TimeProvide
         var from = monthStart.ToDateTime(TimeOnly.MinValue);
         var to = monthEnd.AddDays(1).ToDateTime(TimeOnly.MinValue);
         var spent = await dbContext.Payments
-            .Where(p => p.Date >= from && p.Date < to)
+            .Where(p => p.Date >= from && p.Date < to && p.ForecastOccurrenceId == null)
             .GroupBy(p => p.PaymentCategoryId)
             .Select(g => new { CategoryId = g.Key, Amount = g.Sum(p => p.Amount) })
-            .ToDictionaryAsync(x => x.CategoryId, x => x.Amount, cancellationToken);
-
-        var planned = await dbContext.ForecastOccurrences
-            .Where(o => !o.IsIncome
-                && o.PaymentCategoryId != null
-                && o.ForecastOccurrenceStatusId == ForecastOccurrenceStatus.PendingId
-                && o.ExpectedDate >= today
-                && o.ExpectedDate <= monthEnd)
-            .GroupBy(o => o.PaymentCategoryId!.Value)
-            .Select(g => new { CategoryId = g.Key, Amount = g.Sum(o => o.Amount) })
             .ToDictionaryAsync(x => x.CategoryId, x => x.Amount, cancellationToken);
 
         foreach (var budget in budgets)
         {
             budget.Spent = budget.Categories.Sum(c => spent.GetValueOrDefault(c.Id));
-            budget.Planned = budget.Categories.Sum(c => planned.GetValueOrDefault(c.Id));
-            budget.Remaining = budget.MonthlyAmount - budget.Spent - budget.Planned;
+            budget.Remaining = budget.MonthlyAmount - budget.Spent;
         }
 
         return budgets;

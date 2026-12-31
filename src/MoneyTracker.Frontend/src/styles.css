@@ -2141,15 +2141,6 @@ select.language-switcher {
   background: var(--accent-strong);
 }
 
-.budget-bar-planned {
-  background: var(--accent-soft);
-  background-image: repeating-linear-gradient(
-    45deg,
-    transparent 0 4px,
-    rgba(139, 92, 246, 0.35) 4px 8px
-  );
-}
-
 .budget-item.is-over .budget-bar-spent {
   background: var(--expense);
 }
@@ -2185,13 +2176,48 @@ select.language-switcher {
   margin-top: 16px;
 }
 
-.projection-breakdown .projection-subline {
-  padding-left: 12px;
-  color: var(--text-muted);
-  font-size: 0.85rem;
+.projection-benchmark {
+  display: grid;
+  gap: 4px;
+  margin-top: 12px;
+  padding: 10px 12px;
+  border-radius: 10px;
+  border-left: 3px solid var(--income);
+  background: var(--surface-hover);
 }
 
-.projection-subline-detail {
+.projection-benchmark.is-behind {
+  border-left-color: var(--expense);
+}
+
+.projection-benchmark-row {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  align-items: baseline;
+}
+
+.projection-benchmark .projection-warning {
+  margin: 4px 0 0;
+}
+
+.projection-benchmarks {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 16px;
+  margin-bottom: 16px;
+}
+
+.projection-benchmarks-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.projection-detail {
   margin-left: 6px;
+  color: var(--text-muted);
   font-size: 0.78rem;
 }

@@ -19,6 +19,10 @@ namespace MoneyTracker.Data.EntityFramework
         public DbSet<Receivable> Receivables { get; set; }
         public DbSet<Budget> Budgets { get; set; }
         public DbSet<BudgetCategory> BudgetCategories { get; set; }
+        public DbSet<AmazonOrder> AmazonOrders { get; set; }
+        public DbSet<AmazonOrderItem> AmazonOrderItems { get; set; }
+        public DbSet<AmazonCharge> AmazonCharges { get; set; }
+        public DbSet<ProjectionBenchmark> ProjectionBenchmarks { get; set; }
 
         public DbSet<ForecastExpense> ForecastExpenses { get; set; }
         public DbSet<ForecastIncome> ForecastIncomes { get; set; }
@@ -57,6 +61,98 @@ namespace MoneyTracker.Data.EntityFramework
             ConfigureReceivableEntity(modelBuilder.Entity<Receivable>());
             ConfigureBudgetEntity(modelBuilder.Entity<Budget>());
             ConfigureBudgetCategoryEntity(modelBuilder.Entity<BudgetCategory>());
+            ConfigureAmazonOrderEntity(modelBuilder.Entity<AmazonOrder>());
+            ConfigureAmazonOrderItemEntity(modelBuilder.Entity<AmazonOrderItem>());
+            ConfigureAmazonChargeEntity(modelBuilder.Entity<AmazonCharge>());
+            ConfigureProjectionBenchmarkEntity(modelBuilder.Entity<ProjectionBenchmark>());
+        }
+
+        private static void ConfigureProjectionBenchmarkEntity(EntityTypeBuilder<ProjectionBenchmark> entity)
+        {
+            entity.HasKey(e => e.Id);
+
+            entity.HasIndex(e => e.Year)
+                .IsUnique();
+
+            foreach (var amount in new[]
+            {
+                nameof(ProjectionBenchmark.StartingBalance), nameof(ProjectionBenchmark.OpenReceivables),
+                nameof(ProjectionBenchmark.Investments), nameof(ProjectionBenchmark.RecordedIncome),
+                nameof(ProjectionBenchmark.RecordedExpenses), nameof(ProjectionBenchmark.PendingIncome),
+                nameof(ProjectionBenchmark.PendingExpenses), nameof(ProjectionBenchmark.BudgetReserve),
+                nameof(ProjectionBenchmark.ProjectedBalance)
+            })
+            {
+                entity.Property<decimal>(amount).HasPrecision(18, 2);
+            }
+
+            ConfigureAuditedEntity(entity);
+        }
+
+        private static void ConfigureAmazonOrderEntity(EntityTypeBuilder<AmazonOrder> entity)
+        {
+            entity.HasKey(e => e.Id);
+
+            entity.Property(e => e.OrderNumber)
+                .IsRequired()
+                .HasMaxLength(40);
+
+            entity.HasIndex(e => e.OrderNumber)
+                .IsUnique();
+
+            entity.HasMany(e => e.Items)
+                .WithOne(e => e.AmazonOrder)
+                .HasForeignKey(e => e.AmazonOrderId)
+                .OnDelete(DeleteBehavior.Cascade);
+
+            entity.HasMany(e => e.Charges)
+                .WithOne(e => e.AmazonOrder)
+                .HasForeignKey(e => e.AmazonOrderId)
+                .OnDelete(DeleteBehavior.Cascade);
+
+            ConfigureAuditedEntity(entity);
+        }
+
+        private static void ConfigureAmazonOrderItemEntity(EntityTypeBuilder<AmazonOrderItem> entity)
+        {
+            entity.HasKey(e => e.Id);
+
+            entity.Property(e => e.Title)
+                .IsRequired()
+                .HasMaxLength(300);
+
+            entity.Property(e => e.Price)
+                .HasPrecision(18, 2);
+        }
+
+        private static void ConfigureAmazonChargeEntity(EntityTypeBuilder<AmazonCharge> entity)
+        {
+            entity.HasKey(e => e.Id);
+
+            entity.Property(e => e.Amount)
+                .HasPrecision(18, 2);
+
+            entity.Property(e => e.PaymentMethod)
+                .HasMaxLength(60);
+
+            // Payments are soft-deleted; a hard delete just leaves the charge to reconcile again.
+            entity.HasOne(e => e.Payment)
+                .WithMany()
+                .HasForeignKey(e => e.PaymentId)
+                .OnDelete(DeleteBehavior.SetNull);
+
+            // Recognises a charge pasted again in a later export.
+            entity.HasIndex(e => new { e.AmazonOrderId, e.ChargeDate, e.Amount, e.Sequence })
+                .IsUnique();
+
+            // A card payment explains one Amazon charge only.
+            entity.HasIndex(e => e.PaymentId)
+                .IsUnique()
+                .HasFilter("[PaymentId] IS NOT NULL");
+
+            entity.HasIndex(e => e.ChargeDate);
+
+            ConfigureAuditedEntity(entity);
         }
 
         private static void ConfigureBudgetEntity(EntityTypeBuilder<Budget> entity)

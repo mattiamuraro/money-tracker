@@ -23,10 +23,7 @@
       <strong class="widget-value">{{
         facade.totalSpent() | currency: 'EUR' : 'symbol' : '1.2-2'
       }}</strong>
-      <span class="widget-footnote">{{
-        'budgets.plannedFootnote'
-          | t: { amount: (facade.totalPlanned() | currency: 'EUR' : 'symbol' : '1.2-2') ?? '' }
-      }}</span>
+      <span class="widget-footnote">{{ 'budgets.spentFootnote' | t }}</span>
     </article>
 
     <article class="widget-card kpi-card kpi-income">
@@ -192,20 +189,12 @@
                 "
               >
                 <span class="budget-bar-spent" [style.width.%]="share(budget.spent, budget)"></span>
-                <span
-                  class="budget-bar-planned"
-                  [style.width.%]="share(budget.planned, budget)"
-                ></span>
               </div>
 
               <dl class="budget-figures">
                 <div>
                   <dt>{{ 'budgets.spent' | t }}</dt>
                   <dd>{{ budget.spent | currency: 'EUR' : 'symbol' : '1.2-2' }}</dd>
-                </div>
-                <div>
-                  <dt>{{ 'budgets.planned' | t }}</dt>
-                  <dd>{{ budget.planned | currency: 'EUR' : 'symbol' : '1.2-2' }}</dd>
                 </div>
                 <div>
                   <dt>

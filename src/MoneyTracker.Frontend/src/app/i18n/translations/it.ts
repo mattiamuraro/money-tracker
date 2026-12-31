@@ -153,9 +153,9 @@ export const it: Record<TranslationKey, string> = {
   'payments.needCategory': 'Serve almeno una categoria prima di aggiungere spese.',
   'payments.linked': 'Collegata a una previsione. Salvando la segni come pagata.',
   'payments.descriptionPlaceholder': 'Spesa, affitto, caffè…',
-  'payments.oneTime': 'Spesa una tantum',
-  'payments.oneTimeHint':
-    'Togli la spunta per i costi ricorrenti: nella previsione di fine mese vengono distribuiti sull’intero mese.',
+  'payments.fixedOrExtra': 'Costo fisso o spesa extra',
+  'payments.fixedOrExtraHint':
+    'Spuntala per affitto, bollette, abbonamenti, rate o spese occasionali: nella previsione del mese vengono sommate così come sono. Lasciala vuota per le spese di tutti i giorni (spesa, carburante, uscite), che vengono proiettate sull’intero mese in base a quanto speso finora.',
   'payments.add': 'Aggiungi spesa',
   'payments.listTitle': 'Spese di {month}',
   'payments.summary': '{recorded} registrate · {expected} previste',
@@ -170,7 +170,7 @@ export const it: Record<TranslationKey, string> = {
   'payments.breakdownItems': 'Voci',
   'payments.breakdownProjection': 'Previsione',
   'payments.breakdownProjectionTitle':
-    'Previsioni in attesa + spese una tantum + spese ricorrenti proiettate sull’intero mese',
+    'Previsioni in attesa + costi fissi ed extra + spese di tutti i giorni proiettate sull’intero mese (speso ÷ giorni trascorsi × giorni del mese)',
   'payments.breakdownProjectedTotal': 'Totale previsto: {amount}',
   'payments.breakdownEmpty': 'Nessuna spesa da riepilogare per questo mese.',
 
@@ -498,7 +498,7 @@ export const it: Record<TranslationKey, string> = {
   'accounts.liquidityHint': '{cash} tra conti e contanti, − {cards} sulle carte',
   'accounts.receivables': 'Crediti',
   'accounts.investments': 'Investimenti',
-  'accounts.valuationAria': 'Come contano gli investimenti nel patrimonio',
+  'accounts.valuationAria': 'Come contano gli investimenti nel patrimonio e nelle proiezioni',
   'accounts.valuationMarket': 'Valore attuale',
   'accounts.valuationInvested': 'Investito',
   'accounts.investmentGain': 'Plus/minusvalenza latente: {amount}',
@@ -563,7 +563,7 @@ export const it: Record<TranslationKey, string> = {
   'projection.pendingExpenses': 'Spese previste',
   'projection.projected': 'Saldo previsto',
   'projection.explain':
-    'Parte dai saldi di tutti i conti (investimenti esclusi) alla data più recente e aggiunge tutte le transazioni registrate dopo, le previsioni in sospeso fino alla data finale e tutti i crediti aperti, poi sottrae quanto resta dei budget mensili.',
+    'Parte dai saldi dei conti alla data più recente, aggiunge tutti i crediti aperti e gli investimenti (al valore attuale o al capitale investito, come scegli nel riquadro Investimenti), poi le transazioni registrate dopo e le previsioni in sospeso fino alla data finale, e infine sottrae quanto resta dei budget mensili.',
   'projection.mixedDates':
     'I saldi hanno date diverse (la più vecchia {date}): i movimenti prima della data più recente non vengono applicati. Aggiornali nello stesso giorno per una partenza esatta.',
   'projection.beyondWindow':
@@ -638,6 +638,9 @@ export const it: Record<TranslationKey, string> = {
 
   // ── Orizzonte proiezione / Projection horizon ──
   'projection.openReceivables': 'Crediti aperti',
+  'projection.investments': 'Investimenti',
+  'projection.investmentsMarket': 'valore attuale',
+  'projection.investmentsInvested': 'capitale investito',
   'projection.monthEnd': 'Fine mese',
   'projection.horizonLabel': 'Orizzonte',
   'projection.horizonTitle': "Liquidità prevista all'orizzonte",
@@ -656,13 +659,13 @@ export const it: Record<TranslationKey, string> = {
 
   // ── Budget mensili / Monthly budgets ──
   'budgets.subtitle':
-    'Raggruppa le categorie in budget mensili: le loro spese erodono il budget e quello che resta conta come uscita prevista nelle proiezioni.',
+    'Raggruppa in budget mensili le categorie delle spese che non puoi prevedere: quanto registri erode il budget e quello che resta conta come uscita prevista nelle proiezioni, in aggiunta alle previsioni.',
   'budgets.totalsAria': 'Totali dei budget',
   'budgets.totalBudget': 'Budget mensile',
   'budgets.count.one': '{count} budget',
   'budgets.count.other': '{count} budget',
   'budgets.spentThisMonth': 'Speso questo mese',
-  'budgets.plannedFootnote': 'più {amount} di spese ricorrenti ancora previste',
+  'budgets.spentFootnote': 'Escluse le spese registrate da una previsione',
   'budgets.reserve': 'Ancora da spendere',
   'budgets.reserveHint': 'Considerato nella proiezione di fine mese',
   'budgets.formNew': 'Nuovo budget',
@@ -672,7 +675,7 @@ export const it: Record<TranslationKey, string> = {
   'budgets.monthlyAmount': 'Importo mensile (€)',
   'budgets.categories': 'Categorie che lo erodono',
   'budgets.categoriesHint':
-    'I pagamenti e le spese ricorrenti di queste categorie consumano il budget. Una categoria può appartenere a un solo budget.',
+    'I pagamenti registrati in queste categorie consumano il budget; le spese previste no, nemmeno una volta registrate. Una categoria può appartenere a un solo budget.',
   'budgets.takenBy': 'Già in {name}',
   'budgets.categoriesRequired': 'Seleziona almeno una categoria.',
   'budgets.add': 'Aggiungi budget',
@@ -682,13 +685,13 @@ export const it: Record<TranslationKey, string> = {
   'budgets.perMonth': '{amount} al mese',
   'budgets.usageAria': '{name}: {percent}% utilizzato',
   'budgets.spent': 'Speso',
-  'budgets.planned': 'Ricorrenti previste',
   'budgets.remaining': 'Residuo',
   'budgets.exceeded': 'Sforato di',
   'budgets.empty': 'Nessun budget',
-  'budgets.emptyHint': 'Crea un budget per le spese senza previsioni ricorrenti, come food o casa.',
+  'budgets.emptyHint':
+    'Crea un budget per le spese che non puoi prevedere, come food o casa: si somma alle previsioni.',
   'budgets.unassigned':
-    'Categorie fuori da ogni budget: le loro spese entrano nella proiezione solo tramite le previsioni ricorrenti.',
+    'Categorie fuori da ogni budget: le loro spese entrano nella proiezione solo tramite le previsioni.',
   'budgets.loadFailed': 'Impossibile caricare i budget.',
   'budgets.created': 'Budget aggiunto.',
   'budgets.updated': 'Budget aggiornato.',
@@ -700,9 +703,122 @@ export const it: Record<TranslationKey, string> = {
   'budgets.deleteFailed': 'Impossibile eliminare il budget.',
   'budgets.restored': 'Budget ripristinato.',
   'budgets.restoreFailed': 'Impossibile ripristinare il budget.',
-  'projection.budgetReserve': 'Budget ancora da spendere',
-  'projection.budgetLine': '{consumed} di {budgeted}',
-  'projection.budgetIncluded': 'Include {amount} di budget ancora da spendere',
+  'projection.budgetReserve': 'Spese generiche (budget)',
+  'projection.budgetIncluded': 'Include {amount} di spese generiche (budget)',
   'projection.noBudgets': 'Le spese generiche senza previsioni ricorrenti non sono considerate.',
   'projection.setBudgets': 'Imposta i budget mensili →',
+  // ── Year targets ──
+  'benchmark.label': 'Obiettivo {year}',
+  'benchmark.savedOn': 'salvato il {date}',
+  'benchmark.gap': 'Scostamento dall’obiettivo',
+  'benchmark.valuationMarket':
+    'L’obiettivo conta gli investimenti al valore attuale: scegli la stessa valutazione per un confronto omogeneo.',
+  'benchmark.valuationInvested':
+    'L’obiettivo conta gli investimenti al capitale investito: scegli la stessa valutazione per un confronto omogeneo.',
+  'benchmark.hint':
+    'Salva ora la liquidità prevista al 31 dicembre {year} come obiettivo: durante l’anno potrai confrontarla con la proiezione aggiornata.',
+  'benchmark.current': 'Obiettivo {year}: {amount}, salvato il {date}.',
+  'benchmark.save': 'Salva obiettivo {year}',
+  'benchmark.update': 'Aggiorna obiettivo {year}',
+  'benchmark.compare': 'Confronta con la proiezione',
+  'benchmark.saved': 'Obiettivo {year} salvato',
+  'benchmark.deleted': 'Obiettivo {year} eliminato',
+  'benchmark.replaceTitle': 'Sostituire l’obiettivo {year}?',
+  'benchmark.replaceMessage':
+    'L’obiettivo salvato il {date} ({amount}) verrà sostituito con la proiezione di oggi.',
+  'benchmark.replaceConfirm': 'Sostituisci',
+  'benchmark.deleteTitle': 'Eliminare l’obiettivo {year}?',
+  'benchmark.deleteMessage':
+    'La fotografia salvata andrà persa; potrai salvarne una nuova in qualsiasi momento.',
+  'benchmark.loadFailed': 'Impossibile caricare gli obiettivi.',
+  'benchmark.saveFailed': 'Impossibile salvare l’obiettivo.',
+  'benchmark.deleteFailed': 'Impossibile eliminare l’obiettivo.',
+  // ── Amazon ──
+  'amazon.title': 'Riconciliazione Amazon',
+  'amazon.open': 'Riconcilia Amazon',
+  'amazon.pendingAria': '{count} addebiti Amazon da riconciliare',
+  'amazon.backToPayments': '← Torna alle spese',
+  'amazon.intro':
+    'Scopri cosa c\'è dietro ogni addebito "Amazon" della carta e dagli la categoria giusta.',
+  'amazon.stepsAria': 'Passi del wizard',
+  'amazon.step1': 'Importa',
+  'amazon.step2': 'Abbina',
+  'amazon.step3': 'Categorie',
+  'amazon.pendingCallout':
+    '{count} addebiti Amazon già importati aspettano di essere riconciliati.',
+  'amazon.toPairing': "Vai all'abbinamento →",
+  'amazon.installTitle': '1. Installa il pulsante (una volta)',
+  'amazon.installHint':
+    'Un preferito che legge addebiti e ordini Amazon e li copia per Money Tracker.',
+  'amazon.bookmarkletName': 'Esporta Amazon',
+  'amazon.installDrag': 'Trascinalo nella barra dei preferiti del browser.',
+  'amazon.safeOnlyAmazon': 'Parte solo quando lo clicchi, e solo su amazon.it.',
+  'amazon.safeReadOnly': 'Legge e basta: non compra e non modifica niente sul tuo account.',
+  'amazon.safeNoNetwork': 'Non invia niente a nessuno: i dati vanno negli appunti o in un file.',
+  'amazon.showSource': 'Mostra il codice',
+  'amazon.hideSource': 'Nascondi il codice',
+  'amazon.exportTitle': '2. Esporta da Amazon',
+  'amazon.exportOpen': 'Apri',
+  'amazon.exportOpenLink': 'I tuoi pagamenti → Transazioni su amazon.it',
+  'amazon.exportClick': 'Clicca "Esporta Amazon" nella barra dei preferiti.',
+  'amazon.exportDate': "Scegli la prima data da esportare (può sovrapporsi all'export precedente).",
+  'amazon.exportCopy': 'Aspetta che legga gli ordini e premi "Copia".',
+  'amazon.pasteTitle': '3. Incolla qui',
+  'amazon.pasteLabel': 'Dati esportati',
+  'amazon.pastePlaceholder': "Incolla qui (Ctrl+V): l'import parte da solo",
+  'amazon.import': 'Importa',
+  'amazon.importing': 'Importazione…',
+  'amazon.uploadFile': 'Carica file',
+  'amazon.pasteInvalid':
+    'Questo non è un export del pulsante "Esporta Amazon". Copialo di nuovo da Amazon.',
+  'amazon.pasteEmpty': "L'export non contiene addebiti: controlla la data scelta.",
+  'amazon.importFailed': 'Impossibile importare i dati di Amazon.',
+  'amazon.importDone':
+    '{imported} addebiti nuovi, {present} già importati, {refunds} rimborsi esclusi.',
+  'amazon.loadFailed': 'Impossibile caricare la riconciliazione Amazon.',
+  'amazon.summaryAria': 'Riepilogo abbinamenti',
+  'amazon.sumPaired': 'Abbinate: {count}',
+  'amazon.sumToCheck': 'Da verificare: {count}',
+  'amazon.sumNoCharge': 'Spese senza addebito: {count}',
+  'amazon.sumNoPayment': 'Addebiti senza spesa: {count}',
+  'amazon.pairTitle': 'Le spese della carta',
+  'amazon.pairHint':
+    'Spese con "Amazon" nella descrizione. Ti propongo gli abbinamenti con lo stesso importo: cambiali dall\'elenco (● = stesso importo) o lasciali vuoti.',
+  'amazon.noPayments': 'Nessuna spesa con "Amazon" nella descrizione intorno a queste date.',
+  'amazon.noItems': 'Prodotti non disponibili per questo ordine.',
+  'amazon.uncertainNote': 'Altri addebiti hanno lo stesso importo: controlla i prodotti.',
+  'amazon.amountDiffersNote': "L'importo è diverso da quello della spesa.",
+  'amazon.chooseChargeAria': 'Addebito Amazon per {name}',
+  'amazon.chooseCharge': 'Scegli un addebito Amazon…',
+  'amazon.unpair': '— Nessun addebito —',
+  'amazon.confirmPair': 'È giusto',
+  'amazon.trayTitle': 'Addebiti Amazon senza spesa ({count})',
+  'amazon.trayHint':
+    'Abbinali a una spesa oppure ignorali (es. pagati con buono regalo). Quelli che restano qui tornano la prossima volta, quando la spesa sarà registrata.',
+  'amazon.trayEmpty': 'Ogni addebito ha la sua spesa.',
+  'amazon.choosePaymentAria': 'Spesa della carta per questo addebito',
+  'amazon.choosePayment': 'Abbina a una spesa…',
+  'amazon.ignore': 'Ignora',
+  'amazon.restore': 'Ripristina',
+  'amazon.showIgnored': 'Mostra ignorati ({count})',
+  'amazon.hideIgnored': 'Nascondi ignorati ({count})',
+  'amazon.back': '← Indietro',
+  'amazon.toCategories': 'Avanti: categorie →',
+  'amazon.categoriesTitle': 'Conferma le categorie',
+  'amazon.categoriesHint':
+    'Ti suggerisco le categorie già scelte per gli stessi prodotti. Lascia la prima opzione per mantenere la categoria attuale.',
+  'amazon.noChargeShort': 'Nessun addebito Amazon',
+  'amazon.categoryAria': 'Categoria di {name}',
+  'amazon.keepCategory': 'Mantieni: {name}',
+  'amazon.suggested': 'suggerita',
+  'amazon.updateDescriptions':
+    'Riscrivi la descrizione delle spese abbinate come "Amazon - prodotto"',
+  'amazon.saveSummary':
+    'Aggiornerò {count} spese e ignorerò {ignored} addebiti; {pending} addebiti restano per la prossima volta.',
+  'amazon.save': 'Conferma e salva',
+  'amazon.saved':
+    'Salvato: {linked} abbinate, {categories} categorie cambiate, {ignored} ignorati.',
+  'amazon.saveFailed': 'Impossibile salvare la riconciliazione.',
+  'amazon.undone': 'Riconciliazione annullata.',
+  'amazon.undoFailed': 'Impossibile annullare la riconciliazione.',
 };

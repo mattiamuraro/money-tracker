@@ -6,6 +6,8 @@ import {
   AccountFormModel,
   AccountType,
   BalanceProjection,
+  InvestmentValuation,
+  ProjectionBenchmark,
 } from './features/accounts/account.models';
 import {
   ForecastExpenseDefinition,
@@ -27,6 +29,14 @@ import { IncomeFormModel, IncomeQuery, IncomeRow } from './features/incomes/inco
 import { PaginatedResponse } from './shared/models/pagination.models';
 import { Receivable, ReceivableFormModel } from './features/receivables/receivable.models';
 import { Budget, BudgetFormModel } from './features/forecasts/budgets/budget.models';
+import {
+  AmazonExport,
+  AmazonImportResult,
+  AmazonReconciliation,
+  AmazonReconciliationRequest,
+  AmazonReconciliationResult,
+  AmazonReconciliationUndo,
+} from './features/amazon/amazon.models';
 import {
   PaymentCategory,
   PaymentCategoryFormModel,
@@ -73,21 +83,52 @@ export class MoneyTrackerApiService {
     );
   }
 
-  /** Projected liquid balance at the end of `month` (`YYYY-MM`). */
-  getBalanceProjection(month: string): Promise<BalanceProjection> {
+  /** Projected balance at the end of `month` (`YYYY-MM`), investments valued as requested. */
+  getBalanceProjection(
+    month: string,
+    investments: InvestmentValuation = 'market',
+  ): Promise<BalanceProjection> {
     return firstValueFrom(
       this.httpClient.get<BalanceProjection>(`${this.apiBaseUrl}/accounts/projection`, {
-        params: new HttpParams().set('month', month),
+        params: new HttpParams().set('month', month).set('investments', investments),
       }),
     );
   }
 
-  /** Projected liquid balance at the end of `date` (`YYYY-MM-DD`). */
-  getBalanceProjectionAt(date: string): Promise<BalanceProjection> {
+  /** Projected balance at the end of `date` (`YYYY-MM-DD`), investments valued as requested. */
+  getBalanceProjectionAt(
+    date: string,
+    investments: InvestmentValuation = 'market',
+  ): Promise<BalanceProjection> {
     return firstValueFrom(
       this.httpClient.get<BalanceProjection>(`${this.apiBaseUrl}/accounts/projection`, {
-        params: new HttpParams().set('date', date),
+        params: new HttpParams().set('date', date).set('investments', investments),
       }),
+    );
+  }
+
+  getProjectionBenchmarks(): Promise<ProjectionBenchmark[]> {
+    return firstValueFrom(
+      this.httpClient.get<ProjectionBenchmark[]>(
+        `${this.apiBaseUrl}/accounts/projection/benchmarks`,
+      ),
+    );
+  }
+
+  /** Freezes the year-end projection as the target of this year (of the next one in December). */
+  saveProjectionBenchmark(investments: InvestmentValuation): Promise<ProjectionBenchmark> {
+    return firstValueFrom(
+      this.httpClient.post<ProjectionBenchmark>(
+        `${this.apiBaseUrl}/accounts/projection/benchmarks`,
+        {},
+        { params: new HttpParams().set('investments', investments) },
+      ),
+    );
+  }
+
+  deleteProjectionBenchmark(year: number): Promise<void> {
+    return firstValueFrom(
+      this.httpClient.delete<void>(`${this.apiBaseUrl}/accounts/projection/benchmarks/${year}`),
     );
   }
 
@@ -155,6 +196,35 @@ export class MoneyTrackerApiService {
   restoreBudget(id: string): Promise<void> {
     return firstValueFrom(
       this.httpClient.post<void>(`${this.apiBaseUrl}/budgets/${id}/restore`, {}),
+    );
+  }
+
+  importAmazonExport(data: AmazonExport): Promise<AmazonImportResult> {
+    return firstValueFrom(
+      this.httpClient.post<AmazonImportResult>(`${this.apiBaseUrl}/amazon/import`, data),
+    );
+  }
+
+  getAmazonReconciliation(): Promise<AmazonReconciliation> {
+    return firstValueFrom(
+      this.httpClient.get<AmazonReconciliation>(`${this.apiBaseUrl}/amazon/reconciliation`),
+    );
+  }
+
+  applyAmazonReconciliation(
+    request: AmazonReconciliationRequest,
+  ): Promise<AmazonReconciliationResult> {
+    return firstValueFrom(
+      this.httpClient.post<AmazonReconciliationResult>(
+        `${this.apiBaseUrl}/amazon/reconciliation`,
+        request,
+      ),
+    );
+  }
+
+  undoAmazonReconciliation(undo: AmazonReconciliationUndo): Promise<void> {
+    return firstValueFrom(
+      this.httpClient.post<void>(`${this.apiBaseUrl}/amazon/reconciliation/undo`, undo),
     );
   }
 

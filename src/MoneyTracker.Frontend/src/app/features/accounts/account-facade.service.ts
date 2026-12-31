@@ -161,7 +161,7 @@ export class AccountFacadeService {
     this.projectionMonth.set(month);
     this.projectionLoading.set(true);
     try {
-      const projection = await this.api.getBalanceProjection(month);
+      const projection = await this.api.getBalanceProjection(month, this.valuation());
       if (request !== this.projectionRequest) return;
       this.projection.set(projection);
       this.projectionError.set(null);
@@ -179,7 +179,10 @@ export class AccountFacadeService {
     this.horizonActive = true;
     this.horizonLoading.set(true);
     try {
-      const projection = await this.api.getBalanceProjectionAt(this.horizonDate());
+      const projection = await this.api.getBalanceProjectionAt(
+        this.horizonDate(),
+        this.valuation(),
+      );
       if (request !== this.horizonRequest) return;
       this.horizonProjection.set(projection);
       this.horizonError.set(null);
@@ -203,13 +206,18 @@ export class AccountFacadeService {
     void this.loadHorizonProjection();
   }
 
+  /** Applies to the net worth and to the projections, which are reloaded. */
   setValuation(valuation: InvestmentValuation): void {
+    if (valuation === this.valuation()) return;
     this.valuation.set(valuation);
     try {
       localStorage.setItem(VALUATION_STORAGE_KEY, valuation);
     } catch {
       // Storage unavailable (private mode): the choice lasts for the session.
     }
+    const month = this.projectionMonth();
+    if (month) void this.loadProjection(month);
+    if (this.horizonActive) void this.loadHorizonProjection();
   }
 
   updateForm(patch: Partial<AccountFormModel>): void {

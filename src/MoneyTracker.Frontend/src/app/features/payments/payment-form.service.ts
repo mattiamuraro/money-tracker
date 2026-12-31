@@ -62,7 +62,8 @@ export class PaymentFormService {
       forecastOccurrenceId: null,
       amount: null,
       date: this.dateUtil.toInputDate(new Date()),
-      isOneShot: true,
+      // Everyday spending by default: it is extrapolated in the month projection.
+      isOneShot: false,
     };
   }
 }

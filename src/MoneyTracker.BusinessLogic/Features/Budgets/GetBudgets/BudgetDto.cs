@@ -10,13 +10,13 @@ public class BudgetDto
     /// <summary>First day of the month the consumption refers to (the current month).</summary>
     public DateOnly Month { get; set; }
 
-    /// <summary>Payments recorded this month in the budget categories.</summary>
+    /// <summary>
+    /// Payments recorded this month in the budget categories, except those recorded from a forecast:
+    /// the budget comes on top of the forecasts.
+    /// </summary>
     public decimal Spent { get; set; }
 
-    /// <summary>Pending forecast expenses of the budget categories from today to the end of the month.</summary>
-    public decimal Planned { get; set; }
-
-    /// <summary>Budget minus spent and planned; negative when the budget is exceeded.</summary>
+    /// <summary>Budget minus spent; negative when the budget is exceeded.</summary>
     public decimal Remaining { get; set; }
 
     public DateTime ModifiedAt { get; set; }

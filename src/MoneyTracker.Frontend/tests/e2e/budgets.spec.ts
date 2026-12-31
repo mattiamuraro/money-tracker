@@ -35,8 +35,9 @@ test.describe('Budgets (mocked API)', () => {
 
     await page.goto('/net-worth');
     const breakdown = page.locator('.projection-breakdown').first();
-    await expect(breakdown).toContainText('Budgets still to spend');
-    await expect(breakdown).toContainText('Food & fun');
+    await expect(breakdown).toContainText('Generic spending (budgets)');
+    await expect(breakdown).not.toContainText('Food & fun');
+    await expect(breakdown).toContainText('Investments');
   });
 
   test('without budgets the projection suggests setting them', async ({ page }) => {

@@ -23,7 +23,7 @@ export class ForecastBudgetsPanelComponent {
 
   /** Width of a bar segment, as a share of the budget (capped so the bar never overflows). */
   share(amount: number, budget: Budget): number {
-    const base = Math.max(budget.monthlyAmount, budget.spent + budget.planned);
+    const base = Math.max(budget.monthlyAmount, budget.spent);
     return base > 0 ? (Math.max(0, amount) / base) * 100 : 0;
   }
 

@@ -372,4 +372,40 @@
   <data name="BudgetNotFound" xml:space="preserve">
     <value>Budget with id {0} not found.</value>
   </data>
+  <data name="AmazonImportEmpty" xml:space="preserve">
+    <value>The Amazon export contains no charges.</value>
+  </data>
+  <data name="AmazonImportTooLarge" xml:space="preserve">
+    <value>The Amazon export is too large: at most {0} elements.</value>
+  </data>
+  <data name="AmazonOrderNumberInvalid" xml:space="preserve">
+    <value>"{0}" is not a valid Amazon order number.</value>
+  </data>
+  <data name="AmazonChargeDateInvalid" xml:space="preserve">
+    <value>An Amazon charge has an invalid date.</value>
+  </data>
+  <data name="AmazonReconciliationEmpty" xml:space="preserve">
+    <value>There is nothing to save.</value>
+  </data>
+  <data name="AmazonReconciliationInvalid" xml:space="preserve">
+    <value>The reconciliation contains invalid identifiers.</value>
+  </data>
+  <data name="AmazonReconciliationDuplicate" xml:space="preserve">
+    <value>A payment or an Amazon charge appears more than once.</value>
+  </data>
+  <data name="AmazonPaymentAlreadyReconciled" xml:space="preserve">
+    <value>A payment is already linked to an Amazon charge. Reload and try again.</value>
+  </data>
+  <data name="AmazonChargeNotPending" xml:space="preserve">
+    <value>An Amazon charge no longer exists or has already been reconciled. Reload and try again.</value>
+  </data>
+  <data name="AmazonCategoryNotFound" xml:space="preserve">
+    <value>One or more selected categories do not exist.</value>
+  </data>
+  <data name="ProjectionBenchmarkUnavailable" xml:space="preserve">
+    <value>Enter the balances of your accounts before saving a year target.</value>
+  </data>
+  <data name="ProjectionBenchmarkNotFound" xml:space="preserve">
+    <value>No target saved for {0}.</value>
+  </data>
 </root>

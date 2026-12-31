@@ -23,6 +23,29 @@ public class BalanceProjectionQueryTests
     }
 
     [Theory]
+    [InlineData(null, false)]
+    [InlineData("market", false)]
+    [InlineData("Invested", true)]
+    public void UsesInvestedAmount_ReadsTheValuation(string? investments, bool expected)
+    {
+        Assert.Equal(expected, new BalanceProjectionQuery { Investments = investments }.UsesInvestedAmount());
+    }
+
+    [Fact]
+    public void UsesInvestedAmount_UnknownValuation_Throws()
+    {
+        Assert.Throws<BadRequestException>(() => new BalanceProjectionQuery { Investments = "book" }.UsesInvestedAmount());
+        Assert.Throws<BadRequestException>(() => new ProjectionBenchmarkQuery { Investments = "book" }.UsesInvestedAmount());
+    }
+
+    [Fact]
+    public void ProjectionBenchmarkQuery_ReadsTheValuation()
+    {
+        Assert.False(new ProjectionBenchmarkQuery().UsesInvestedAmount());
+        Assert.True(new ProjectionBenchmarkQuery { Investments = "invested" }.UsesInvestedAmount());
+    }
+
+    [Theory]
     [InlineData(null, null)]
     [InlineData(null, "31/12/2027")]
     [InlineData(null, "2040-01-01")]

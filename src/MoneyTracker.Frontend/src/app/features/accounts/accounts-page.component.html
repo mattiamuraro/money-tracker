@@ -109,6 +109,47 @@
       </div>
     </div>
 
+    <div class="projection-benchmarks">
+      @if (benchmarks.currentTarget(); as target) {
+        <p class="muted-copy">
+          {{
+            'benchmark.current'
+              | t
+                : {
+                    year: target.year,
+                    amount: (target.projectedBalance | currency: 'EUR' : 'symbol' : '1.2-2') ?? '',
+                    date: (target.savedOn | date: 'd MMM yyyy') ?? '',
+                  }
+          }}
+        </p>
+      } @else {
+        <p class="muted-copy">{{ 'benchmark.hint' | t: { year: benchmarks.targetYear() } }}</p>
+      }
+      <div class="projection-benchmarks-actions">
+        @if (benchmarks.currentTarget(); as target) {
+          @if (benchmarks.horizonBenchmark()?.year !== target.year) {
+            <button type="button" class="text-button" (click)="benchmarks.compare(target)">
+              {{ 'benchmark.compare' | t }}
+            </button>
+          }
+          <button type="button" class="text-button" (click)="benchmarks.delete(target)">
+            {{ 'common.delete' | t }}
+          </button>
+        }
+        <button
+          type="button"
+          class="secondary-button"
+          [disabled]="benchmarks.isSaving() || !facade.accounts().length"
+          (click)="benchmarks.save()"
+        >
+          {{
+            (benchmarks.currentTarget() ? 'benchmark.update' : 'benchmark.save')
+              | t: { year: benchmarks.targetYear() }
+          }}
+        </button>
+      </div>
+    </div>
+
     <div class="projection-pair">
       <div class="projection-column">
         <div class="projection-control">
@@ -152,6 +193,7 @@
         <app-balance-projection-card
           titleKey="projection.horizonTitle"
           [projection]="facade.horizonProjection()"
+          [benchmark]="benchmarks.horizonBenchmark()"
           [loading]="facade.horizonLoading()"
           [error]="facade.horizonError()"
         />

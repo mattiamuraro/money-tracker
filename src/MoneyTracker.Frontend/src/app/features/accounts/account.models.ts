@@ -49,12 +49,35 @@ export interface BalanceProjection {
   pendingExpenses: number;
   /** Every open receivable, whatever its expected close date. */
   openReceivables: number;
+  /** Investment accounts, valued as `investmentValuation` says. */
+  investments: number;
+  investmentValuation: InvestmentValuation;
   /** What is left of the monthly budgets: generic spending still expected. */
   budgetReserve: number;
   budgets: BudgetProjectionLine[];
   projectedBalance: number | null;
   endsBeforeReference: boolean;
   exceedsForecastWindow: boolean;
+}
+
+/** Year target: the year-end projection frozen when it was saved, used as a benchmark. */
+export interface ProjectionBenchmark {
+  year: number;
+  /** `YYYY-MM-DD`, 31 December of `year`. */
+  targetDate: string;
+  /** `YYYY-MM-DD`. */
+  savedOn: string;
+  referenceDate: string | null;
+  startingBalance: number;
+  openReceivables: number;
+  investments: number;
+  investmentValuation: InvestmentValuation;
+  recordedIncome: number;
+  recordedExpenses: number;
+  pendingIncome: number;
+  pendingExpenses: number;
+  budgetReserve: number;
+  projectedBalance: number;
 }
 
 /** Second projection horizon shown next to the month end. */

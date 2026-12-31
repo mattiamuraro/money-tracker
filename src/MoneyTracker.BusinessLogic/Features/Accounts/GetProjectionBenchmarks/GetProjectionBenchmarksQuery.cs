@@ -1,0 +1,3 @@
+namespace MoneyTracker.BusinessLogic.Features.Accounts.GetProjectionBenchmarks;
+
+public class GetProjectionBenchmarksQuery;

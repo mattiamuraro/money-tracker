@@ -8,6 +8,7 @@ import { Account, AccountTypeCode, HorizonPreset, InvestmentValuation } from './
 import { ReceivableFacadeService } from '../receivables/receivable-facade.service';
 import { AccountFacadeService, accountTypeLabelKey } from './account-facade.service';
 import { BalanceProjectionCardComponent } from './balance-projection-card.component';
+import { ProjectionBenchmarkFacadeService } from './projection-benchmark-facade.service';
 
 const currentMonth = () => {
   const now = new Date();
@@ -39,6 +40,7 @@ interface AccountGroup {
 export class AccountsPageComponent {
   readonly facade = inject(AccountFacadeService);
   readonly receivables = inject(ReceivableFacadeService);
+  readonly benchmarks = inject(ProjectionBenchmarkFacadeService);
   readonly typeLabel = accountTypeLabelKey;
   readonly month = signal(currentMonth());
   readonly horizonPresets: HorizonPreset[] = [
@@ -71,6 +73,7 @@ export class AccountsPageComponent {
     void this.receivables.load();
     void this.facade.loadProjection(this.month());
     void this.facade.loadHorizonProjection();
+    void this.benchmarks.load();
   }
 
   onMonthChange(month: string): void {

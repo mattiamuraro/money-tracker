@@ -26,6 +26,48 @@ test.describe('Net worth (mocked API)', () => {
     await expect(netWorth).toHaveText('€14,110.00');
   });
 
+  test('a year target is saved, compared with the year-end projection, replaced and deleted', async ({
+    page,
+  }) => {
+    const api = await installMockApi(page);
+    await page.goto('/net-worth');
+
+    const now = new Date();
+    const targetYear = now.getMonth() === 11 ? now.getFullYear() + 1 : now.getFullYear();
+    const section = page.locator('.projection-section');
+    await section.getByRole('button', { name: `Save ${targetYear} target` }).click();
+
+    await expect(page.getByText(`${targetYear} target saved`).first()).toBeVisible();
+    expect(api.requests).toContain('POST /accounts/projection/benchmarks?investments=market');
+    const horizon = page.locator('.projection-card').nth(1);
+    await expect(horizon).toContainText(`31 December ${targetYear}`);
+    await expect(horizon.locator('.projection-benchmark')).toContainText(`${targetYear} target`);
+    await expect(horizon.locator('.projection-benchmark')).toContainText('Gap from the target');
+
+    await section.getByRole('button', { name: `Update ${targetYear} target` }).click();
+    await page.getByRole('button', { name: 'Replace', exact: true }).click();
+    await expect(page.getByText(`${targetYear} target saved`).first()).toBeVisible();
+
+    await section.getByRole('button', { name: 'Delete', exact: true }).click();
+    await page
+      .getByRole('alertdialog')
+      .getByRole('button', { name: 'Delete', exact: true })
+      .click();
+    await expect(section.getByRole('button', { name: `Save ${targetYear} target` })).toBeVisible();
+    await expect(horizon.locator('.projection-benchmark')).toHaveCount(0);
+  });
+
+  test('the valuation choice also drives the investments in the projections', async ({ page }) => {
+    await installMockApi(page);
+    await page.goto('/net-worth');
+
+    const breakdown = page.locator('.projection-card').first().locator('.projection-breakdown');
+    await expect(breakdown).toContainText(/Investments\s+current value\s+\+ €12,400\.00/);
+
+    await page.getByRole('button', { name: 'Invested', exact: true }).click();
+    await expect(breakdown).toContainText(/Investments\s+invested capital\s+\+ €11,000\.00/);
+  });
+
   test('projection starts from the included balances', async ({ page }) => {
     await installMockApi(page);
     await page.goto('/net-worth');
@@ -68,11 +110,15 @@ test.describe('Net worth (mocked API)', () => {
     const horizon = page.locator('.projection-card').nth(1);
     await expect(horizon).toContainText('Projected cash at the horizon');
     await expect(page.getByLabel('Horizon', { exact: true })).toHaveValue('yearEnd');
-    expect(api.requests).toContain(`GET /accounts/projection?date=${year}-12-31`);
+    expect(api.requests).toContain(
+      `GET /accounts/projection?date=${year}-12-31&investments=market`,
+    );
 
     await page.getByLabel('Horizon', { exact: true }).selectOption('nextYearEnd');
     await expect(horizon).toContainText(`31 December ${year + 1}`);
-    expect(api.requests).toContain(`GET /accounts/projection?date=${year + 1}-12-31`);
+    expect(api.requests).toContain(
+      `GET /accounts/projection?date=${year + 1}-12-31&investments=market`,
+    );
 
     await page.getByLabel('Horizon', { exact: true }).selectOption('custom');
     await page.getByLabel('Horizon date').fill(`${year + 2}-06-30`);

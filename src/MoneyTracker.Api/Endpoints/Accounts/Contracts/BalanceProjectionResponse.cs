@@ -13,6 +13,12 @@ public class BalanceProjectionResponse
     public decimal PendingExpenses { get; set; }
     public decimal OpenReceivables { get; set; }
 
+    /// <summary>Investment accounts at their current market value or at the invested capital.</summary>
+    public decimal Investments { get; set; }
+
+    /// <summary><c>market</c> or <c>invested</c>: how <see cref="Investments"/> was valued.</summary>
+    public required string InvestmentValuation { get; set; }
+
     /// <summary>What is left of the monthly budgets: generic spending still expected.</summary>
     public decimal BudgetReserve { get; set; }
 

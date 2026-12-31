@@ -4,6 +4,7 @@ using Microsoft.AspNetCore.Diagnostics.HealthChecks;
 using Microsoft.AspNetCore.Localization;
 using Microsoft.Extensions.Options;
 using MoneyTracker.Api.Endpoints.Accounts;
+using MoneyTracker.Api.Endpoints.Amazon;
 using MoneyTracker.Api.Endpoints.Auth;
 using MoneyTracker.Api.Endpoints.ForecastExpenses;
 using MoneyTracker.Api.Endpoints.ForecastIncomes;
@@ -120,6 +121,7 @@ internal static class ApiApplicationBuilderExtensions
         app.AddAccountApis();
         app.AddReceivableApis();
         app.AddBudgetApis();
+        app.AddAmazonApis();
         app.MapHealthChecks("/health/ready");
         app.MapHealthChecks("/health/live", new HealthCheckOptions
         {

@@ -3,11 +3,12 @@ import { CurrencyPipe, DatePipe } from '@angular/common';
 import { RouterLink } from '@angular/router';
 import { TranslatePipe } from '../../i18n/translate.pipe';
 import { TranslationKey } from '../../i18n/translations/en';
-import { BalanceProjection } from './account.models';
+import { BalanceProjection, ProjectionBenchmark } from './account.models';
 
 /**
  * Projected cash at month end: starting balances + movements recorded after the balance date
- * + pending forecasts + open receivables - what is left of the monthly budgets. `compact` hides the breakdown (overview page).
+ * + pending forecasts + open receivables + investments - what is left of the monthly budgets. `compact` hides the breakdown (overview page).
+ * With a `benchmark` (the year target ending on the same date) it also shows how far the projection is from it.
  */
 @Component({
   selector: 'app-balance-projection-card',
@@ -71,11 +72,64 @@ import { BalanceProjection } from './account.models';
             }}
           </span>
 
+          @if (benchmark(); as b) {
+            <div class="projection-benchmark" [class.is-behind]="benchmarkGap() < 0">
+              <div class="projection-benchmark-row">
+                <span>
+                  {{ 'benchmark.label' | t: { year: b.year } }}
+                  <span class="projection-detail">{{
+                    'benchmark.savedOn' | t: { date: (b.savedOn | date: 'd MMM yyyy') ?? '' }
+                  }}</span>
+                </span>
+                <strong>{{ b.projectedBalance | currency: 'EUR' : 'symbol' : '1.2-2' }}</strong>
+              </div>
+              <div class="projection-benchmark-row">
+                <span>{{ 'benchmark.gap' | t }}</span>
+                <strong
+                  [class.is-positive]="benchmarkGap() > 0"
+                  [class.is-negative]="benchmarkGap() < 0"
+                  >{{ benchmarkGap() > 0 ? '+' : ''
+                  }}{{ benchmarkGap() | currency: 'EUR' : 'symbol' : '1.2-2' }}</strong
+                >
+              </div>
+              @if (b.investmentValuation !== p.investmentValuation) {
+                <p class="field-hint projection-warning">
+                  {{
+                    (b.investmentValuation === 'invested'
+                      ? 'benchmark.valuationInvested'
+                      : 'benchmark.valuationMarket'
+                    ) | t
+                  }}
+                </p>
+              }
+            </div>
+          }
+
           @if (!compact()) {
             <dl class="projection-breakdown">
               <div>
                 <dt>{{ 'projection.starting' | t }}</dt>
                 <dd>{{ p.startingBalance | currency: 'EUR' : 'symbol' : '1.2-2' }}</dd>
+              </div>
+              <div>
+                <dt>{{ 'projection.openReceivables' | t }}</dt>
+                <dd class="is-positive">
+                  + {{ p.openReceivables | currency: 'EUR' : 'symbol' : '1.2-2' }}
+                </dd>
+              </div>
+              <div>
+                <dt>
+                  {{ 'projection.investments' | t }}
+                  <span class="projection-detail">{{
+                    (p.investmentValuation === 'invested'
+                      ? 'projection.investmentsInvested'
+                      : 'projection.investmentsMarket'
+                    ) | t
+                  }}</span>
+                </dt>
+                <dd class="is-positive">
+                  + {{ p.investments | currency: 'EUR' : 'symbol' : '1.2-2' }}
+                </dd>
               </div>
               <div>
                 <dt>{{ 'projection.recordedIncome' | t }}</dt>
@@ -101,12 +155,6 @@ import { BalanceProjection } from './account.models';
                   − {{ p.pendingExpenses | currency: 'EUR' : 'symbol' : '1.2-2' }}
                 </dd>
               </div>
-              <div>
-                <dt>{{ 'projection.openReceivables' | t }}</dt>
-                <dd class="is-positive">
-                  + {{ p.openReceivables | currency: 'EUR' : 'symbol' : '1.2-2' }}
-                </dd>
-              </div>
               @if (p.budgets.length) {
                 <div>
                   <dt>{{ 'projection.budgetReserve' | t }}</dt>
@@ -114,24 +162,6 @@ import { BalanceProjection } from './account.models';
                     − {{ p.budgetReserve | currency: 'EUR' : 'symbol' : '1.2-2' }}
                   </dd>
                 </div>
-                @for (line of p.budgets; track line.budgetId) {
-                  <div class="projection-subline">
-                    <dt>
-                      {{ line.name }}
-                      <span class="projection-subline-detail">{{
-                        'projection.budgetLine'
-                          | t
-                            : {
-                                consumed:
-                                  (line.consumed | currency: 'EUR' : 'symbol' : '1.0-0') ?? '',
-                                budgeted:
-                                  (line.budgeted | currency: 'EUR' : 'symbol' : '1.0-0') ?? '',
-                              }
-                      }}</span>
-                    </dt>
-                    <dd>{{ line.reserve | currency: 'EUR' : 'symbol' : '1.2-2' }}</dd>
-                  </div>
-                }
               }
               <div class="projection-total">
                 <dt>{{ 'projection.projected' | t }}</dt>
@@ -179,10 +209,19 @@ export class BalanceProjectionCardComponent {
   readonly error = input<string | null>(null);
   readonly compact = input(false);
   readonly titleKey = input<TranslationKey>('projection.title');
+  readonly benchmark = input<ProjectionBenchmark | null>(null);
 
+  /** Projection minus target: positive when ahead of the target. */
+  readonly benchmarkGap = computed(() => {
+    const projected = this.projection()?.projectedBalance;
+    const target = this.benchmark()?.projectedBalance;
+    return projected == null || target == null ? 0 : projected - target;
+  });
+
+  /** Change from the starting balances; the investments are held as they are, so they are not a change. */
   readonly delta = computed(() => {
     const p = this.projection();
-    return p?.projectedBalance == null ? 0 : p.projectedBalance - p.startingBalance;
+    return p?.projectedBalance == null ? 0 : p.projectedBalance - p.startingBalance - p.investments;
   });
 
   readonly mixedDates = computed(() => {

@@ -11,7 +11,6 @@ public class BudgetResponse
     public DateOnly Month { get; set; }
 
     public decimal Spent { get; set; }
-    public decimal Planned { get; set; }
     public decimal Remaining { get; set; }
     public DateTime ModifiedAt { get; set; }
 }

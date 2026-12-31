@@ -28,7 +28,6 @@ public static class BudgetEndpoints
                     Categories = b.Categories.Select(static c => new BudgetCategoryResponse { Id = c.Id, Name = c.Name }).ToList(),
                     Month = b.Month,
                     Spent = b.Spent,
-                    Planned = b.Planned,
                     Remaining = b.Remaining,
                     ModifiedAt = b.ModifiedAt
                 }));

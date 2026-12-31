@@ -12,8 +12,12 @@ import { IncomeFacadeService } from '../incomes/income-facade.service';
 import { IncomeRow } from '../incomes/income.models';
 import { PaymentFacadeService } from './payment-facade.service';
 import { PaymentRow } from './payment.models';
+import { projectMonthSpending } from './month-spending-projection';
+import { AmazonFacadeService } from '../amazon/amazon-facade.service';
+import { AmazonReconciliationComponent } from '../amazon/amazon-reconciliation.component';
 
 type PaymentsPageTab = 'payments' | 'incomes';
+const TABS: PaymentsPageTab[] = ['payments', 'incomes'];
 type RowStatus = 'recorded' | 'scheduled' | 'pending' | 'overdue';
 
 interface PaymentCategoryBreakdownItem {
@@ -51,6 +55,7 @@ const sumAmounts = (items: { amount: number }[]) =>
     RouterLink,
     MonthNavigatorComponent,
     TranslatePipe,
+    AmazonReconciliationComponent,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
@@ -61,10 +66,19 @@ export class PaymentsPageComponent {
   readonly overview = inject(MonthOverviewService);
   private readonly i18n = inject(I18nService);
 
+  /** Amazon reconciliation: part of the expenses, opened from their list (count of pending charges). */
+  readonly amazonFacade = inject(AmazonFacadeService);
+
+  private readonly queryParams = inject(ActivatedRoute).snapshot.queryParamMap;
+  private readonly requestedTab = this.queryParams.get('tab');
   readonly activeTab = signal<PaymentsPageTab>(
-    inject(ActivatedRoute).snapshot.queryParamMap.get('tab') === 'incomes' ? 'incomes' : 'payments',
+    TABS.find((tab) => tab === this.requestedTab) ?? 'payments',
   );
   readonly isPaymentBreakdownCollapsed = signal(true);
+  /** The expenses tab shows the Amazon reconciliation wizard instead of the list (`?view=amazon`). */
+  readonly amazonOpen = signal(
+    this.activeTab() === 'payments' && this.queryParams.get('view') === 'amazon',
+  );
 
   constructor() {
     // Arriving from "Record" on the overview: the form is already prefilled from the forecast.
@@ -73,6 +87,7 @@ export class PaymentsPageComponent {
       ? this.incomeFacade.incomeForm().forecastOccurrenceId
       : this.paymentFacade.paymentForm().forecastOccurrenceId;
     if (prefilled) this.focusField(isIncomes ? 'income-amount' : 'payment-amount');
+    void this.amazonFacade.ensureLoaded();
   }
 
   readonly selectedMonthLabel = computed(() => {
@@ -161,12 +176,18 @@ export class PaymentsPageComponent {
       {
         amount: number;
         count: number;
-        oneShotAmount: number;
-        recurringAmount: number;
+        fixedOrExtraAmount: number;
+        everydayAmount: number;
         pendingAmount: number;
       }
     >();
-    const empty = { amount: 0, count: 0, oneShotAmount: 0, recurringAmount: 0, pendingAmount: 0 };
+    const empty = {
+      amount: 0,
+      count: 0,
+      fixedOrExtraAmount: 0,
+      everydayAmount: 0,
+      pendingAmount: 0,
+    };
 
     for (const payment of this.paymentFacade.payments()) {
       const category = payment.category || this.i18n.t('common.uncategorized');
@@ -175,8 +196,8 @@ export class PaymentsPageComponent {
       grouped.set(category, {
         amount: current.amount + amount,
         count: current.count + 1,
-        oneShotAmount: current.oneShotAmount + (payment.isOneShot ? amount : 0),
-        recurringAmount: current.recurringAmount + (payment.isOneShot ? 0 : amount),
+        fixedOrExtraAmount: current.fixedOrExtraAmount + (payment.isOneShot ? amount : 0),
+        everydayAmount: current.everydayAmount + (payment.isOneShot ? 0 : amount),
         pendingAmount: current.pendingAmount,
       });
     }
@@ -205,9 +226,13 @@ export class PaymentsPageComponent {
         count: values.count,
         percentage: total > 0 ? (values.amount / total) * 100 : 0,
         forecastAmount: this.isCurrentMonth()
-          ? values.pendingAmount +
-            values.oneShotAmount +
-            (values.recurringAmount / currentDayOfMonth) * daysInCurrentMonth
+          ? projectMonthSpending({
+              everyday: values.everydayAmount,
+              fixedOrExtra: values.fixedOrExtraAmount,
+              pending: values.pendingAmount,
+              dayOfMonth: currentDayOfMonth,
+              daysInMonth: daysInCurrentMonth,
+            })
           : undefined,
       }))
       .sort((left, right) => right.amount - left.amount);
@@ -220,9 +245,19 @@ export class PaymentsPageComponent {
   onTabKeydown(event: KeyboardEvent): void {
     if (event.key !== 'ArrowLeft' && event.key !== 'ArrowRight') return;
     event.preventDefault();
-    const next: PaymentsPageTab = this.activeTab() === 'payments' ? 'incomes' : 'payments';
+    const step = event.key === 'ArrowRight' ? 1 : TABS.length - 1;
+    const next = TABS[(TABS.indexOf(this.activeTab()) + step) % TABS.length];
     this.setActiveTab(next);
     document.getElementById(`tab-${next}`)?.focus();
+  }
+
+  openAmazon(): void {
+    this.amazonOpen.set(true);
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  }
+
+  closeAmazon(): void {
+    this.amazonOpen.set(false);
   }
 
   togglePaymentBreakdown(): void {

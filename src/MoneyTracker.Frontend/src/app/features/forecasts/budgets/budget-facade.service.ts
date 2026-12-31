@@ -43,7 +43,6 @@ export class BudgetFacadeService {
 
   readonly totalBudget = computed(() => sum(this.budgets().map((b) => b.monthlyAmount)));
   readonly totalSpent = computed(() => sum(this.budgets().map((b) => b.spent)));
-  readonly totalPlanned = computed(() => sum(this.budgets().map((b) => b.planned)));
   /** Still expected this month: the part of each budget not yet eroded, never below zero. */
   readonly totalReserve = computed(() => sum(this.budgets().map((b) => Math.max(0, b.remaining))));
   readonly overBudget = computed(() => this.budgets().filter((b) => b.remaining < 0));
@@ -74,10 +73,10 @@ export class BudgetFacadeService {
       .sort((a, b) => a.name.localeCompare(b.name));
   });
 
-  /** Share of the budget used (spent + planned), 0–100+. */
+  /** Share of the budget already spent, 0–100+. */
   usage(budget: Budget): number {
     if (!budget.monthlyAmount) return 0;
-    return Math.round(((budget.spent + budget.planned) / budget.monthlyAmount) * 100);
+    return Math.round((budget.spent / budget.monthlyAmount) * 100);
   }
 
   async load(): Promise<void> {

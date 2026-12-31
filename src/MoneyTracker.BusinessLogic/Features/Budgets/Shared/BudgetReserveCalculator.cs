@@ -3,7 +3,7 @@ namespace MoneyTracker.BusinessLogic.Features.Budgets.Shared;
 /// <summary>A budget and the categories that erode it.</summary>
 public sealed record BudgetDefinition(Guid Id, string Name, decimal MonthlyAmount, IReadOnlyCollection<Guid> CategoryIds);
 
-/// <summary>Amount spent (recorded) or expected (forecast) in a category on a date.</summary>
+/// <summary>Amount spent in a category on a date.</summary>
 public sealed record CategoryAmount(Guid CategoryId, DateOnly Date, decimal Amount);
 
 /// <summary>What a budget contributes to a projection.</summary>
@@ -11,11 +11,12 @@ public sealed record BudgetReserve(Guid BudgetId, string Name, decimal Budgeted,
 
 /// <summary>
 /// Turns monthly budgets into the expense still expected in a projection.
-/// For every month from the one after the reference date to the end date, the budget is eroded by the
-/// payments recorded in its categories (the whole month, also before the reference date) and by the
-/// forecast expenses of its categories that the projection already counts; only what is left, never
-/// less than zero, is added. Budgets always run to the end of the month: a month cut by the end date
-/// still counts its whole budget, eroded by what the projection counts up to the end date.
+/// A budget comes on top of what is forecast: forecast expenses, and payments recorded from them, are
+/// already counted by the projection and do not erode it. For every month from the one of the day after
+/// the reference date to the end date, the budget is eroded only by the other payments recorded in its
+/// categories (the whole month, also before the reference date); what is left, never less than zero, is
+/// added. Budgets always run to the end of the month: a month cut by the end date still counts its whole
+/// budget, eroded by the payments recorded up to the end date.
 /// </summary>
 public static class BudgetReserveCalculator
 {
@@ -23,8 +24,7 @@ public static class BudgetReserveCalculator
         IEnumerable<BudgetDefinition> budgets,
         DateOnly referenceDate,
         DateOnly endDate,
-        IReadOnlyCollection<CategoryAmount> recorded,
-        IReadOnlyCollection<CategoryAmount> forecast)
+        IReadOnlyCollection<CategoryAmount> recorded)
     {
         var result = new List<BudgetReserve>();
         if (endDate <= referenceDate)
@@ -37,7 +37,6 @@ public static class BudgetReserveCalculator
         {
             var categories = budget.CategoryIds.ToHashSet();
             var budgetRecorded = recorded.Where(x => categories.Contains(x.CategoryId)).ToList();
-            var budgetForecast = forecast.Where(x => categories.Contains(x.CategoryId) && x.Date > referenceDate).ToList();
             decimal budgeted = 0, consumed = 0, reserve = 0;
 
             for (var monthStart = firstMonth; monthStart <= endDate; monthStart = monthStart.AddMonths(1))
@@ -46,9 +45,7 @@ public static class BudgetReserveCalculator
                 var periodEnd = monthEnd < endDate ? monthEnd : endDate;
                 var share = budget.MonthlyAmount;
 
-                var monthConsumed =
-                    budgetRecorded.Where(x => x.Date >= monthStart && x.Date <= periodEnd).Sum(x => x.Amount)
-                    + budgetForecast.Where(x => x.Date >= monthStart && x.Date <= periodEnd).Sum(x => x.Amount);
+                var monthConsumed = budgetRecorded.Where(x => x.Date >= monthStart && x.Date <= periodEnd).Sum(x => x.Amount);
 
                 budgeted += share;
                 consumed += monthConsumed;

@@ -1,0 +1,441 @@
+<div class="content-stack amazon-reconciliation">
+  @if (facade.loadError(); as error) {
+    <p class="inline-error" role="alert">{{ error }}</p>
+  }
+
+  <nav [attr.aria-label]="'amazon.stepsAria' | t">
+    <ol class="amazon-steps">
+      @for (item of steps; track item.step) {
+        <li>
+          <button
+            type="button"
+            class="amazon-step"
+            [class.is-active]="facade.step() === item.step"
+            [class.is-done]="facade.step() > item.step"
+            [attr.aria-current]="facade.step() === item.step ? 'step' : null"
+            [disabled]="item.step > 1 && facade.pendingCount() === 0"
+            (click)="facade.goTo(item.step)"
+          >
+            <span class="amazon-step-number" aria-hidden="true">{{ item.step }}</span>
+            {{ item.label | t }}
+          </button>
+        </li>
+      }
+    </ol>
+  </nav>
+
+  @switch (facade.step()) {
+    @case (1) {
+      @if (facade.pendingCount() > 0) {
+        <div class="callout callout-info amazon-pending" role="status">
+          <span>{{ 'amazon.pendingCallout' | t: { count: facade.pendingCount() } }}</span>
+          <button class="primary-button" type="button" (click)="facade.goTo(2)">
+            {{ 'amazon.toPairing' | t }}
+          </button>
+        </div>
+      }
+
+      <div class="amazon-setup">
+        <article class="list-card">
+          <h2 class="card-title">{{ 'amazon.installTitle' | t }}</h2>
+          <p class="muted-copy">{{ 'amazon.installHint' | t }}</p>
+          <a
+            class="secondary-button amazon-bookmarklet"
+            [href]="bookmarkletHref"
+            (click)="preventRun($event)"
+            [title]="'amazon.installDrag' | t"
+            >📦 {{ 'amazon.bookmarkletName' | t }}</a
+          >
+          <p class="field-hint">{{ 'amazon.installDrag' | t }}</p>
+          <ul class="amazon-guarantees">
+            <li>{{ 'amazon.safeOnlyAmazon' | t }}</li>
+            <li>{{ 'amazon.safeReadOnly' | t }}</li>
+            <li>{{ 'amazon.safeNoNetwork' | t }}</li>
+          </ul>
+          <button class="text-button" type="button" (click)="showSource.set(!showSource())">
+            {{ (showSource() ? 'amazon.hideSource' : 'amazon.showSource') | t }}
+          </button>
+          @if (showSource()) {
+            <pre class="amazon-source" tabindex="0"><code>{{ bookmarkletSource }}</code></pre>
+          }
+        </article>
+
+        <article class="list-card">
+          <h2 class="card-title">{{ 'amazon.exportTitle' | t }}</h2>
+          <ol class="amazon-instructions">
+            <li>
+              {{ 'amazon.exportOpen' | t }}
+              <a [href]="transactionsUrl" target="_blank" rel="noopener noreferrer">{{
+                'amazon.exportOpenLink' | t
+              }}</a>
+            </li>
+            <li>{{ 'amazon.exportClick' | t }}</li>
+            <li>{{ 'amazon.exportDate' | t }}</li>
+            <li>{{ 'amazon.exportCopy' | t }}</li>
+          </ol>
+        </article>
+
+        <article class="list-card">
+          <h2 class="card-title">{{ 'amazon.pasteTitle' | t }}</h2>
+          <label class="field-label" for="amazon-paste">{{ 'amazon.pasteLabel' | t }}</label>
+          <textarea
+            id="amazon-paste"
+            class="field-input amazon-paste"
+            rows="4"
+            spellcheck="false"
+            [placeholder]="'amazon.pastePlaceholder' | t"
+            [ngModel]="facade.pasteText()"
+            (ngModelChange)="facade.pasteText.set($event)"
+            (paste)="onPaste($event)"
+            [disabled]="facade.isImporting()"
+          ></textarea>
+          <div class="form-actions">
+            <button
+              class="primary-button"
+              type="button"
+              [disabled]="facade.isImporting() || !facade.pasteText().trim()"
+              (click)="facade.importText(facade.pasteText())"
+            >
+              {{ (facade.isImporting() ? 'amazon.importing' : 'amazon.import') | t }}
+            </button>
+            <label class="secondary-button amazon-file">
+              {{ 'amazon.uploadFile' | t }}
+              <input
+                class="sr-only"
+                type="file"
+                accept=".json,application/json"
+                (change)="onFile($event)"
+              />
+            </label>
+          </div>
+          @if (facade.pasteError(); as error) {
+            <p class="inline-error" role="alert">{{ error }}</p>
+          }
+          @if (facade.importResult(); as result) {
+            <div class="banner banner-success" role="status">
+              {{
+                'amazon.importDone'
+                  | t
+                    : {
+                        imported: result.imported,
+                        present: result.alreadyPresent,
+                        refunds: result.refundsSkipped,
+                      }
+              }}
+            </div>
+          }
+        </article>
+      </div>
+    }
+
+    @case (2) {
+      <section class="amazon-summary" [attr.aria-label]="'amazon.summaryAria' | t">
+        <span class="pill">{{ 'amazon.sumPaired' | t: { count: facade.summary().paired } }}</span>
+        @if (facade.summary().toCheck) {
+          <span class="pill amazon-pill-warning">{{
+            'amazon.sumToCheck' | t: { count: facade.summary().toCheck }
+          }}</span>
+        }
+        <span class="pill">{{
+          'amazon.sumNoCharge' | t: { count: facade.summary().paymentsWithoutCharge }
+        }}</span>
+        <span class="pill">{{
+          'amazon.sumNoPayment' | t: { count: facade.summary().chargesWithoutPayment }
+        }}</span>
+      </section>
+
+      <article class="list-card">
+        <div class="card-heading">
+          <div>
+            <h2 class="card-title">{{ 'amazon.pairTitle' | t }}</h2>
+            <p class="muted-copy">{{ 'amazon.pairHint' | t }}</p>
+          </div>
+        </div>
+
+        @if (facade.rows().length === 0) {
+          <p class="muted-copy">{{ 'amazon.noPayments' | t }}</p>
+        }
+
+        <ul class="amazon-pairs">
+          @for (row of facade.rows(); track row.payment.id) {
+            <li
+              class="amazon-pair"
+              [class.is-paired]="!!row.charge"
+              [class.is-uncertain]="row.kind === 'uncertain' || row.amountDiffers"
+            >
+              <div class="amazon-pair-payment">
+                <span class="row-title">{{ row.payment.description }}</span>
+                <span class="row-subtitle"
+                  >{{ row.payment.date | date: 'dd MMM yyyy' }} · {{ row.payment.category }}</span
+                >
+                <strong class="amazon-amount">{{
+                  row.payment.amount | currency: 'EUR' : 'symbol' : '1.2-2'
+                }}</strong>
+              </div>
+
+              <div class="amazon-pair-link" aria-hidden="true">
+                @switch (row.kind) {
+                  @case ('auto') {
+                    <span class="amazon-link-icon is-auto">✓</span>
+                  }
+                  @case ('uncertain') {
+                    <span class="amazon-link-icon is-uncertain">?</span>
+                  }
+                  @case ('manual') {
+                    <span class="amazon-link-icon is-manual">✓</span>
+                  }
+                  @default {
+                    <span class="amazon-link-icon">–</span>
+                  }
+                }
+              </div>
+
+              <div class="amazon-pair-charge">
+                @if (row.charge; as charge) {
+                  <div class="amazon-charge">
+                    <div class="amazon-charge-heading">
+                      <span class="row-subtitle"
+                        >{{ charge.chargeDate | date: 'dd MMM yyyy' }} ·
+                        <a [href]="orderUrl(charge)" target="_blank" rel="noopener noreferrer">{{
+                          charge.orderNumber
+                        }}</a></span
+                      >
+                      <strong class="amazon-amount" [class.is-negative]="row.amountDiffers">{{
+                        charge.amount | currency: 'EUR' : 'symbol' : '1.2-2'
+                      }}</strong>
+                    </div>
+                    @if (charge.items.length) {
+                      <ul class="amazon-items">
+                        @for (item of charge.items; track $index) {
+                          <li>{{ item.title }}</li>
+                        }
+                      </ul>
+                    } @else {
+                      <p class="muted-copy">{{ 'amazon.noItems' | t }}</p>
+                    }
+                    @if (row.kind === 'uncertain') {
+                      <p class="amazon-note">{{ 'amazon.uncertainNote' | t }}</p>
+                    }
+                    @if (row.amountDiffers) {
+                      <p class="amazon-note">{{ 'amazon.amountDiffersNote' | t }}</p>
+                    }
+                  </div>
+                }
+                <div class="amazon-pair-actions">
+                  <label class="sr-only" [attr.for]="'pair-' + row.payment.id">{{
+                    'amazon.chooseChargeAria' | t: { name: row.payment.description }
+                  }}</label>
+                  <select
+                    class="field-input compact-select"
+                    [id]="'pair-' + row.payment.id"
+                    [ngModel]="row.charge?.id ?? ''"
+                    (ngModelChange)="facade.pair(row.payment.id, $event || null)"
+                  >
+                    <option value="">
+                      {{ (row.charge ? 'amazon.unpair' : 'amazon.chooseCharge') | t }}
+                    </option>
+                    @for (candidate of facade.candidatesFor(row.payment); track candidate.id) {
+                      <option [value]="candidate.id">
+                        {{ facade.isExactCandidate(candidate, row.payment) ? '● ' : ''
+                        }}{{ chargeLabel(candidate) }}
+                      </option>
+                    }
+                  </select>
+                  @if (row.kind === 'uncertain') {
+                    <button
+                      class="secondary-button"
+                      type="button"
+                      (click)="facade.confirmPair(row.payment.id)"
+                    >
+                      {{ 'amazon.confirmPair' | t }}
+                    </button>
+                  }
+                </div>
+              </div>
+            </li>
+          }
+        </ul>
+      </article>
+
+      <article class="list-card">
+        <div class="card-heading">
+          <div>
+            <h2 class="card-title">
+              {{ 'amazon.trayTitle' | t: { count: facade.unpairedCharges().length } }}
+            </h2>
+            <p class="muted-copy">{{ 'amazon.trayHint' | t }}</p>
+          </div>
+        </div>
+
+        @if (facade.unpairedCharges().length === 0) {
+          <p class="muted-copy">{{ 'amazon.trayEmpty' | t }}</p>
+        }
+
+        <ul class="amazon-tray">
+          @for (charge of facade.unpairedCharges(); track charge.id) {
+            <li class="amazon-tray-item">
+              <div class="amazon-charge-heading">
+                <span class="row-subtitle"
+                  >{{ charge.chargeDate | date: 'dd MMM yyyy' }} ·
+                  <a [href]="orderUrl(charge)" target="_blank" rel="noopener noreferrer">{{
+                    charge.orderNumber
+                  }}</a>
+                  @if (charge.paymentMethod) {
+                    · {{ charge.paymentMethod }}
+                  }
+                </span>
+                <strong class="amazon-amount">{{
+                  charge.amount | currency: 'EUR' : 'symbol' : '1.2-2'
+                }}</strong>
+              </div>
+              @if (charge.items.length) {
+                <ul class="amazon-items">
+                  @for (item of charge.items; track $index) {
+                    <li>{{ item.title }}</li>
+                  }
+                </ul>
+              }
+              <div class="amazon-pair-actions">
+                @if (facade.unpairedPayments().length) {
+                  <label class="sr-only" [attr.for]="'tray-' + charge.id">{{
+                    'amazon.choosePaymentAria' | t
+                  }}</label>
+                  <select
+                    class="field-input compact-select"
+                    [id]="'tray-' + charge.id"
+                    [ngModel]="''"
+                    (ngModelChange)="$event && facade.pair($event, charge.id)"
+                  >
+                    <option value="">{{ 'amazon.choosePayment' | t }}</option>
+                    @for (payment of facade.paymentsFor(charge); track payment.id) {
+                      <option [value]="payment.id">{{ paymentLabel(payment) }}</option>
+                    }
+                  </select>
+                }
+                <button class="text-button" type="button" (click)="facade.ignore(charge.id)">
+                  {{ 'amazon.ignore' | t }}
+                </button>
+              </div>
+            </li>
+          }
+        </ul>
+
+        @if (facade.ignoredCharges().length) {
+          <button class="text-button" type="button" (click)="showIgnored.set(!showIgnored())">
+            {{
+              (showIgnored() ? 'amazon.hideIgnored' : 'amazon.showIgnored')
+                | t: { count: facade.ignoredCharges().length }
+            }}
+          </button>
+          @if (showIgnored()) {
+            <ul class="amazon-tray">
+              @for (charge of facade.ignoredCharges(); track charge.id) {
+                <li class="amazon-tray-item is-ignored">
+                  <span>{{ chargeLabel(charge) }}</span>
+                  <button class="text-button" type="button" (click)="facade.unignore(charge.id)">
+                    {{ 'amazon.restore' | t }}
+                  </button>
+                </li>
+              }
+            </ul>
+          }
+        }
+      </article>
+
+      <div class="form-actions amazon-nav">
+        <button class="secondary-button" type="button" (click)="facade.goTo(1)">
+          {{ 'amazon.back' | t }}
+        </button>
+        <button class="primary-button" type="button" (click)="facade.goTo(3)">
+          {{ 'amazon.toCategories' | t }}
+        </button>
+      </div>
+    }
+
+    @case (3) {
+      <article class="list-card">
+        <div class="card-heading">
+          <div>
+            <h2 class="card-title">{{ 'amazon.categoriesTitle' | t }}</h2>
+            <p class="muted-copy">{{ 'amazon.categoriesHint' | t }}</p>
+          </div>
+        </div>
+
+        <ul class="amazon-categories">
+          @for (row of facade.rows(); track row.payment.id) {
+            <li class="amazon-category-row">
+              <div class="amazon-category-what">
+                <span class="row-title">{{ row.payment.description }}</span>
+                <span class="row-subtitle"
+                  >{{ row.payment.date | date: 'dd MMM yyyy' }} ·
+                  {{ row.payment.amount | currency: 'EUR' : 'symbol' : '1.2-2' }}</span
+                >
+                @if (row.charge; as charge) {
+                  <span class="amazon-products">{{ products(charge) }}</span>
+                } @else {
+                  <span class="amazon-products">{{ 'amazon.noChargeShort' | t }}</span>
+                }
+              </div>
+              <div class="amazon-category-choice">
+                <label class="sr-only" [attr.for]="'cat-' + row.payment.id">{{
+                  'amazon.categoryAria' | t: { name: row.payment.description }
+                }}</label>
+                <select
+                  class="field-input compact-select"
+                  [id]="'cat-' + row.payment.id"
+                  [ngModel]="facade.categoryFor(row.payment.id)"
+                  (ngModelChange)="facade.setCategory(row.payment.id, $event)"
+                >
+                  <option value="">
+                    {{ 'amazon.keepCategory' | t: { name: row.payment.category } }}
+                  </option>
+                  @for (category of facade.categories(); track category.id) {
+                    <option [value]="category.id">{{ category.name }}</option>
+                  }
+                </select>
+                @if (facade.isSuggested(row)) {
+                  <span class="status-badge status-linked">{{ 'amazon.suggested' | t }}</span>
+                }
+              </div>
+            </li>
+          }
+        </ul>
+
+        <label class="switch-field amazon-description-switch">
+          <input
+            type="checkbox"
+            [ngModel]="facade.updateDescriptions()"
+            (ngModelChange)="facade.updateDescriptions.set($event)"
+          />
+          <span>{{ 'amazon.updateDescriptions' | t }}</span>
+        </label>
+      </article>
+
+      <p class="muted-copy" role="status">
+        {{
+          'amazon.saveSummary'
+            | t
+              : {
+                  count: facade.assignments().length,
+                  ignored: facade.ignored().size,
+                  pending: facade.unpairedCharges().length,
+                }
+        }}
+      </p>
+
+      <div class="form-actions amazon-nav">
+        <button class="secondary-button" type="button" (click)="facade.goTo(2)">
+          {{ 'amazon.back' | t }}
+        </button>
+        <button
+          class="primary-button"
+          type="button"
+          [disabled]="!facade.canSave()"
+          (click)="facade.save()"
+        >
+          {{ (facade.isSaving() ? 'common.saving' : 'amazon.save') | t }}
+        </button>
+      </div>
+    }
+  }
+</div>

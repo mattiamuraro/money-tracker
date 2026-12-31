@@ -11,11 +11,9 @@ export interface Budget {
   categories: BudgetCategory[];
   /** `YYYY-MM-DD`, first day of the month the consumption refers to. */
   month: string;
-  /** Payments recorded this month in the budget categories. */
+  /** Payments recorded this month in the budget categories, excluding the ones registered from a forecast. */
   spent: number;
-  /** Pending forecast expenses of the budget categories until the end of the month. */
-  planned: number;
-  /** Monthly amount minus spent and planned; negative when exceeded. */
+  /** Monthly amount minus spent; negative when exceeded. Forecasts never erode it. */
   remaining: number;
   modifiedAt?: string;
 }

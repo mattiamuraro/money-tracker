@@ -3,7 +3,7 @@ import { describe, it, expect, beforeEach, vi } from 'vitest';
 import { MoneyTrackerApiService } from '../../money-tracker-api.service';
 import { ConfirmationDialogService } from '../../shared/services/confirmation-dialog.service';
 import { ReceivableFacadeService } from '../receivables/receivable-facade.service';
-import { Account, AccountType, AccountTypeCode } from './account.models';
+import { Account, AccountType, AccountTypeCode, BalanceProjection } from './account.models';
 import { AccountFacadeService, horizonEndDate } from './account-facade.service';
 
 const type = (id: string, code: AccountTypeCode): AccountType => ({
@@ -45,7 +45,8 @@ describe('AccountFacadeService', () => {
       account('CARD', 300),
       account('INV', 11000, { investedAmount: 10000 }),
     ]),
-    getBalanceProjection: vi.fn(),
+    getBalanceProjection: vi.fn(async () => ({}) as BalanceProjection),
+    getBalanceProjectionAt: vi.fn(async () => ({}) as BalanceProjection),
   };
 
   beforeEach(async () => {
@@ -77,6 +78,18 @@ describe('AccountFacadeService', () => {
     expect(service.investments()).toBe(10000);
     expect(service.netWorth()).toBe(2100 - 300 + 50 + 10000);
     expect(localStorage.getItem('mt.investmentValuation')).toBe('invested');
+  });
+
+  it('reloads the loaded projections with the chosen valuation', async () => {
+    await service.loadProjection('2026-12');
+    await service.loadHorizonProjection();
+    apiStub.getBalanceProjection.mockClear();
+    apiStub.getBalanceProjectionAt.mockClear();
+
+    service.setValuation('invested');
+
+    expect(apiStub.getBalanceProjection).toHaveBeenCalledWith('2026-12', 'invested');
+    expect(apiStub.getBalanceProjectionAt).toHaveBeenCalledWith(service.horizonDate(), 'invested');
   });
 
   it('clears the invested amount when switching to a non-investment type', () => {

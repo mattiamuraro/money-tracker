@@ -98,456 +98,500 @@
   <!-- ═══════════════════════════ PAYMENTS ═══════════════════════════ -->
   @if (activeTab() === 'payments') {
     <section id="panel-payments" class="tab-panel" role="tabpanel" aria-labelledby="tab-payments">
-      <div class="panel-grid">
-        <form
-          class="editor-card"
-          [class.is-editing]="
-            paymentFacade.isEditingPayment() || paymentFacade.paymentForm().forecastOccurrenceId
-          "
-          ngNativeValidate
-          (ngSubmit)="paymentFacade.submitPayment()"
-        >
-          <div class="card-heading">
-            <h2 class="card-title">
-              @if (paymentFacade.isEditingPayment()) {
-                {{ 'payments.formEdit' | t }}
-              } @else if (paymentFacade.paymentForm().forecastOccurrenceId) {
-                {{ 'payments.formRecord' | t }}
-              } @else {
-                {{ 'payments.formNew' | t }}
-              }
-            </h2>
-            @if (
-              paymentFacade.isEditingPayment() || paymentFacade.paymentForm().forecastOccurrenceId
-            ) {
-              <button class="text-button" type="button" (click)="paymentFacade.cancelPaymentEdit()">
-                {{ 'common.cancel' | t }}
-              </button>
-            }
+      @if (amazonOpen()) {
+        <div class="card-heading amazon-heading">
+          <div>
+            <h2 class="card-title">{{ 'amazon.title' | t }}</h2>
+            <p class="muted-copy">{{ 'amazon.intro' | t }}</p>
           </div>
-
-          @if (!paymentFacade.hasCategories() && paymentFacade.hasLoaded()) {
-            <div class="callout callout-info compact-callout">
-              <p>{{ 'payments.needCategory' | t }}</p>
-              <a class="text-button" routerLink="/categories">{{
-                'common.createCategoryLink' | t
-              }}</a>
-            </div>
-          }
-
-          @if (paymentFacade.paymentForm().forecastOccurrenceId) {
-            <div class="linked-note">
-              <span>{{ 'payments.linked' | t }}</span>
-              @if (!paymentFacade.isEditingPayment()) {
+          <button class="secondary-button" type="button" (click)="closeAmazon()">
+            {{ 'amazon.backToPayments' | t }}
+          </button>
+        </div>
+        <app-amazon-reconciliation />
+      } @else {
+        <div class="panel-grid">
+          <form
+            class="editor-card"
+            [class.is-editing]="
+              paymentFacade.isEditingPayment() || paymentFacade.paymentForm().forecastOccurrenceId
+            "
+            ngNativeValidate
+            (ngSubmit)="paymentFacade.submitPayment()"
+          >
+            <div class="card-heading">
+              <h2 class="card-title">
+                @if (paymentFacade.isEditingPayment()) {
+                  {{ 'payments.formEdit' | t }}
+                } @else if (paymentFacade.paymentForm().forecastOccurrenceId) {
+                  {{ 'payments.formRecord' | t }}
+                } @else {
+                  {{ 'payments.formNew' | t }}
+                }
+              </h2>
+              @if (
+                paymentFacade.isEditingPayment() || paymentFacade.paymentForm().forecastOccurrenceId
+              ) {
                 <button
                   class="text-button"
                   type="button"
-                  (click)="paymentFacade.clearPaymentForecastOccurrence()"
+                  (click)="paymentFacade.cancelPaymentEdit()"
                 >
-                  {{ 'common.unlink' | t }}
+                  {{ 'common.cancel' | t }}
                 </button>
               }
             </div>
-          }
 
-          <label class="field-label" for="payment-description">{{
-            'common.description' | t
-          }}</label>
-          <input
-            id="payment-description"
-            class="field-input"
-            type="text"
-            name="paymentDescription"
-            autocomplete="off"
-            list="payment-description-suggestions"
-            [(ngModel)]="paymentFacade.paymentForm().description"
-            maxlength="100"
-            [placeholder]="'payments.descriptionPlaceholder' | t"
-            required
-          />
-          <datalist id="payment-description-suggestions">
-            @for (description of descriptionSuggestions(); track description) {
-              <option [value]="description"></option>
+            @if (!paymentFacade.hasCategories() && paymentFacade.hasLoaded()) {
+              <div class="callout callout-info compact-callout">
+                <p>{{ 'payments.needCategory' | t }}</p>
+                <a class="text-button" routerLink="/categories">{{
+                  'common.createCategoryLink' | t
+                }}</a>
+              </div>
             }
-          </datalist>
 
-          <div class="field-row">
-            <div>
-              <label class="field-label" for="payment-amount">{{ 'common.amount' | t }}</label>
-              <input
-                id="payment-amount"
-                class="field-input"
-                type="number"
-                inputmode="decimal"
-                name="paymentAmount"
-                [(ngModel)]="paymentFacade.paymentForm().amount"
-                min="0.01"
-                step="0.01"
-                placeholder="0.00"
-                required
-              />
-            </div>
-
-            <div>
-              <label class="field-label" for="payment-date">{{ 'common.date' | t }}</label>
-              <input
-                id="payment-date"
-                class="field-input"
-                type="date"
-                name="paymentDate"
-                [(ngModel)]="paymentFacade.paymentForm().date"
-                required
-              />
-            </div>
-          </div>
-
-          <label class="field-label" for="payment-category">{{ 'common.category' | t }}</label>
-          <select
-            id="payment-category"
-            class="field-input"
-            name="paymentCategory"
-            [(ngModel)]="paymentFacade.paymentForm().paymentCategoryId"
-            [disabled]="!paymentFacade.hasCategories()"
-            required
-          >
-            <option value="" disabled>
-              {{
-                (paymentFacade.hasCategories() ? 'common.selectCategory' : 'common.noCategories')
-                  | t
-              }}
-            </option>
-            @for (category of paymentFacade.categories(); track category.id) {
-              <option [value]="category.id">{{ category.name }}</option>
+            @if (paymentFacade.paymentForm().forecastOccurrenceId) {
+              <div class="linked-note">
+                <span>{{ 'payments.linked' | t }}</span>
+                @if (!paymentFacade.isEditingPayment()) {
+                  <button
+                    class="text-button"
+                    type="button"
+                    (click)="paymentFacade.clearPaymentForecastOccurrence()"
+                  >
+                    {{ 'common.unlink' | t }}
+                  </button>
+                }
+              </div>
             }
-          </select>
 
-          <label class="switch-field">
+            <label class="field-label" for="payment-description">{{
+              'common.description' | t
+            }}</label>
             <input
-              type="checkbox"
-              name="paymentOneShot"
-              [(ngModel)]="paymentFacade.paymentForm().isOneShot"
-            />
-            <span>
-              {{ 'payments.oneTime' | t }}
-              <small class="field-hint">{{ 'payments.oneTimeHint' | t }}</small>
-            </span>
-          </label>
-
-          <div class="form-actions">
-            <button
-              class="primary-button"
-              type="submit"
-              [disabled]="paymentFacade.isSavingPayment() || !paymentFacade.hasCategories()"
-            >
-              {{
-                paymentFacade.isSavingPayment()
-                  ? ('common.saving' | t)
-                  : paymentFacade.isEditingPayment()
-                    ? ('common.saveChanges' | t)
-                    : ('payments.add' | t)
-              }}
-            </button>
-            @if (!paymentFacade.isEditingPayment()) {
-              <button
-                class="secondary-button"
-                type="button"
-                (click)="paymentFacade.resetPaymentForm()"
-              >
-                {{ 'common.clear' | t }}
-              </button>
-            }
-          </div>
-        </form>
-
-        <article class="list-card" [attr.aria-busy]="paymentFacade.isLoading()">
-          <div class="card-heading">
-            <div>
-              <h2 class="card-title">
-                {{ 'payments.listTitle' | t: { month: selectedMonthLabel() } }}
-              </h2>
-              <p class="muted-copy">
-                {{
-                  'payments.summary'
-                    | t: { recorded: recordedPaymentCount(), expected: pendingPaymentCount() }
-                }}
-              </p>
-            </div>
-            @if (paymentFacade.isLoading() && paymentFacade.hasLoaded()) {
-              <span class="loading-chip" role="status">{{ 'common.updating' | t }}</span>
-            }
-          </div>
-
-          <div class="filter-bar" role="search" [attr.aria-label]="'payments.filterAria' | t">
-            <input
-              class="field-input filter-search"
-              type="search"
-              [attr.aria-label]="'common.searchAria' | t"
-              [placeholder]="'common.search' | t"
-              maxlength="100"
-              [ngModel]="paymentFacade.paymentFilters().descriptionFilter"
-              (ngModelChange)="paymentFacade.setDescriptionFilter($event)"
-            />
-            <select
+              id="payment-description"
               class="field-input"
-              [attr.aria-label]="'common.categoryFilterAria' | t"
-              [ngModel]="paymentFacade.paymentFilters().categoryId"
-              (ngModelChange)="paymentFacade.setCategoryFilter($event)"
+              type="text"
+              name="paymentDescription"
+              autocomplete="off"
+              list="payment-description-suggestions"
+              [(ngModel)]="paymentFacade.paymentForm().description"
+              maxlength="100"
+              [placeholder]="'payments.descriptionPlaceholder' | t"
+              required
+            />
+            <datalist id="payment-description-suggestions">
+              @for (description of descriptionSuggestions(); track description) {
+                <option [value]="description"></option>
+              }
+            </datalist>
+
+            <div class="field-row">
+              <div>
+                <label class="field-label" for="payment-amount">{{ 'common.amount' | t }}</label>
+                <input
+                  id="payment-amount"
+                  class="field-input"
+                  type="number"
+                  inputmode="decimal"
+                  name="paymentAmount"
+                  [(ngModel)]="paymentFacade.paymentForm().amount"
+                  min="0.01"
+                  step="0.01"
+                  placeholder="0.00"
+                  required
+                />
+              </div>
+
+              <div>
+                <label class="field-label" for="payment-date">{{ 'common.date' | t }}</label>
+                <input
+                  id="payment-date"
+                  class="field-input"
+                  type="date"
+                  name="paymentDate"
+                  [(ngModel)]="paymentFacade.paymentForm().date"
+                  required
+                />
+              </div>
+            </div>
+
+            <label class="field-label" for="payment-category">{{ 'common.category' | t }}</label>
+            <select
+              id="payment-category"
+              class="field-input"
+              name="paymentCategory"
+              [(ngModel)]="paymentFacade.paymentForm().paymentCategoryId"
+              [disabled]="!paymentFacade.hasCategories()"
+              required
             >
-              <option value="">{{ 'common.allCategories' | t }}</option>
+              <option value="" disabled>
+                {{
+                  (paymentFacade.hasCategories() ? 'common.selectCategory' : 'common.noCategories')
+                    | t
+                }}
+              </option>
               @for (category of paymentFacade.categories(); track category.id) {
                 <option [value]="category.id">{{ category.name }}</option>
               }
             </select>
-            <input
-              class="field-input filter-amount"
-              type="number"
-              min="0"
-              step="0.01"
-              [attr.aria-label]="'common.minAmountAria' | t"
-              [placeholder]="'common.minAmount' | t"
-              [ngModel]="paymentFacade.paymentFilters().minAmount"
-              (ngModelChange)="paymentFacade.updatePaymentFilters({ minAmount: $event })"
-            />
-            <input
-              class="field-input filter-amount"
-              type="number"
-              min="0"
-              step="0.01"
-              [attr.aria-label]="'common.maxAmountAria' | t"
-              [placeholder]="'common.maxAmount' | t"
-              [ngModel]="paymentFacade.paymentFilters().maxAmount"
-              (ngModelChange)="paymentFacade.updatePaymentFilters({ maxAmount: $event })"
-            />
-            @if (paymentFacade.hasActiveFilters()) {
-              <button class="text-button" type="button" (click)="paymentFacade.resetFilters()">
-                {{ 'common.clearFilters' | t }}
-              </button>
-            }
-          </div>
 
-          @if (showPaymentsSkeleton()) {
-            <div class="skeleton-list" aria-hidden="true">
-              @for (i of [1, 2, 3, 4, 5]; track i) {
-                <span class="skeleton-line row"></span>
+            <label class="switch-field">
+              <!-- Ticked (isOneShot): added as is to the month projection; unticked: extrapolated. -->
+              <input
+                type="checkbox"
+                name="paymentFixedOrExtra"
+                [ngModel]="paymentFacade.paymentForm().isOneShot"
+                (ngModelChange)="paymentFacade.updatePaymentForm({ isOneShot: $event })"
+              />
+              <span>
+                {{ 'payments.fixedOrExtra' | t }}
+                <small class="field-hint">{{ 'payments.fixedOrExtraHint' | t }}</small>
+              </span>
+            </label>
+
+            <div class="form-actions">
+              <button
+                class="primary-button"
+                type="submit"
+                [disabled]="paymentFacade.isSavingPayment() || !paymentFacade.hasCategories()"
+              >
+                {{
+                  paymentFacade.isSavingPayment()
+                    ? ('common.saving' | t)
+                    : paymentFacade.isEditingPayment()
+                      ? ('common.saveChanges' | t)
+                      : ('payments.add' | t)
+                }}
+              </button>
+              @if (!paymentFacade.isEditingPayment()) {
+                <button
+                  class="secondary-button"
+                  type="button"
+                  (click)="paymentFacade.resetPaymentForm()"
+                >
+                  {{ 'common.clear' | t }}
+                </button>
               }
             </div>
-          } @else if (paymentListItems().length) {
-            <div class="table-shell">
-              <table class="data-table">
-                <thead>
-                  <tr>
-                    <th scope="col">{{ 'columns.date' | t }}</th>
-                    <th scope="col">{{ 'columns.description' | t }}</th>
-                    <th scope="col">{{ 'columns.category' | t }}</th>
-                    <th scope="col" class="align-right">{{ 'columns.amount' | t }}</th>
-                    <th scope="col" class="align-right">
-                      <span class="sr-only">{{ 'common.actions' | t }}</span>
-                    </th>
-                  </tr>
-                </thead>
-                <tbody>
-                  @for (item of paymentListItems(); track item.id) {
-                    <tr
-                      [class.row-forecast]="item.kind === 'forecast'"
-                      [class.row-overdue]="item.status === 'overdue'"
-                      [class.row-scheduled]="item.status === 'scheduled'"
-                      [class.row-editing]="
-                        isEditingRow(item, paymentFacade.editingPaymentId()) ||
-                        isRecordingRow(item, paymentFacade.paymentForm().forecastOccurrenceId)
+          </form>
+
+          <article class="list-card" [attr.aria-busy]="paymentFacade.isLoading()">
+            <div class="card-heading">
+              <div>
+                <h2 class="card-title">
+                  {{ 'payments.listTitle' | t: { month: selectedMonthLabel() } }}
+                </h2>
+                <p class="muted-copy">
+                  {{
+                    'payments.summary'
+                      | t: { recorded: recordedPaymentCount(), expected: pendingPaymentCount() }
+                  }}
+                </p>
+              </div>
+              <div class="row-actions">
+                @if (paymentFacade.isLoading() && paymentFacade.hasLoaded()) {
+                  <span class="loading-chip" role="status">{{ 'common.updating' | t }}</span>
+                }
+                <button class="secondary-button amazon-open" type="button" (click)="openAmazon()">
+                  {{ 'amazon.open' | t }}
+                  @if (amazonFacade.pendingCount()) {
+                    <span
+                      class="tab-count"
+                      [attr.aria-label]="
+                        'amazon.pendingAria' | t: { count: amazonFacade.pendingCount() }
                       "
+                      >{{ amazonFacade.pendingCount() }}</span
                     >
-                      <td class="cell-date">{{ item.date | date: 'EEE dd MMM' }}</td>
-                      <td class="cell-desc">
-                        <span class="row-title">{{ item.description }}</span>
-                        @if (item.status !== 'recorded') {
-                          <span
-                            class="status-badge"
-                            [class]="'status-badge status-' + item.status"
-                            >{{ statusLabel(item.status) }}</span
-                          >
-                        } @else if (item.isForecastLinked) {
-                          <span
-                            class="status-badge status-linked"
-                            [title]="'status.linkedTitle' | t"
-                            >{{ 'status.linked' | t }}</span
-                          >
-                        }
-                      </td>
-                      <td class="cell-cat">
-                        <span class="tag">{{ item.category }}</span>
-                      </td>
-                      <td class="cell-amount align-right">
-                        {{ item.amount | currency: 'EUR' : 'symbol' : '1.2-2' }}
-                      </td>
-                      <td class="cell-actions">
-                        <div class="row-actions">
-                          @if (item.kind === 'forecast') {
-                            <button
-                              class="icon-button"
-                              type="button"
-                              (click)="recordPendingExpense(item)"
-                              [attr.aria-label]="
-                                'common.recordAria' | t: { name: item.description }
-                              "
-                            >
-                              {{ 'common.record' | t }}
-                            </button>
-                            <button
-                              class="icon-button danger"
-                              type="button"
-                              (click)="discardPendingExpense(item)"
-                              [attr.aria-label]="
-                                'common.discardAria' | t: { name: item.description }
-                              "
-                            >
-                              {{ 'common.discard' | t }}
-                            </button>
-                          } @else {
-                            <button
-                              class="icon-button"
-                              type="button"
-                              (click)="editPayment(item)"
-                              [attr.aria-label]="'common.editAria' | t: { name: item.description }"
-                            >
-                              {{ 'common.edit' | t }}
-                            </button>
-                            <button
-                              class="icon-button danger"
-                              type="button"
-                              (click)="paymentFacade.deletePayment(item.record!)"
-                              [attr.aria-label]="
-                                'common.deleteAria' | t: { name: item.description }
-                              "
-                            >
-                              {{ 'common.delete' | t }}
-                            </button>
-                          }
-                        </div>
-                      </td>
-                    </tr>
                   }
-                </tbody>
-                <tfoot>
-                  <tr>
-                    <td colspan="3" class="muted-copy">
-                      {{
-                        (paymentFacade.hasActiveFilters() ? 'common.rowsFiltered' : 'common.rows')
-                          | t: { shown: paymentListItems().length, total: allPaymentItems().length }
-                      }}
-                    </td>
-                    <td class="align-right">
-                      <strong>{{
-                        paymentListTotal() | currency: 'EUR' : 'symbol' : '1.2-2'
-                      }}</strong>
-                    </td>
-                    <td></td>
-                  </tr>
-                </tfoot>
-              </table>
+                </button>
+              </div>
             </div>
-          } @else if (paymentFacade.hasActiveFilters()) {
-            <div class="empty-state">
-              <h3>{{ 'payments.noMatch' | t }}</h3>
-              <button class="text-button" type="button" (click)="paymentFacade.resetFilters()">
-                {{ 'common.clearFilters' | t }}
-              </button>
+
+            <div class="filter-bar" role="search" [attr.aria-label]="'payments.filterAria' | t">
+              <input
+                class="field-input filter-search"
+                type="search"
+                [attr.aria-label]="'common.searchAria' | t"
+                [placeholder]="'common.search' | t"
+                maxlength="100"
+                [ngModel]="paymentFacade.paymentFilters().descriptionFilter"
+                (ngModelChange)="paymentFacade.setDescriptionFilter($event)"
+              />
+              <select
+                class="field-input"
+                [attr.aria-label]="'common.categoryFilterAria' | t"
+                [ngModel]="paymentFacade.paymentFilters().categoryId"
+                (ngModelChange)="paymentFacade.setCategoryFilter($event)"
+              >
+                <option value="">{{ 'common.allCategories' | t }}</option>
+                @for (category of paymentFacade.categories(); track category.id) {
+                  <option [value]="category.id">{{ category.name }}</option>
+                }
+              </select>
+              <input
+                class="field-input filter-amount"
+                type="number"
+                min="0"
+                step="0.01"
+                [attr.aria-label]="'common.minAmountAria' | t"
+                [placeholder]="'common.minAmount' | t"
+                [ngModel]="paymentFacade.paymentFilters().minAmount"
+                (ngModelChange)="paymentFacade.updatePaymentFilters({ minAmount: $event })"
+              />
+              <input
+                class="field-input filter-amount"
+                type="number"
+                min="0"
+                step="0.01"
+                [attr.aria-label]="'common.maxAmountAria' | t"
+                [placeholder]="'common.maxAmount' | t"
+                [ngModel]="paymentFacade.paymentFilters().maxAmount"
+                (ngModelChange)="paymentFacade.updatePaymentFilters({ maxAmount: $event })"
+              />
+              @if (paymentFacade.hasActiveFilters()) {
+                <button class="text-button" type="button" (click)="paymentFacade.resetFilters()">
+                  {{ 'common.clearFilters' | t }}
+                </button>
+              }
             </div>
-          } @else {
-            <div class="empty-state">
-              <h3>{{ 'payments.empty' | t: { month: selectedMonthLabel() } }}</h3>
-              <p>
-                {{ 'transactions.emptyHint' | t }}
-                <a routerLink="/forecasts">{{ 'nav.forecasts' | t }}</a>.
+
+            @if (showPaymentsSkeleton()) {
+              <div class="skeleton-list" aria-hidden="true">
+                @for (i of [1, 2, 3, 4, 5]; track i) {
+                  <span class="skeleton-line row"></span>
+                }
+              </div>
+            } @else if (paymentListItems().length) {
+              <div class="table-shell">
+                <table class="data-table">
+                  <thead>
+                    <tr>
+                      <th scope="col">{{ 'columns.date' | t }}</th>
+                      <th scope="col">{{ 'columns.description' | t }}</th>
+                      <th scope="col">{{ 'columns.category' | t }}</th>
+                      <th scope="col" class="align-right">{{ 'columns.amount' | t }}</th>
+                      <th scope="col" class="align-right">
+                        <span class="sr-only">{{ 'common.actions' | t }}</span>
+                      </th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    @for (item of paymentListItems(); track item.id) {
+                      <tr
+                        [class.row-forecast]="item.kind === 'forecast'"
+                        [class.row-overdue]="item.status === 'overdue'"
+                        [class.row-scheduled]="item.status === 'scheduled'"
+                        [class.row-editing]="
+                          isEditingRow(item, paymentFacade.editingPaymentId()) ||
+                          isRecordingRow(item, paymentFacade.paymentForm().forecastOccurrenceId)
+                        "
+                      >
+                        <td class="cell-date">{{ item.date | date: 'EEE dd MMM' }}</td>
+                        <td class="cell-desc">
+                          <span class="row-title">{{ item.description }}</span>
+                          @if (item.status !== 'recorded') {
+                            <span
+                              class="status-badge"
+                              [class]="'status-badge status-' + item.status"
+                              >{{ statusLabel(item.status) }}</span
+                            >
+                          } @else if (item.isForecastLinked) {
+                            <span
+                              class="status-badge status-linked"
+                              [title]="'status.linkedTitle' | t"
+                              >{{ 'status.linked' | t }}</span
+                            >
+                          }
+                        </td>
+                        <td class="cell-cat">
+                          <span class="tag">{{ item.category }}</span>
+                        </td>
+                        <td class="cell-amount align-right">
+                          {{ item.amount | currency: 'EUR' : 'symbol' : '1.2-2' }}
+                        </td>
+                        <td class="cell-actions">
+                          <div class="row-actions">
+                            @if (item.kind === 'forecast') {
+                              <button
+                                class="icon-button"
+                                type="button"
+                                (click)="recordPendingExpense(item)"
+                                [attr.aria-label]="
+                                  'common.recordAria' | t: { name: item.description }
+                                "
+                              >
+                                {{ 'common.record' | t }}
+                              </button>
+                              <button
+                                class="icon-button danger"
+                                type="button"
+                                (click)="discardPendingExpense(item)"
+                                [attr.aria-label]="
+                                  'common.discardAria' | t: { name: item.description }
+                                "
+                              >
+                                {{ 'common.discard' | t }}
+                              </button>
+                            } @else {
+                              <button
+                                class="icon-button"
+                                type="button"
+                                (click)="editPayment(item)"
+                                [attr.aria-label]="
+                                  'common.editAria' | t: { name: item.description }
+                                "
+                              >
+                                {{ 'common.edit' | t }}
+                              </button>
+                              <button
+                                class="icon-button danger"
+                                type="button"
+                                (click)="paymentFacade.deletePayment(item.record!)"
+                                [attr.aria-label]="
+                                  'common.deleteAria' | t: { name: item.description }
+                                "
+                              >
+                                {{ 'common.delete' | t }}
+                              </button>
+                            }
+                          </div>
+                        </td>
+                      </tr>
+                    }
+                  </tbody>
+                  <tfoot>
+                    <tr>
+                      <td colspan="3" class="muted-copy">
+                        {{
+                          (paymentFacade.hasActiveFilters() ? 'common.rowsFiltered' : 'common.rows')
+                            | t
+                              : {
+                                  shown: paymentListItems().length,
+                                  total: allPaymentItems().length,
+                                }
+                        }}
+                      </td>
+                      <td class="align-right">
+                        <strong>{{
+                          paymentListTotal() | currency: 'EUR' : 'symbol' : '1.2-2'
+                        }}</strong>
+                      </td>
+                      <td></td>
+                    </tr>
+                  </tfoot>
+                </table>
+              </div>
+            } @else if (paymentFacade.hasActiveFilters()) {
+              <div class="empty-state">
+                <h3>{{ 'payments.noMatch' | t }}</h3>
+                <button class="text-button" type="button" (click)="paymentFacade.resetFilters()">
+                  {{ 'common.clearFilters' | t }}
+                </button>
+              </div>
+            } @else {
+              <div class="empty-state">
+                <h3>{{ 'payments.empty' | t: { month: selectedMonthLabel() } }}</h3>
+                <p>
+                  {{ 'transactions.emptyHint' | t }}
+                  <a routerLink="/forecasts">{{ 'nav.forecasts' | t }}</a>.
+                </p>
+              </div>
+            }
+          </article>
+        </div>
+
+        <article class="widget-card payment-breakdown-card">
+          <div class="compact-heading">
+            <div>
+              <h2 class="card-title">{{ 'payments.breakdownTitle' | t }}</h2>
+              <p class="muted-copy">
+                {{
+                  (showPaymentForecastColumn()
+                    ? 'payments.breakdownHintProjection'
+                    : 'payments.breakdownHint'
+                  ) | t
+                }}
               </p>
+            </div>
+            <button
+              class="secondary-button breakdown-toggle"
+              type="button"
+              [attr.aria-expanded]="!isPaymentBreakdownCollapsed()"
+              aria-controls="payment-breakdown-content"
+              (click)="togglePaymentBreakdown()"
+            >
+              {{ (isPaymentBreakdownCollapsed() ? 'common.show' : 'common.hide') | t }}
+            </button>
+          </div>
+
+          @if (!isPaymentBreakdownCollapsed()) {
+            <div id="payment-breakdown-content">
+              @if (paymentCategoryBreakdown().length) {
+                <div class="payment-breakdown-list">
+                  <div
+                    class="payment-breakdown-columns"
+                    [class.with-forecast]="showPaymentForecastColumn()"
+                  >
+                    <strong>{{ 'columns.category' | t }}</strong>
+                    <strong class="align-right">{{ 'payments.breakdownTotal' | t }}</strong>
+                    <strong class="align-right">{{ 'payments.breakdownItems' | t }}</strong>
+                    @if (showPaymentForecastColumn()) {
+                      <strong
+                        class="align-right"
+                        [title]="'payments.breakdownProjectionTitle' | t"
+                        >{{ 'payments.breakdownProjection' | t }}</strong
+                      >
+                    }
+                  </div>
+
+                  @for (item of paymentCategoryBreakdown(); track item.category) {
+                    <div class="payment-breakdown-item">
+                      <div
+                        class="payment-breakdown-columns"
+                        [class.with-forecast]="showPaymentForecastColumn()"
+                      >
+                        <strong>{{ item.category }}</strong>
+                        <span class="align-right">{{
+                          item.amount | currency: 'EUR' : 'symbol' : '1.2-2'
+                        }}</span>
+                        <span class="align-right">{{ item.count }}</span>
+                        @if (showPaymentForecastColumn()) {
+                          <span class="align-right">{{
+                            item.forecastAmount ?? 0 | currency: 'EUR' : 'symbol' : '1.2-2'
+                          }}</span>
+                        }
+                      </div>
+                      <div class="payment-breakdown-bar" aria-hidden="true">
+                        <span
+                          class="payment-breakdown-fill"
+                          [style.width.%]="item.percentage"
+                        ></span>
+                      </div>
+                    </div>
+                  }
+
+                  @if (showPaymentForecastColumn()) {
+                    <p class="muted-copy payment-breakdown-total-forecast">
+                      {{
+                        'payments.breakdownProjectedTotal'
+                          | t
+                            : {
+                                amount:
+                                  (totalPaymentForecast() | currency: 'EUR' : 'symbol' : '1.2-2'),
+                              }
+                      }}
+                    </p>
+                  }
+                </div>
+              } @else {
+                <p class="muted-copy">{{ 'payments.breakdownEmpty' | t }}</p>
+              }
             </div>
           }
         </article>
-      </div>
-
-      <article class="widget-card payment-breakdown-card">
-        <div class="compact-heading">
-          <div>
-            <h2 class="card-title">{{ 'payments.breakdownTitle' | t }}</h2>
-            <p class="muted-copy">
-              {{
-                (showPaymentForecastColumn()
-                  ? 'payments.breakdownHintProjection'
-                  : 'payments.breakdownHint'
-                ) | t
-              }}
-            </p>
-          </div>
-          <button
-            class="secondary-button breakdown-toggle"
-            type="button"
-            [attr.aria-expanded]="!isPaymentBreakdownCollapsed()"
-            aria-controls="payment-breakdown-content"
-            (click)="togglePaymentBreakdown()"
-          >
-            {{ (isPaymentBreakdownCollapsed() ? 'common.show' : 'common.hide') | t }}
-          </button>
-        </div>
-
-        @if (!isPaymentBreakdownCollapsed()) {
-          <div id="payment-breakdown-content">
-            @if (paymentCategoryBreakdown().length) {
-              <div class="payment-breakdown-list">
-                <div
-                  class="payment-breakdown-columns"
-                  [class.with-forecast]="showPaymentForecastColumn()"
-                >
-                  <strong>{{ 'columns.category' | t }}</strong>
-                  <strong class="align-right">{{ 'payments.breakdownTotal' | t }}</strong>
-                  <strong class="align-right">{{ 'payments.breakdownItems' | t }}</strong>
-                  @if (showPaymentForecastColumn()) {
-                    <strong class="align-right" [title]="'payments.breakdownProjectionTitle' | t">{{
-                      'payments.breakdownProjection' | t
-                    }}</strong>
-                  }
-                </div>
-
-                @for (item of paymentCategoryBreakdown(); track item.category) {
-                  <div class="payment-breakdown-item">
-                    <div
-                      class="payment-breakdown-columns"
-                      [class.with-forecast]="showPaymentForecastColumn()"
-                    >
-                      <strong>{{ item.category }}</strong>
-                      <span class="align-right">{{
-                        item.amount | currency: 'EUR' : 'symbol' : '1.2-2'
-                      }}</span>
-                      <span class="align-right">{{ item.count }}</span>
-                      @if (showPaymentForecastColumn()) {
-                        <span class="align-right">{{
-                          item.forecastAmount ?? 0 | currency: 'EUR' : 'symbol' : '1.2-2'
-                        }}</span>
-                      }
-                    </div>
-                    <div class="payment-breakdown-bar" aria-hidden="true">
-                      <span class="payment-breakdown-fill" [style.width.%]="item.percentage"></span>
-                    </div>
-                  </div>
-                }
-
-                @if (showPaymentForecastColumn()) {
-                  <p class="muted-copy payment-breakdown-total-forecast">
-                    {{
-                      'payments.breakdownProjectedTotal'
-                        | t
-                          : {
-                              amount:
-                                (totalPaymentForecast() | currency: 'EUR' : 'symbol' : '1.2-2'),
-                            }
-                    }}
-                  </p>
-                }
-              </div>
-            } @else {
-              <p class="muted-copy">{{ 'payments.breakdownEmpty' | t }}</p>
-            }
-          </div>
-        }
-      </article>
+      }
     </section>
   }
 

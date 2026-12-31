@@ -131,7 +131,37 @@ interface Budget {
   categoryIds: string[];
 }
 
+interface AmazonCharge {
+  id: string;
+  orderNumber: string;
+  chargeDate: string;
+  amount: number;
+  paymentMethod: string | null;
+  items: { title: string; quantity: number; price: number | null }[];
+  paymentId: string | null;
+  ignored: boolean;
+}
+
+interface Benchmark {
+  year: number;
+  targetDate: string;
+  savedOn: string;
+  referenceDate: string | null;
+  startingBalance: number;
+  openReceivables: number;
+  investments: number;
+  investmentValuation: 'market' | 'invested';
+  recordedIncome: number;
+  recordedExpenses: number;
+  pendingIncome: number;
+  pendingExpenses: number;
+  budgetReserve: number;
+  projectedBalance: number;
+}
+
 interface MockState {
+  amazonCharges: AmazonCharge[];
+  benchmarks: Benchmark[];
   accounts: Account[];
   receivables: Receivable[];
   budgets: Budget[];
@@ -159,6 +189,8 @@ const ruleTypes = [
 function buildState(empty: boolean): MockState {
   if (empty) {
     return {
+      amazonCharges: [],
+      benchmarks: [],
       accounts: [],
       receivables: [],
       budgets: [],
@@ -221,6 +253,8 @@ function buildState(empty: boolean): MockState {
   };
 
   return {
+    amazonCharges: [],
+    benchmarks: [],
     accounts: [
       account('Main bank', 'at-chk', 3250),
       account('Visa', 'at-card', 420),
@@ -435,12 +469,15 @@ export async function installMockApi(page: Page, options: MockApiOptions = {}): 
     if (segments[0] === 'accounts') {
       const id = segments[1];
       const projectionDate = url.searchParams.get('date');
-      if (id === 'projection' && (month || projectionDate)) {
+      const investmentValuation =
+        url.searchParams.get('investments') === 'invested'
+          ? ('invested' as const)
+          : ('market' as const);
+      // Same rules as the API projection (see GetBalanceProjectionQueryHandler).
+      const projectionAt = (endDate: string, investmentValuation: 'market' | 'invested') => {
         const included = state.accounts.filter((a) => a.accountTypeCode !== 'INV');
-        const [year, monthNumber] = (month ?? '').split('-').map(Number);
-        const endDate = projectionDate ?? isoDate(new Date(year, monthNumber, 0));
         if (!included.length)
-          return json({
+          return {
             endDate,
             referenceDate: null,
             oldestBalanceDate: null,
@@ -451,12 +488,14 @@ export async function installMockApi(page: Page, options: MockApiOptions = {}): 
             pendingIncome: 0,
             pendingExpenses: 0,
             openReceivables: 0,
+            investments: 0,
+            investmentValuation: investmentValuation,
             budgetReserve: 0,
             budgets: [],
             projectedBalance: null,
             endsBeforeReference: false,
             exceedsForecastWindow: false,
-          });
+          };
         const referenceDate = included
           .map((a) => a.balanceDate)
           .sort()
@@ -467,6 +506,14 @@ export async function installMockApi(page: Page, options: MockApiOptions = {}): 
         const startingBalance = total(
           included.map((a) => ({ amount: a.isLiability ? -a.balance : a.balance })),
         );
+        const investments = total(
+          state.accounts
+            .filter((a) => a.accountTypeCode === 'INV')
+            .map((a) => ({
+              amount:
+                investmentValuation === 'invested' ? (a.investedAmount ?? a.balance) : a.balance,
+            })),
+        );
         const recordedIncome = total(state.incomes.filter((i) => after(i.date)));
         const recordedExpenses = total(state.payments.filter((p) => after(p.date)));
         const pending = state.occurrences.filter((o) => after(o.expectedDate));
@@ -475,8 +522,9 @@ export async function installMockApi(page: Page, options: MockApiOptions = {}): 
         const openReceivables = total(
           state.receivables.filter((r) => !r.closedDate && r.startDate <= endDate),
         );
-        // Same rule as the API: per month, the budget minus payments (whole month) and counted
-        // forecast expenses of its categories, never below zero; budgets always run to the end of the month.
+        // Same rule as the API: per month, the budget minus the payments of its categories (whole month)
+        // not registered from a forecast, never below zero; forecasts are on top, never eroding it.
+        // Budgets always run to the end of the month.
         const budgets = state.budgets.map((b) => {
           const inBudget = (categoryId: string | null) =>
             !!categoryId && b.categoryIds.includes(categoryId);
@@ -496,15 +544,11 @@ export async function installMockApi(page: Page, options: MockApiOptions = {}): 
             const share = b.monthlyAmount;
             const inMonth = (date: string) =>
               date.slice(0, 10) >= monthStart && date.slice(0, 10) <= periodEnd;
-            const monthConsumed =
-              total(
-                state.payments.filter((p) => inBudget(p.paymentCategoryId) && inMonth(p.date)),
-              ) +
-              total(
-                pending.filter(
-                  (o) => !o.isIncome && inBudget(o.paymentCategoryId) && inMonth(o.expectedDate),
-                ),
-              );
+            const monthConsumed = total(
+              state.payments.filter(
+                (p) => !p.forecastOccurrenceId && inBudget(p.paymentCategoryId) && inMonth(p.date),
+              ),
+            );
             budgeted += share;
             consumed += monthConsumed;
             reserve += Math.max(0, share - monthConsumed);
@@ -512,7 +556,7 @@ export async function installMockApi(page: Page, options: MockApiOptions = {}): 
           return { budgetId: b.id, name: b.name, budgeted, consumed, reserve };
         });
         const budgetReserve = total(budgets.map((b) => ({ amount: b.reserve })));
-        return json({
+        return {
           endDate,
           referenceDate,
           oldestBalanceDate: included.map((a) => a.balanceDate).sort()[0],
@@ -523,19 +567,70 @@ export async function installMockApi(page: Page, options: MockApiOptions = {}): 
           pendingIncome,
           pendingExpenses,
           openReceivables,
+          investments,
+          investmentValuation,
           budgetReserve,
           budgets,
           projectedBalance:
             startingBalance +
+            openReceivables +
+            investments +
             recordedIncome -
             recordedExpenses +
             pendingIncome -
-            pendingExpenses +
-            openReceivables -
+            pendingExpenses -
             budgetReserve,
           endsBeforeReference: endDate < referenceDate,
           exceedsForecastWindow: false,
-        });
+        };
+      };
+      if (id === 'projection' && segments[2] === 'benchmarks') {
+        const year = segments[3] ? Number(segments[3]) : null;
+        if (method === 'GET') return json([...state.benchmarks].sort((x, y) => y.year - x.year));
+        if (method === 'DELETE' && year) {
+          state.benchmarks = state.benchmarks.filter((b) => b.year !== year);
+          return noContent();
+        }
+        if (method === 'POST') {
+          const now = new Date();
+          const targetYear = now.getMonth() === 11 ? now.getFullYear() + 1 : now.getFullYear();
+          const targetDate = `${targetYear}-12-31`;
+          const p = projectionAt(targetDate, investmentValuation);
+          if (p.projectedBalance == null)
+            return problem(
+              route,
+              400,
+              'Bad request',
+              'Enter the balances of your accounts before saving a year target.',
+            );
+          const saved: Benchmark = {
+            year: targetYear,
+            targetDate,
+            savedOn: isoDate(now),
+            referenceDate: p.referenceDate,
+            startingBalance: p.startingBalance,
+            openReceivables: p.openReceivables,
+            investments: p.investments,
+            investmentValuation,
+            recordedIncome: p.recordedIncome,
+            recordedExpenses: p.recordedExpenses,
+            pendingIncome: p.pendingIncome,
+            pendingExpenses: p.pendingExpenses,
+            budgetReserve: p.budgetReserve,
+            projectedBalance: p.projectedBalance,
+          };
+          state.benchmarks = [...state.benchmarks.filter((b) => b.year !== targetYear), saved];
+          return json(saved);
+        }
+      }
+      if (id === 'projection' && (month || projectionDate)) {
+        const [year, monthNumber] = (month ?? '').split('-').map(Number);
+        return json(
+          projectionAt(
+            projectionDate ?? isoDate(new Date(year, monthNumber, 0)),
+            investmentValuation,
+          ),
+        );
       }
       if (method === 'GET') return json(state.accounts);
       const toAccount = (accountId: string): Account => {
@@ -601,7 +696,6 @@ export async function installMockApi(page: Page, options: MockApiOptions = {}): 
       const id = segments[1];
       const action = segments[2];
       const now = new Date();
-      const today = isoDate(now);
       const monthStart = isoDate(new Date(now.getFullYear(), now.getMonth(), 1));
       const monthEnd = isoDate(new Date(now.getFullYear(), now.getMonth() + 1, 0));
       const sumOf = (items: { amount: number }[]) => items.reduce((t, i) => t + i.amount, 0);
@@ -614,18 +708,9 @@ export async function installMockApi(page: Page, options: MockApiOptions = {}): 
                 state.payments.filter(
                   (p) =>
                     b.categoryIds.includes(p.paymentCategoryId) &&
+                    !p.forecastOccurrenceId &&
                     p.date.slice(0, 10) >= monthStart &&
                     p.date.slice(0, 10) <= monthEnd,
-                ),
-              );
-              const planned = sumOf(
-                state.occurrences.filter(
-                  (o) =>
-                    !o.isIncome &&
-                    !!o.paymentCategoryId &&
-                    b.categoryIds.includes(o.paymentCategoryId) &&
-                    o.expectedDate >= today &&
-                    o.expectedDate <= monthEnd,
                 ),
               );
               return {
@@ -638,8 +723,7 @@ export async function installMockApi(page: Page, options: MockApiOptions = {}): 
                   .sort((x, y) => x.name.localeCompare(y.name)),
                 month: monthStart,
                 spent,
-                planned,
-                remaining: b.monthlyAmount - spent - planned,
+                remaining: b.monthlyAmount - spent,
               };
             }),
         );
@@ -677,6 +761,161 @@ export async function installMockApi(page: Page, options: MockApiOptions = {}): 
         return noContent();
       }
       if (action === 'restore') return noContent();
+    }
+
+    // ── amazon reconciliation (simplified: same rules, no validation) ──
+    if (segments[0] === 'amazon') {
+      const dayNumber = (d: string) => Date.parse(`${d.slice(0, 10)}T00:00:00Z`) / 86_400_000;
+      const linked = () => new Set(state.amazonCharges.map((c) => c.paymentId).filter(Boolean));
+      const pending = () => state.amazonCharges.filter((c) => !c.ignored && !c.paymentId);
+      if (path === '/amazon/import') {
+        let imported = 0;
+        let alreadyPresent = 0;
+        const charges = body.charges as {
+          orderNumber: string;
+          date: string;
+          amount: number;
+          paymentMethod?: string;
+        }[];
+        const items = new Map<string, AmazonCharge['items']>(
+          (
+            body.orders as { orderNumber: string; items: { title: string; price?: number }[] }[]
+          ).map((o) => [
+            o.orderNumber,
+            o.items.map((i) => ({ title: i.title, quantity: 1, price: i.price ?? null })),
+          ]),
+        );
+        for (const c of charges.filter((x) => x.amount > 0)) {
+          const exists = state.amazonCharges.some(
+            (x) =>
+              x.orderNumber === c.orderNumber && x.chargeDate === c.date && x.amount === c.amount,
+          );
+          if (exists) {
+            alreadyPresent++;
+            continue;
+          }
+          imported++;
+          state.amazonCharges.push({
+            id: newId(),
+            orderNumber: c.orderNumber,
+            chargeDate: c.date,
+            amount: c.amount,
+            paymentMethod: c.paymentMethod ?? null,
+            items: items.get(c.orderNumber) ?? [],
+            paymentId: null,
+            ignored: false,
+          });
+        }
+        return json({
+          imported,
+          alreadyPresent,
+          refundsSkipped: charges.filter((x) => x.amount <= 0).length,
+          pending: pending().length,
+        });
+      }
+      if (path === '/amazon/reconciliation' && method === 'GET') {
+        const charges = pending();
+        const taken = linked();
+        const payments = charges.length
+          ? state.payments
+              .filter((p) => /amazon|amzn/i.test(p.description) && !taken.has(p.id))
+              .sort((a, b) => a.date.localeCompare(b.date))
+          : [];
+        const used = new Set<string>();
+        const matches = charges.flatMap((c) => {
+          const candidates = payments.filter((p) => {
+            const days = dayNumber(p.date) - dayNumber(c.chargeDate);
+            return p.amount === c.amount && days >= -3 && days <= 7 && !used.has(p.id);
+          });
+          if (!candidates.length) return [];
+          used.add(candidates[0].id);
+          return [
+            { chargeId: c.id, paymentId: candidates[0].id, isUncertain: candidates.length > 1 },
+          ];
+        });
+        return json({
+          charges: charges.map((c) => ({
+            id: c.id,
+            orderNumber: c.orderNumber,
+            chargeDate: c.chargeDate,
+            amount: c.amount,
+            paymentMethod: c.paymentMethod,
+            items: c.items,
+            suggestedCategoryId: null,
+          })),
+          payments: payments.map((p) => ({
+            id: p.id,
+            description: p.description,
+            date: p.date.slice(0, 10),
+            amount: p.amount,
+            paymentCategoryId: p.paymentCategoryId,
+            category: p.category,
+          })),
+          matches,
+        });
+      }
+      if (path === '/amazon/reconciliation' && method === 'POST') {
+        const undo = {
+          payments: [] as unknown[],
+          linkedChargeIds: [] as string[],
+          ignoredChargeIds: [] as string[],
+        };
+        let categoriesChanged = 0;
+        for (const a of body.assignments as {
+          paymentId: string;
+          chargeId: string | null;
+          categoryId: string | null;
+        }[]) {
+          const payment = state.payments.find((p) => p.id === a.paymentId)!;
+          undo.payments.push({
+            paymentId: payment.id,
+            paymentCategoryId: payment.paymentCategoryId,
+            description: payment.description,
+          });
+          if (a.categoryId && a.categoryId !== payment.paymentCategoryId) {
+            payment.paymentCategoryId = a.categoryId;
+            payment.category = state.categories.find((c) => c.id === a.categoryId)!.name;
+            categoriesChanged++;
+          }
+          const charge = state.amazonCharges.find((c) => c.id === a.chargeId);
+          if (charge) {
+            charge.paymentId = payment.id;
+            undo.linkedChargeIds.push(charge.id);
+            if (body.updateDescriptions && charge.items.length)
+              payment.description = `Amazon - ${charge.items[0].title}${charge.items.length > 1 ? ` (+${charge.items.length - 1})` : ''}`;
+          }
+        }
+        for (const id of body.ignoredChargeIds as string[]) {
+          state.amazonCharges.find((c) => c.id === id)!.ignored = true;
+          undo.ignoredChargeIds.push(id);
+        }
+        return json({
+          linked: undo.linkedChargeIds.length,
+          categoriesChanged,
+          ignored: undo.ignoredChargeIds.length,
+          undo,
+        });
+      }
+      if (path === '/amazon/reconciliation/undo') {
+        for (const snapshot of body.payments as {
+          paymentId: string;
+          paymentCategoryId: string;
+          description: string;
+        }[]) {
+          const payment = state.payments.find((p) => p.id === snapshot.paymentId);
+          if (!payment) continue;
+          payment.paymentCategoryId = snapshot.paymentCategoryId;
+          payment.category =
+            state.categories.find((c) => c.id === snapshot.paymentCategoryId)?.name ??
+            payment.category;
+          payment.description = snapshot.description;
+        }
+        for (const charge of state.amazonCharges) {
+          if ((body.linkedChargeIds as string[]).includes(charge.id)) charge.paymentId = null;
+          if ((body.ignoredChargeIds as string[]).includes(charge.id)) charge.ignored = false;
+        }
+        return noContent();
+      }
     }
 
     // ── categories ──

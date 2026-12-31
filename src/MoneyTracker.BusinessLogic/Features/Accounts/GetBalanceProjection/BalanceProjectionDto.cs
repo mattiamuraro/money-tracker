@@ -3,7 +3,7 @@ namespace MoneyTracker.BusinessLogic.Features.Accounts.GetBalanceProjection;
 /// <summary>
 /// Projection at a date: starting balance (every non-investment account, at the reference date)
 /// + transactions recorded after the reference date + pending forecasts up to the end date
-/// + every open receivable - what is left of the monthly budgets.
+/// + every open receivable + the current value of the investments - what is left of the monthly budgets.
 /// </summary>
 public class BalanceProjectionDto
 {
@@ -31,8 +31,16 @@ public class BalanceProjectionDto
     public decimal OpenReceivables { get; set; }
 
     /// <summary>
-    /// Part of the monthly budgets not yet eroded by the payments and forecast expenses of their
-    /// categories: the generic spending still expected up to the end date.
+    /// Investment accounts, kept as they are up to the end date: current market value, or invested capital
+    /// when <see cref="InvestmentsAtInvestedAmount"/> (accounts without it fall back to the market value).
+    /// </summary>
+    public decimal Investments { get; set; }
+
+    public bool InvestmentsAtInvestedAmount { get; set; }
+
+    /// <summary>
+    /// Part of the monthly budgets not yet eroded by the payments recorded in their categories
+    /// (forecasts never erode it): the generic spending still expected up to the end date.
     /// </summary>
     public decimal BudgetReserve { get; set; }
 
@@ -57,7 +65,7 @@ public class BudgetProjectionLineDto
     /// <summary>Budget for the projected period (every month from the reference date to the end date, always whole months).</summary>
     public decimal Budgeted { get; set; }
 
-    /// <summary>Recorded payments and counted forecast expenses of the budget categories in those months.</summary>
+    /// <summary>Payments recorded in the budget categories in those months, excluding the ones registered from a forecast.</summary>
     public decimal Consumed { get; set; }
 
     /// <summary>What is left, month by month never below zero: added to the projected expenses.</summary>

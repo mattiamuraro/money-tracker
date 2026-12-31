@@ -48,7 +48,7 @@ public class GetBalanceProjectionQueryHandlerTests
     }
 
     [Fact]
-    public async Task Handle_SubtractsCreditCardDebt_AndIgnoresInvestments()
+    public async Task Handle_SubtractsCreditCardDebt_AndAddsInvestmentsSeparately()
     {
         using var db = CreateDb();
         db.Accounts.AddRange(
@@ -62,7 +62,29 @@ public class GetBalanceProjectionQueryHandlerTests
 
         Assert.Equal(3, result.AccountCount);
         Assert.Equal(1850m, result.StartingBalance);
-        Assert.Equal(1850m, result.ProjectedBalance);
+        Assert.Equal(10000m, result.Investments);
+        Assert.Equal(1850m + 10000m, result.ProjectedBalance);
+        Assert.False(result.InvestmentsAtInvestedAmount);
+    }
+
+    [Fact]
+    public async Task Handle_WithInvestedValuation_UsesTheInvestedCapital_FallingBackToTheMarketValue()
+    {
+        using var db = CreateDb();
+        var etf = AccountTestData.Account(AccountType.InvestmentId, 12000m, Reference);
+        etf.InvestedAmount = 9000m;
+        db.Accounts.AddRange(
+            AccountTestData.Account(AccountType.CheckingId, 1000m, Reference),
+            etf,
+            AccountTestData.Account(AccountType.InvestmentId, 500m, Reference));
+        await db.SaveChangesAsync();
+
+        var result = await new GetBalanceProjectionQueryHandler(db, Time)
+            .Handle(new GetBalanceProjectionQuery(new DateOnly(2026, 12, 31), useInvestedAmount: true), CancellationToken.None);
+
+        Assert.True(result.InvestmentsAtInvestedAmount);
+        Assert.Equal(9500m, result.Investments);
+        Assert.Equal(1000m + 9500m, result.ProjectedBalance);
     }
 
     [Fact]
@@ -245,7 +267,8 @@ public class GetBalanceProjectionQueryHandlerTests
             });
         db.Payments.AddRange(
             new Payment { Id = Guid.CreateVersion7(), Description = "Before", Amount = 200m, PaymentCategoryId = food, Date = new DateTime(2026, 12, 5) },
-            new Payment { Id = Guid.CreateVersion7(), Description = "After", Amount = 100m, PaymentCategoryId = food, Date = new DateTime(2026, 12, 20) });
+            new Payment { Id = Guid.CreateVersion7(), Description = "After", Amount = 100m, PaymentCategoryId = food, Date = new DateTime(2026, 12, 20) },
+            new Payment { Id = Guid.CreateVersion7(), Description = "Recorded forecast", Amount = 50m, PaymentCategoryId = food, Date = new DateTime(2026, 12, 21), ForecastOccurrenceId = Guid.CreateVersion7() });
         var weekly = Occurrence(350m, new DateOnly(2026, 12, 22), isIncome: false);
         weekly.PaymentCategoryId = home;
         db.ForecastOccurrences.Add(weekly);
@@ -253,16 +276,18 @@ public class GetBalanceProjectionQueryHandlerTests
 
         var result = await Project(db);
 
-        Assert.Equal(200m, result.BudgetReserve);
+        // Food: 500 - (200 + 100) recorded outside the forecasts; Home: the forecast does not erode it.
+        Assert.Equal(200m + 300m, result.BudgetReserve);
         Assert.Equal(["Food", "Home"], result.Budgets.Select(b => b.Name));
         Assert.Equal(200m, result.Budgets[0].Reserve);
         Assert.Equal(300m, result.Budgets[0].Consumed);
-        Assert.Equal(0m, result.Budgets[1].Reserve);
-        Assert.Equal(3000m - 100m - 350m - 200m, result.ProjectedBalance);
+        Assert.Equal(300m, result.Budgets[1].Reserve);
+        Assert.Equal(0m, result.Budgets[1].Consumed);
+        Assert.Equal(3000m - 100m - 50m - 350m - 500m, result.ProjectedBalance);
     }
 
     [Fact]
-    public async Task Handle_EstimatedRecurrencesBeyondTheWindow_ErodeTheBudgets()
+    public async Task Handle_EstimatedRecurrencesBeyondTheWindow_DoNotErodeTheBudgets()
     {
         using var db = CreateDb();
         var food = Guid.CreateVersion7();
@@ -291,9 +316,9 @@ public class GetBalanceProjectionQueryHandlerTests
         var result = await new GetBalanceProjectionQueryHandler(db, Time)
             .Handle(new GetBalanceProjectionQuery(new DateOnly(2027, 3, 31)), CancellationToken.None);
 
-        // Dec (from the 16th, whole budget), Jan, Feb: 500 each; Mar: 500 - 200 estimated.
+        // Dec (from the 16th, whole budget), Jan, Feb, Mar: 500 each, on top of the 200 estimated.
         Assert.Equal(200m, result.PendingExpenses);
-        Assert.Equal(1800m, result.BudgetReserve);
-        Assert.Equal(5000m - 200m - 1800m, result.ProjectedBalance);
+        Assert.Equal(2000m, result.BudgetReserve);
+        Assert.Equal(5000m - 200m - 2000m, result.ProjectedBalance);
     }
 }

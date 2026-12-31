@@ -372,4 +372,40 @@
   <data name="BudgetNotFound" xml:space="preserve">
     <value>Budget con id {0} non trovato.</value>
   </data>
+  <data name="AmazonImportEmpty" xml:space="preserve">
+    <value>L'export di Amazon non contiene addebiti.</value>
+  </data>
+  <data name="AmazonImportTooLarge" xml:space="preserve">
+    <value>L'export di Amazon è troppo grande: al massimo {0} elementi.</value>
+  </data>
+  <data name="AmazonOrderNumberInvalid" xml:space="preserve">
+    <value>"{0}" non è un numero d'ordine Amazon valido.</value>
+  </data>
+  <data name="AmazonChargeDateInvalid" xml:space="preserve">
+    <value>Un addebito Amazon ha una data non valida.</value>
+  </data>
+  <data name="AmazonReconciliationEmpty" xml:space="preserve">
+    <value>Non c'è niente da salvare.</value>
+  </data>
+  <data name="AmazonReconciliationInvalid" xml:space="preserve">
+    <value>La riconciliazione contiene identificativi non validi.</value>
+  </data>
+  <data name="AmazonReconciliationDuplicate" xml:space="preserve">
+    <value>Una spesa o un addebito Amazon compare più di una volta.</value>
+  </data>
+  <data name="AmazonPaymentAlreadyReconciled" xml:space="preserve">
+    <value>Una spesa è già collegata a un addebito Amazon. Ricarica e riprova.</value>
+  </data>
+  <data name="AmazonChargeNotPending" xml:space="preserve">
+    <value>Un addebito Amazon non esiste più o è già stato riconciliato. Ricarica e riprova.</value>
+  </data>
+  <data name="AmazonCategoryNotFound" xml:space="preserve">
+    <value>Una o più categorie selezionate non esistono.</value>
+  </data>
+  <data name="ProjectionBenchmarkUnavailable" xml:space="preserve">
+    <value>Inserisci i saldi dei conti prima di salvare un obiettivo annuale.</value>
+  </data>
+  <data name="ProjectionBenchmarkNotFound" xml:space="preserve">
+    <value>Nessun obiettivo salvato per il {0}.</value>
+  </data>
 </root>

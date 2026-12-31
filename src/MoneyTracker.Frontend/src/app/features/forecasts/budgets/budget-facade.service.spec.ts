@@ -23,7 +23,6 @@ const budget = (id: string, extra: Partial<Budget>): Budget => ({
   categories: [],
   month: '2026-12-01',
   spent: 0,
-  planned: 0,
   remaining: 0,
   ...extra,
 });
@@ -36,7 +35,6 @@ describe('BudgetFacadeService', () => {
         monthlyAmount: 500,
         categories: [{ id: 'Food', name: 'Food' }],
         spent: 300,
-        planned: 50,
         remaining: 150,
       }),
       budget('Generic', {

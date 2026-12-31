@@ -138,7 +138,7 @@ public class BudgetHandlerTests
     }
 
     [Fact]
-    public async Task Get_ReturnsCurrentMonthConsumption()
+    public async Task Get_ReturnsCurrentMonthConsumption_OutsideTheForecasts()
     {
         using var db = InMemoryDbContextFactory.Create();
         var food = Category(db, "Food");
@@ -149,7 +149,8 @@ public class BudgetHandlerTests
             new Payment { Id = Guid.CreateVersion7(), Description = "Shop", Amount = 120m, PaymentCategoryId = food.Id, Date = new DateTime(2026, 12, 2) },
             new Payment { Id = Guid.CreateVersion7(), Description = "Dinner", Amount = 80m, PaymentCategoryId = restaurants.Id, Date = new DateTime(2026, 12, 14, 21, 0, 0) },
             new Payment { Id = Guid.CreateVersion7(), Description = "Last month", Amount = 999m, PaymentCategoryId = food.Id, Date = new DateTime(2026, 11, 30) },
-            new Payment { Id = Guid.CreateVersion7(), Description = "Home", Amount = 999m, PaymentCategoryId = home.Id, Date = new DateTime(2026, 12, 5) });
+            new Payment { Id = Guid.CreateVersion7(), Description = "Home", Amount = 999m, PaymentCategoryId = home.Id, Date = new DateTime(2026, 12, 5) },
+            new Payment { Id = Guid.CreateVersion7(), Description = "Recorded forecast", Amount = 999m, PaymentCategoryId = food.Id, Date = new DateTime(2026, 12, 6), ForecastOccurrenceId = Guid.CreateVersion7() });
         db.ForecastOccurrences.AddRange(
             new ForecastOccurrence { Id = Guid.CreateVersion7(), Description = "Weekly shop", Amount = 150m, PaymentCategoryId = food.Id, ExpectedDate = new DateOnly(2026, 12, 20) },
             new ForecastOccurrence { Id = Guid.CreateVersion7(), Description = "Past", Amount = 999m, PaymentCategoryId = food.Id, ExpectedDate = new DateOnly(2026, 12, 13) },
@@ -160,8 +161,8 @@ public class BudgetHandlerTests
 
         Assert.Equal(new DateOnly(2026, 12, 1), budget.Month);
         Assert.Equal(["Food", "Restaurants"], budget.Categories.Select(c => c.Name));
+        // Forecasts, pending or recorded, come on top of the budget.
         Assert.Equal(200m, budget.Spent);
-        Assert.Equal(150m, budget.Planned);
-        Assert.Equal(150m, budget.Remaining);
+        Assert.Equal(300m, budget.Remaining);
     }
 }

@@ -1,6 +1,7 @@
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using MoneyTracker.BusinessLogic.Features.Accounts;
+using MoneyTracker.BusinessLogic.Features.Amazon;
 using MoneyTracker.BusinessLogic.Features.Auth;
 using MoneyTracker.BusinessLogic.Features.Budgets;
 using MoneyTracker.BusinessLogic.Features.ForecastExpenses;
@@ -39,6 +40,7 @@ public static class BusinessLogicServiceCollectionExtensions
         services = services.AddAccountsFeatureServices();
         services = services.AddReceivablesFeatureServices();
         services = services.AddBudgetsFeatureServices();
+        services = services.AddAmazonFeatureServices();
 
         return services;
     }
