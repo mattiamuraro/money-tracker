@@ -7,7 +7,7 @@ import { BalanceProjection } from './account.models';
 
 /**
  * Projected cash at month end: starting balances + movements recorded after the balance date
- * + pending forecasts. `compact` hides the breakdown (overview page).
+ * + pending forecasts + open receivables - what is left of the monthly budgets. `compact` hides the breakdown (overview page).
  */
 @Component({
   selector: 'app-balance-projection-card',
@@ -107,12 +107,46 @@ import { BalanceProjection } from './account.models';
                   + {{ p.openReceivables | currency: 'EUR' : 'symbol' : '1.2-2' }}
                 </dd>
               </div>
+              @if (p.budgets.length) {
+                <div>
+                  <dt>{{ 'projection.budgetReserve' | t }}</dt>
+                  <dd class="is-negative">
+                    − {{ p.budgetReserve | currency: 'EUR' : 'symbol' : '1.2-2' }}
+                  </dd>
+                </div>
+                @for (line of p.budgets; track line.budgetId) {
+                  <div class="projection-subline">
+                    <dt>
+                      {{ line.name }}
+                      <span class="projection-subline-detail">{{
+                        'projection.budgetLine'
+                          | t
+                            : {
+                                consumed:
+                                  (line.consumed | currency: 'EUR' : 'symbol' : '1.0-0') ?? '',
+                                budgeted:
+                                  (line.budgeted | currency: 'EUR' : 'symbol' : '1.0-0') ?? '',
+                              }
+                      }}</span>
+                    </dt>
+                    <dd>{{ line.reserve | currency: 'EUR' : 'symbol' : '1.2-2' }}</dd>
+                  </div>
+                }
+              }
               <div class="projection-total">
                 <dt>{{ 'projection.projected' | t }}</dt>
                 <dd>{{ p.projectedBalance | currency: 'EUR' : 'symbol' : '1.2-2' }}</dd>
               </div>
             </dl>
             <p class="field-hint">{{ 'projection.explain' | t }}</p>
+            @if (!p.budgets.length) {
+              <p class="field-hint">
+                {{ 'projection.noBudgets' | t }}
+                <a routerLink="/forecasts" [queryParams]="{ tab: 'budgets' }">{{
+                  'projection.setBudgets' | t
+                }}</a>
+              </p>
+            }
           }
 
           @if (mixedDates()) {
@@ -122,6 +156,12 @@ import { BalanceProjection } from './account.models';
                   | t: { date: (p.oldestBalanceDate | date: 'd MMM yyyy') ?? '' }
               }}
             </p>
+          }
+          @if (compact() && p.budgetReserve > 0) {
+            <span class="widget-footnote">{{
+              'projection.budgetIncluded'
+                | t: { amount: (p.budgetReserve | currency: 'EUR' : 'symbol' : '1.2-2') ?? '' }
+            }}</span>
           }
           @if (p.exceedsForecastWindow) {
             <p class="field-hint projection-warning">{{ 'projection.beyondWindow' | t }}</p>

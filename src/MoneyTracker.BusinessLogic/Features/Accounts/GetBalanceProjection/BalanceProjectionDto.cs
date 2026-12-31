@@ -3,7 +3,7 @@ namespace MoneyTracker.BusinessLogic.Features.Accounts.GetBalanceProjection;
 /// <summary>
 /// Projection at a date: starting balance (every non-investment account, at the reference date)
 /// + transactions recorded after the reference date + pending forecasts up to the end date
-/// + every open receivable.
+/// + every open receivable - what is left of the monthly budgets.
 /// </summary>
 public class BalanceProjectionDto
 {
@@ -30,6 +30,15 @@ public class BalanceProjectionDto
     /// <summary>Every open receivable started by the end date, whatever its expected close date.</summary>
     public decimal OpenReceivables { get; set; }
 
+    /// <summary>
+    /// Part of the monthly budgets not yet eroded by the payments and forecast expenses of their
+    /// categories: the generic spending still expected up to the end date.
+    /// </summary>
+    public decimal BudgetReserve { get; set; }
+
+    /// <summary>Contribution of each budget to <see cref="BudgetReserve"/>.</summary>
+    public List<BudgetProjectionLineDto> Budgets { get; set; } = [];
+
     /// <summary>Null when there is no starting balance or the end date is before the reference date.</summary>
     public decimal? ProjectedBalance { get; set; }
 
@@ -38,4 +47,19 @@ public class BalanceProjectionDto
 
     /// <summary>The end date is after the generated forecast occurrences: later recurrences are estimated from the definitions.</summary>
     public bool ExceedsForecastWindow { get; set; }
+}
+
+public class BudgetProjectionLineDto
+{
+    public Guid BudgetId { get; set; }
+    public required string Name { get; set; }
+
+    /// <summary>Budget for the projected period (every month from the reference date to the end date, always whole months).</summary>
+    public decimal Budgeted { get; set; }
+
+    /// <summary>Recorded payments and counted forecast expenses of the budget categories in those months.</summary>
+    public decimal Consumed { get; set; }
+
+    /// <summary>What is left, month by month never below zero: added to the projected expenses.</summary>
+    public decimal Reserve { get; set; }
 }

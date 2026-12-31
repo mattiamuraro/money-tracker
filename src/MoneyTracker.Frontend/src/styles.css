@@ -1791,6 +1791,9 @@ select.language-switcher {
   .page-tab {
     flex: 1;
     justify-content: center;
+    gap: 6px;
+    min-width: 0;
+    padding: 9px 8px;
   }
 
   .callout {
@@ -2042,4 +2045,153 @@ select.language-switcher {
   .projection-pair {
     grid-template-columns: 1fr;
   }
+}
+
+/* ── Budgets ────────────────────────────────────────────── */
+
+.budget-categories {
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.category-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 4px;
+}
+
+.category-chip {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 10px;
+  border: 1px solid var(--border-strong);
+  border-radius: 999px;
+  color: var(--text-soft);
+  font-size: 0.85rem;
+  cursor: pointer;
+  user-select: none;
+}
+
+.category-chip input {
+  position: absolute;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.category-chip:focus-within {
+  box-shadow: 0 0 0 3px var(--accent-soft);
+}
+
+.category-chip.is-selected {
+  border-color: var(--accent-strong);
+  background: var(--accent-soft);
+  color: var(--accent);
+}
+
+.category-chip.is-taken {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+.category-chip-owner {
+  color: var(--text-muted);
+  font-size: 0.72rem;
+}
+
+.budget-list {
+  display: grid;
+  gap: 12px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.budget-item {
+  display: grid;
+  gap: 8px;
+  padding: 12px 14px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+}
+
+.budget-item.row-editing {
+  border-color: var(--accent-strong);
+}
+
+.budget-item-heading {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 12px;
+}
+
+.budget-bar {
+  display: flex;
+  height: 8px;
+  overflow: hidden;
+  border-radius: 999px;
+  background: var(--surface-hover);
+}
+
+.budget-bar-spent {
+  background: var(--accent-strong);
+}
+
+.budget-bar-planned {
+  background: var(--accent-soft);
+  background-image: repeating-linear-gradient(
+    45deg,
+    transparent 0 4px,
+    rgba(139, 92, 246, 0.35) 4px 8px
+  );
+}
+
+.budget-item.is-over .budget-bar-spent {
+  background: var(--expense);
+}
+
+.budget-figures {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+  margin: 0;
+}
+
+.budget-figures dt {
+  color: var(--text-muted);
+  font-size: 0.78rem;
+}
+
+.budget-figures dd {
+  margin: 0;
+  font-variant-numeric: tabular-nums;
+}
+
+.budget-figures dd.is-negative {
+  color: var(--expense);
+}
+
+.budget-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.budget-unassigned {
+  margin-top: 16px;
+}
+
+.projection-breakdown .projection-subline {
+  padding-left: 12px;
+  color: var(--text-muted);
+  font-size: 0.85rem;
+}
+
+.projection-subline-detail {
+  margin-left: 6px;
+  font-size: 0.78rem;
 }

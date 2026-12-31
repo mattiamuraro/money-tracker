@@ -1,3 +1,5 @@
+import { BudgetProjectionLine } from '../forecasts/budgets/budget.models';
+
 /** Codes of the seeded account types (see AccountType on the API). */
 export type AccountTypeCode = 'CHK' | 'CARD' | 'CASH' | 'INV';
 
@@ -47,6 +49,9 @@ export interface BalanceProjection {
   pendingExpenses: number;
   /** Every open receivable, whatever its expected close date. */
   openReceivables: number;
+  /** What is left of the monthly budgets: generic spending still expected. */
+  budgetReserve: number;
+  budgets: BudgetProjectionLine[];
   projectedBalance: number | null;
   endsBeforeReference: boolean;
   exceedsForecastWindow: boolean;

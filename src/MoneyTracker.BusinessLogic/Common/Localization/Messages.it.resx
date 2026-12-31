@@ -348,4 +348,28 @@
   <data name="ReceivableNotFound" xml:space="preserve">
     <value>Credito con id {0} non trovato.</value>
   </data>
+  <data name="BudgetNameRequired" xml:space="preserve">
+    <value>Il nome del budget è obbligatorio.</value>
+  </data>
+  <data name="BudgetNameTooLong" xml:space="preserve">
+    <value>Il nome del budget non può superare 100 caratteri.</value>
+  </data>
+  <data name="BudgetAmountPositive" xml:space="preserve">
+    <value>Il budget mensile deve essere maggiore di zero.</value>
+  </data>
+  <data name="BudgetCategoriesRequired" xml:space="preserve">
+    <value>Seleziona almeno una categoria per il budget.</value>
+  </data>
+  <data name="BudgetCategoryNotFound" xml:space="preserve">
+    <value>Una o più categorie selezionate non esistono.</value>
+  </data>
+  <data name="BudgetCategoryInUse" xml:space="preserve">
+    <value>Queste categorie appartengono già a un altro budget: {0}.</value>
+  </data>
+  <data name="BudgetIdRequired" xml:space="preserve">
+    <value>L'id del budget è obbligatorio.</value>
+  </data>
+  <data name="BudgetNotFound" xml:space="preserve">
+    <value>Budget con id {0} non trovato.</value>
+  </data>
 </root>

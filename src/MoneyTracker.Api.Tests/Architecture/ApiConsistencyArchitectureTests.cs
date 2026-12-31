@@ -59,6 +59,7 @@ public class ApiConsistencyArchitectureTests
     [InlineData("Endpoints/ForecastExpenses/ForecastExpenseEndpoints.cs")]
     [InlineData("Endpoints/Accounts/AccountEndpoints.cs")]
     [InlineData("Endpoints/Receivables/ReceivableEndpoints.cs")]
+    [InlineData("Endpoints/Budgets/BudgetEndpoints.cs")]
     [InlineData("Endpoints/Auth/AuthEndpoints.cs")]
     public void EndpointSlices_Should_Use_Shared_MapApiGroup_Convention(string relativePath)
     {
@@ -76,6 +77,7 @@ public class ApiConsistencyArchitectureTests
     [InlineData("Endpoints/ForecastExpenses/ForecastExpenseEndpoints.cs")]
     [InlineData("Endpoints/Accounts/AccountEndpoints.cs")]
     [InlineData("Endpoints/Receivables/ReceivableEndpoints.cs")]
+    [InlineData("Endpoints/Budgets/BudgetEndpoints.cs")]
     public void Protected_EndpointSlices_Should_Use_Shared_ReadAccess_Convention(string relativePath)
     {
         var content = ReadApiFile(relativePath);
@@ -91,6 +93,7 @@ public class ApiConsistencyArchitectureTests
     [InlineData("Endpoints/ForecastExpenses/ForecastExpenseEndpoints.cs")]
     [InlineData("Endpoints/Accounts/AccountEndpoints.cs")]
     [InlineData("Endpoints/Receivables/ReceivableEndpoints.cs")]
+    [InlineData("Endpoints/Budgets/BudgetEndpoints.cs")]
     public void Mutable_EndpointSlices_Should_Use_Shared_WriteAccess_Convention(string relativePath)
     {
         var content = ReadApiFile(relativePath);

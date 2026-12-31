@@ -1,15 +1,18 @@
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { CurrencyPipe, DatePipe } from '@angular/common';
 import { FormsModule } from '@angular/forms';
-import { RouterLink } from '@angular/router';
+import { ActivatedRoute, RouterLink } from '@angular/router';
 import { I18nService } from '../../i18n/i18n.service';
 import { TranslatePipe } from '../../i18n/translate.pipe';
 import { TranslationKey } from '../../i18n/translations/en';
 import { PaymentFacadeService } from '../payments/payment-facade.service';
+import { BudgetFacadeService } from './budgets/budget-facade.service';
+import { ForecastBudgetsPanelComponent } from './budgets/forecast-budgets-panel.component';
 import { ForecastFacadeService } from './forecast-facade.service';
 import { ForecastExpenseDefinition, ForecastIncomeDefinition } from './forecast.models';
 
-type ForecastPageTab = 'expenses' | 'incomes';
+const tabs = ['expenses', 'incomes', 'budgets'] as const;
+type ForecastPageTab = (typeof tabs)[number];
 
 /** Case- and accent-insensitive form used by the definition search. */
 const normalize = (value: string | null | undefined) =>
@@ -29,15 +32,31 @@ const matches = (query: string, ...fields: (string | null | undefined)[]) => {
   selector: 'app-forecasts-page',
   templateUrl: './forecasts-page.component.html',
   standalone: true,
-  imports: [CurrencyPipe, DatePipe, FormsModule, RouterLink, TranslatePipe],
+  imports: [
+    CurrencyPipe,
+    DatePipe,
+    FormsModule,
+    RouterLink,
+    TranslatePipe,
+    ForecastBudgetsPanelComponent,
+  ],
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class ForecastsPageComponent {
   readonly forecastFacade = inject(ForecastFacadeService);
   readonly paymentFacade = inject(PaymentFacadeService);
+  readonly budgetFacade = inject(BudgetFacadeService);
   private readonly i18n = inject(I18nService);
 
-  readonly activeTab = signal<ForecastPageTab>('expenses');
+  /** `?tab=budgets` opens a tab directly (e.g. from the projection card). */
+  readonly activeTab = signal<ForecastPageTab>(
+    tabs.find((tab) => tab === inject(ActivatedRoute).snapshot.queryParamMap.get('tab')) ??
+      'expenses',
+  );
+
+  constructor() {
+    void this.budgetFacade.load();
+  }
   readonly windowOptions: { days: number; label: TranslationKey }[] = [
     { days: 30, label: 'forecasts.window30' },
     { days: 90, label: 'forecasts.window90' },
@@ -90,7 +109,8 @@ export class ForecastsPageComponent {
   onTabKeydown(event: KeyboardEvent): void {
     if (event.key !== 'ArrowLeft' && event.key !== 'ArrowRight') return;
     event.preventDefault();
-    const next: ForecastPageTab = this.activeTab() === 'expenses' ? 'incomes' : 'expenses';
+    const step = event.key === 'ArrowRight' ? 1 : tabs.length - 1;
+    const next = tabs[(tabs.indexOf(this.activeTab()) + step) % tabs.length];
     this.setActiveTab(next);
     document.getElementById(`tab-forecast-${next}`)?.focus();
   }

@@ -124,9 +124,17 @@ interface Receivable {
   closedDate: string | null;
 }
 
+interface Budget {
+  id: string;
+  name: string;
+  monthlyAmount: number;
+  categoryIds: string[];
+}
+
 interface MockState {
   accounts: Account[];
   receivables: Receivable[];
+  budgets: Budget[];
   categories: Category[];
   payments: Payment[];
   incomes: Income[];
@@ -153,6 +161,7 @@ function buildState(empty: boolean): MockState {
     return {
       accounts: [],
       receivables: [],
+      budgets: [],
       categories: [],
       payments: [],
       incomes: [],
@@ -229,6 +238,7 @@ function buildState(empty: boolean): MockState {
         closedDate: null,
       },
     ],
+    budgets: [],
     categories,
     payments: [
       payment('Esselunga', 'cat-food', 84.35, day(2)),
@@ -441,6 +451,8 @@ export async function installMockApi(page: Page, options: MockApiOptions = {}): 
             pendingIncome: 0,
             pendingExpenses: 0,
             openReceivables: 0,
+            budgetReserve: 0,
+            budgets: [],
             projectedBalance: null,
             endsBeforeReference: false,
             exceedsForecastWindow: false,
@@ -463,6 +475,43 @@ export async function installMockApi(page: Page, options: MockApiOptions = {}): 
         const openReceivables = total(
           state.receivables.filter((r) => !r.closedDate && r.startDate <= endDate),
         );
+        // Same rule as the API: per month, the budget minus payments (whole month) and counted
+        // forecast expenses of its categories, never below zero; budgets always run to the end of the month.
+        const budgets = state.budgets.map((b) => {
+          const inBudget = (categoryId: string | null) =>
+            !!categoryId && b.categoryIds.includes(categoryId);
+          let budgeted = 0;
+          let consumed = 0;
+          let reserve = 0;
+          const first = new Date(`${referenceDate}T00:00:00`);
+          first.setDate(first.getDate() + 1);
+          for (
+            let cursor = new Date(first.getFullYear(), first.getMonth(), 1);
+            isoDate(cursor) <= endDate;
+            cursor = new Date(cursor.getFullYear(), cursor.getMonth() + 1, 1)
+          ) {
+            const monthStart = isoDate(cursor);
+            const monthEnd = isoDate(new Date(cursor.getFullYear(), cursor.getMonth() + 1, 0));
+            const periodEnd = monthEnd < endDate ? monthEnd : endDate;
+            const share = b.monthlyAmount;
+            const inMonth = (date: string) =>
+              date.slice(0, 10) >= monthStart && date.slice(0, 10) <= periodEnd;
+            const monthConsumed =
+              total(
+                state.payments.filter((p) => inBudget(p.paymentCategoryId) && inMonth(p.date)),
+              ) +
+              total(
+                pending.filter(
+                  (o) => !o.isIncome && inBudget(o.paymentCategoryId) && inMonth(o.expectedDate),
+                ),
+              );
+            budgeted += share;
+            consumed += monthConsumed;
+            reserve += Math.max(0, share - monthConsumed);
+          }
+          return { budgetId: b.id, name: b.name, budgeted, consumed, reserve };
+        });
+        const budgetReserve = total(budgets.map((b) => ({ amount: b.reserve })));
         return json({
           endDate,
           referenceDate,
@@ -474,13 +523,16 @@ export async function installMockApi(page: Page, options: MockApiOptions = {}): 
           pendingIncome,
           pendingExpenses,
           openReceivables,
+          budgetReserve,
+          budgets,
           projectedBalance:
             startingBalance +
             recordedIncome -
             recordedExpenses +
             pendingIncome -
             pendingExpenses +
-            openReceivables,
+            openReceivables -
+            budgetReserve,
           endsBeforeReference: endDate < referenceDate,
           exceedsForecastWindow: false,
         });
@@ -542,6 +594,89 @@ export async function installMockApi(page: Page, options: MockApiOptions = {}): 
         state.receivables = state.receivables.filter((r) => r.id !== id);
         return noContent();
       }
+    }
+
+    // ── budgets ──
+    if (segments[0] === 'budgets') {
+      const id = segments[1];
+      const action = segments[2];
+      const now = new Date();
+      const today = isoDate(now);
+      const monthStart = isoDate(new Date(now.getFullYear(), now.getMonth(), 1));
+      const monthEnd = isoDate(new Date(now.getFullYear(), now.getMonth() + 1, 0));
+      const sumOf = (items: { amount: number }[]) => items.reduce((t, i) => t + i.amount, 0);
+      if (method === 'GET') {
+        return json(
+          [...state.budgets]
+            .sort((a, b) => a.name.localeCompare(b.name))
+            .map((b) => {
+              const spent = sumOf(
+                state.payments.filter(
+                  (p) =>
+                    b.categoryIds.includes(p.paymentCategoryId) &&
+                    p.date.slice(0, 10) >= monthStart &&
+                    p.date.slice(0, 10) <= monthEnd,
+                ),
+              );
+              const planned = sumOf(
+                state.occurrences.filter(
+                  (o) =>
+                    !o.isIncome &&
+                    !!o.paymentCategoryId &&
+                    b.categoryIds.includes(o.paymentCategoryId) &&
+                    o.expectedDate >= today &&
+                    o.expectedDate <= monthEnd,
+                ),
+              );
+              return {
+                id: b.id,
+                name: b.name,
+                monthlyAmount: b.monthlyAmount,
+                categories: state.categories
+                  .filter((c) => b.categoryIds.includes(c.id))
+                  .map((c) => ({ id: c.id, name: c.name }))
+                  .sort((x, y) => x.name.localeCompare(y.name)),
+                month: monthStart,
+                spent,
+                planned,
+                remaining: b.monthlyAmount - spent - planned,
+              };
+            }),
+        );
+      }
+      const taken = (categoryIds: string[], budgetId?: string) =>
+        state.budgets.some(
+          (b) => b.id !== budgetId && b.categoryIds.some((c) => categoryIds.includes(c)),
+        );
+      if (method === 'POST' && !id) {
+        if (taken(body.categoryIds))
+          return problem(route, 409, 'Conflict', 'Categories already in another budget.');
+        const created: Budget = {
+          id: newId(),
+          name: body.name,
+          monthlyAmount: Number(body.monthlyAmount),
+          categoryIds: body.categoryIds,
+        };
+        state.budgets.push(created);
+        return json(created.id, 201);
+      }
+      const budget = state.budgets.find((b) => b.id === id);
+      if (!budget) return problem(route, 404, 'Not Found', 'Budget not found.');
+      if (method === 'PUT') {
+        if (taken(body.categoryIds, id))
+          return problem(route, 409, 'Conflict', 'Categories already in another budget.');
+        Object.assign(budget, {
+          name: body.name,
+          monthlyAmount: Number(body.monthlyAmount),
+          categoryIds: body.categoryIds,
+        });
+        return noContent();
+      }
+      if (method === 'DELETE') {
+        state.budgets = state.budgets.filter((b) => b.id !== id);
+        return noContent();
+      }
+      if (action === 'restore') return noContent();
     }
 
     // ── categories ──

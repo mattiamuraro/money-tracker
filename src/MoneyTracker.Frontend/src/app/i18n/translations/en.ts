@@ -223,6 +223,7 @@ export const en = {
   'forecasts.tabsAria': 'Forecast type',
   'forecasts.tabExpenses': 'Expenses',
   'forecasts.tabIncomes': 'Incomes',
+  'forecasts.tabBudgets': 'Budgets',
   'forecasts.formEditExpense': 'Edit recurring expense',
   'forecasts.formNewExpense': 'New recurring expense',
   'forecasts.formEditIncome': 'Edit recurring income',
@@ -564,7 +565,7 @@ export const en = {
   'projection.pendingExpenses': 'Expected expenses',
   'projection.projected': 'Projected balance',
   'projection.explain':
-    'Starts from the balances of all your accounts (investments excluded) at the most recent date and adds every transaction recorded after it, pending forecasts up to the end date and every open receivable.',
+    'Starts from the balances of all your accounts (investments excluded) at the most recent date and adds every transaction recorded after it, pending forecasts up to the end date and every open receivable, then subtracts what is left of the monthly budgets.',
   'projection.mixedDates':
     'Balances have different dates (oldest {date}): movements before the latest date are not applied. Update them on the same day for an exact start.',
   'projection.beyondWindow':
@@ -654,6 +655,59 @@ export const en = {
   'forecasts.searchIncomes': 'Search recurring incomes by description',
   'forecasts.searchResults': '{shown} of {total} items',
   'forecasts.searchEmpty': 'Nothing matches "{query}".',
+
+  // ── Budget mensili / Monthly budgets ──
+  'budgets.subtitle':
+    'Group categories into monthly envelopes: their spending erodes the budget and whatever is left counts as an expected expense in the projections.',
+  'budgets.totalsAria': 'Budget totals',
+  'budgets.totalBudget': 'Monthly budget',
+  'budgets.count.one': '{count} budget',
+  'budgets.count.other': '{count} budgets',
+  'budgets.spentThisMonth': 'Spent this month',
+  'budgets.plannedFootnote': 'plus {amount} of recurring expenses still expected',
+  'budgets.reserve': 'Still to spend',
+  'budgets.reserveHint': 'Counted in the end-of-month projection',
+  'budgets.formNew': 'New budget',
+  'budgets.formEdit': 'Edit budget',
+  'budgets.name': 'Name',
+  'budgets.namePlaceholder': 'e.g. Food, Home & misc',
+  'budgets.monthlyAmount': 'Monthly amount (€)',
+  'budgets.categories': 'Categories that erode it',
+  'budgets.categoriesHint':
+    'Payments and recurring expenses of these categories use up the budget. A category can belong to one budget only.',
+  'budgets.takenBy': 'Already in {name}',
+  'budgets.categoriesRequired': 'Select at least one category.',
+  'budgets.add': 'Add budget',
+  'budgets.listTitle': 'Budgets',
+  'budgets.listHint': 'Consumption in {month}',
+  'budgets.toProjection': 'Projection →',
+  'budgets.perMonth': '{amount} per month',
+  'budgets.usageAria': '{name}: {percent}% used',
+  'budgets.spent': 'Spent',
+  'budgets.planned': 'Recurring expected',
+  'budgets.remaining': 'Left',
+  'budgets.exceeded': 'Over by',
+  'budgets.empty': 'No budgets yet',
+  'budgets.emptyHint':
+    'Create a budget for the spending without recurring forecasts, such as food or home.',
+  'budgets.unassigned':
+    'Categories outside every budget: their spending enters the projection only through recurring forecasts.',
+  'budgets.loadFailed': 'Could not load your budgets.',
+  'budgets.created': 'Budget added.',
+  'budgets.updated': 'Budget updated.',
+  'budgets.saveFailed': 'Could not save the budget.',
+  'budgets.deleteTitle': 'Delete budget',
+  'budgets.deleteMessage':
+    'Delete "{name}"? Its categories will no longer be counted in the projection.',
+  'budgets.deleted': 'Budget deleted.',
+  'budgets.deleteFailed': 'Could not delete the budget.',
+  'budgets.restored': 'Budget restored.',
+  'budgets.restoreFailed': 'Could not restore the budget.',
+  'projection.budgetReserve': 'Budgets still to spend',
+  'projection.budgetLine': '{consumed} of {budgeted}',
+  'projection.budgetIncluded': 'Includes {amount} of budgets still to spend',
+  'projection.noBudgets': 'Generic spending without recurring forecasts is not counted.',
+  'projection.setBudgets': 'Set monthly budgets →',
 } as const;
 
 export type TranslationKey = keyof typeof en;

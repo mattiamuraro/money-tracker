@@ -16,6 +16,7 @@ internal static class ApiRoutes
     internal const string Accounts = "accounts";
     internal const string AccountTypes = "account-types";
     internal const string Receivables = "receivables";
+    internal const string Budgets = "budgets";
 
     internal static string CreateGroupPath(string routeSegment)
     {

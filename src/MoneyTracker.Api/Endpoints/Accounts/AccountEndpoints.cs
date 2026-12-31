@@ -77,6 +77,15 @@ public static class AccountEndpoints
                     PendingIncome = p.PendingIncome,
                     PendingExpenses = p.PendingExpenses,
                     OpenReceivables = p.OpenReceivables,
+                    BudgetReserve = p.BudgetReserve,
+                    Budgets = p.Budgets.Select(static b => new BudgetProjectionLineResponse
+                    {
+                        BudgetId = b.BudgetId,
+                        Name = b.Name,
+                        Budgeted = b.Budgeted,
+                        Consumed = b.Consumed,
+                        Reserve = b.Reserve
+                    }).ToList(),
                     ProjectedBalance = p.ProjectedBalance,
                     EndsBeforeReference = p.EndsBeforeReference,
                     ExceedsForecastWindow = p.ExceedsForecastWindow

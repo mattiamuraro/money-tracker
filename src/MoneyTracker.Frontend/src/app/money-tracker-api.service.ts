@@ -26,6 +26,7 @@ import {
 import { IncomeFormModel, IncomeQuery, IncomeRow } from './features/incomes/income.models';
 import { PaginatedResponse } from './shared/models/pagination.models';
 import { Receivable, ReceivableFormModel } from './features/receivables/receivable.models';
+import { Budget, BudgetFormModel } from './features/forecasts/budgets/budget.models';
 import {
   PaymentCategory,
   PaymentCategoryFormModel,
@@ -129,6 +130,40 @@ export class MoneyTrackerApiService {
     return firstValueFrom(
       this.httpClient.post<void>(`${this.apiBaseUrl}/receivables/${id}/restore`, {}),
     );
+  }
+
+  getBudgets(): Promise<Budget[]> {
+    return firstValueFrom(this.httpClient.get<Budget[]>(`${this.apiBaseUrl}/budgets`));
+  }
+
+  createBudget(model: BudgetFormModel): Promise<string> {
+    return firstValueFrom(
+      this.httpClient.post<string>(`${this.apiBaseUrl}/budgets`, this.toBudgetBody(model)),
+    );
+  }
+
+  updateBudget(id: string, model: BudgetFormModel): Promise<void> {
+    return firstValueFrom(
+      this.httpClient.put<void>(`${this.apiBaseUrl}/budgets/${id}`, this.toBudgetBody(model)),
+    );
+  }
+
+  deleteBudget(id: string): Promise<void> {
+    return firstValueFrom(this.httpClient.delete<void>(`${this.apiBaseUrl}/budgets/${id}`));
+  }
+
+  restoreBudget(id: string): Promise<void> {
+    return firstValueFrom(
+      this.httpClient.post<void>(`${this.apiBaseUrl}/budgets/${id}/restore`, {}),
+    );
+  }
+
+  private toBudgetBody(model: BudgetFormModel) {
+    return {
+      name: model.name.trim(),
+      monthlyAmount: Number(model.monthlyAmount ?? 0),
+      categoryIds: model.categoryIds,
+    };
   }
 
   private toReceivableBody(model: ReceivableFormModel) {

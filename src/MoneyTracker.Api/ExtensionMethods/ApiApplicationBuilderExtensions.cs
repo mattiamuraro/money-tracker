@@ -13,6 +13,7 @@ using MoneyTracker.Api.Endpoints.Incomes;
 using MoneyTracker.Api.Endpoints.PaymentCategories;
 using MoneyTracker.Api.Endpoints.Payments;
 using MoneyTracker.Api.Endpoints.Receivables;
+using MoneyTracker.Api.Endpoints.Budgets;
 using MoneyTracker.Api.Middleware;
 using MoneyTracker.Api.Options;
 using MoneyTracker.ServiceDefaults;
@@ -118,6 +119,7 @@ internal static class ApiApplicationBuilderExtensions
         app.AddImportApis();
         app.AddAccountApis();
         app.AddReceivableApis();
+        app.AddBudgetApis();
         app.MapHealthChecks("/health/ready");
         app.MapHealthChecks("/health/live", new HealthCheckOptions
         {

@@ -12,7 +12,21 @@ public class BalanceProjectionResponse
     public decimal PendingIncome { get; set; }
     public decimal PendingExpenses { get; set; }
     public decimal OpenReceivables { get; set; }
+
+    /// <summary>What is left of the monthly budgets: generic spending still expected.</summary>
+    public decimal BudgetReserve { get; set; }
+
+    public List<BudgetProjectionLineResponse> Budgets { get; set; } = [];
     public decimal? ProjectedBalance { get; set; }
     public bool EndsBeforeReference { get; set; }
     public bool ExceedsForecastWindow { get; set; }
+}
+
+public class BudgetProjectionLineResponse
+{
+    public Guid BudgetId { get; set; }
+    public required string Name { get; set; }
+    public decimal Budgeted { get; set; }
+    public decimal Consumed { get; set; }
+    public decimal Reserve { get; set; }
 }

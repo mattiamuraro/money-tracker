@@ -132,6 +132,72 @@ namespace MoneyTracker.Data.EntityFramework.Migrations
                     b.ToTable("AccountTypes");
                 });
 
+            modelBuilder.Entity("MoneyTracker.Data.Budget", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<Guid>("CreatedById")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier")
+                        .HasDefaultValue(new Guid("00000000-0000-0000-0000-000000000001"));
+
+                    b.Property<DateTime?>("DeletedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<Guid?>("DeletedBy")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<bool>("IsDeleted")
+                        .HasColumnType("bit");
+
+                    b.Property<DateTime>("ModifiedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<Guid>("ModifiedById")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier")
+                        .HasDefaultValue(new Guid("00000000-0000-0000-0000-000000000001"));
+
+                    b.Property<decimal>("MonthlyAmount")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("CreatedById");
+
+                    b.HasIndex("DeletedAt");
+
+                    b.HasIndex("ModifiedById");
+
+                    b.ToTable("Budgets");
+                });
+
+            modelBuilder.Entity("MoneyTracker.Data.BudgetCategory", b =>
+                {
+                    b.Property<Guid>("BudgetId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<Guid>("PaymentCategoryId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.HasKey("BudgetId", "PaymentCategoryId");
+
+                    b.HasIndex("PaymentCategoryId");
+
+                    b.ToTable("BudgetCategories");
+                });
+
             modelBuilder.Entity("MoneyTracker.Data.ForecastExpense", b =>
                 {
                     b.Property<Guid>("Id")
@@ -854,6 +920,44 @@ namespace MoneyTracker.Data.EntityFramework.Migrations
                     b.Navigation("ModifiedBy");
                 });
 
+            modelBuilder.Entity("MoneyTracker.Data.Budget", b =>
+                {
+                    b.HasOne("MoneyTracker.Data.User", "CreatedBy")
+                        .WithMany()
+                        .HasForeignKey("CreatedById")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("MoneyTracker.Data.User", "ModifiedBy")
+                        .WithMany()
+                        .HasForeignKey("ModifiedById")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("CreatedBy");
+
+                    b.Navigation("ModifiedBy");
+                });
+
+            modelBuilder.Entity("MoneyTracker.Data.BudgetCategory", b =>
+                {
+                    b.HasOne("MoneyTracker.Data.Budget", "Budget")
+                        .WithMany("Categories")
+                        .HasForeignKey("BudgetId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("MoneyTracker.Data.PaymentCategory", "PaymentCategory")
+                        .WithMany()
+                        .HasForeignKey("PaymentCategoryId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Budget");
+
+                    b.Navigation("PaymentCategory");
+                });
+
             modelBuilder.Entity("MoneyTracker.Data.ForecastExpense", b =>
                 {
                     b.HasOne("MoneyTracker.Data.User", "CreatedBy")
@@ -1123,6 +1227,11 @@ namespace MoneyTracker.Data.EntityFramework.Migrations
                         .IsRequired();
 
                     b.Navigation("User");
+                });
+
+            modelBuilder.Entity("MoneyTracker.Data.Budget", b =>
+                {
+                    b.Navigation("Categories");
                 });
 
             modelBuilder.Entity("MoneyTracker.Data.PaymentCategory", b =>

@@ -17,6 +17,8 @@ namespace MoneyTracker.Data.EntityFramework
         public DbSet<Account> Accounts { get; set; }
         public DbSet<AccountType> AccountTypes { get; set; }
         public DbSet<Receivable> Receivables { get; set; }
+        public DbSet<Budget> Budgets { get; set; }
+        public DbSet<BudgetCategory> BudgetCategories { get; set; }
 
         public DbSet<ForecastExpense> ForecastExpenses { get; set; }
         public DbSet<ForecastIncome> ForecastIncomes { get; set; }
@@ -53,6 +55,44 @@ namespace MoneyTracker.Data.EntityFramework
             ConfigureAccountTypeEntity(modelBuilder.Entity<AccountType>());
             ConfigureAccountEntity(modelBuilder.Entity<Account>());
             ConfigureReceivableEntity(modelBuilder.Entity<Receivable>());
+            ConfigureBudgetEntity(modelBuilder.Entity<Budget>());
+            ConfigureBudgetCategoryEntity(modelBuilder.Entity<BudgetCategory>());
+        }
+
+        private static void ConfigureBudgetEntity(EntityTypeBuilder<Budget> entity)
+        {
+            entity.HasKey(e => e.Id);
+
+            entity.Property(e => e.Name)
+                .IsRequired()
+                .HasMaxLength(100);
+
+            entity.Property(e => e.MonthlyAmount)
+                .HasPrecision(18, 2);
+
+            entity.HasMany(e => e.Categories)
+                .WithOne(e => e.Budget)
+                .HasForeignKey(e => e.BudgetId)
+                .OnDelete(DeleteBehavior.Cascade);
+
+            ConfigureAuditedEntity(entity);
+            ConfigureSoftDeleteEntity(entity);
+        }
+
+        private static void ConfigureBudgetCategoryEntity(EntityTypeBuilder<BudgetCategory> entity)
+        {
+            entity.HasKey(e => new { e.BudgetId, e.PaymentCategoryId });
+
+            // Categories are hard-deleted: their budget links go with them.
+            entity.HasOne(e => e.PaymentCategory)
+                .WithMany()
+                .HasForeignKey(e => e.PaymentCategoryId)
+                .OnDelete(DeleteBehavior.Cascade);
+
+            entity.HasIndex(e => e.PaymentCategoryId);
+
+            // Matches the soft-delete filter of the parent budget.
+            entity.HasQueryFilter(e => !e.Budget.IsDeleted);
         }
 
         private static void ConfigureReceivableEntity(EntityTypeBuilder<Receivable> entity)

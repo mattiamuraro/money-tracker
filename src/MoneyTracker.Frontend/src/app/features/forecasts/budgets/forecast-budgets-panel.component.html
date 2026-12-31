@@ -1,0 +1,250 @@
+<div class="content-stack">
+  <p class="muted-copy">{{ 'budgets.subtitle' | t }}</p>
+
+  @if (facade.loadError(); as error) {
+    <p class="inline-error" role="alert">{{ error }}</p>
+  }
+
+  <section
+    class="kpi-grid kpi-grid-3"
+    [attr.aria-label]="'budgets.totalsAria' | t"
+    [attr.aria-busy]="facade.isLoading()"
+  >
+    <article class="widget-card kpi-card kpi-projection">
+      <span class="widget-label">{{ 'budgets.totalBudget' | t }}</span>
+      <strong class="widget-value">{{
+        facade.totalBudget() | currency: 'EUR' : 'symbol' : '1.2-2'
+      }}</strong>
+      <span class="widget-footnote">{{ 'budgets.count' | tp: facade.budgets().length }}</span>
+    </article>
+
+    <article class="widget-card kpi-card kpi-expense">
+      <span class="widget-label">{{ 'budgets.spentThisMonth' | t }}</span>
+      <strong class="widget-value">{{
+        facade.totalSpent() | currency: 'EUR' : 'symbol' : '1.2-2'
+      }}</strong>
+      <span class="widget-footnote">{{
+        'budgets.plannedFootnote'
+          | t: { amount: (facade.totalPlanned() | currency: 'EUR' : 'symbol' : '1.2-2') ?? '' }
+      }}</span>
+    </article>
+
+    <article class="widget-card kpi-card kpi-income">
+      <span class="widget-label">{{ 'budgets.reserve' | t }}</span>
+      <strong class="widget-value">{{
+        facade.totalReserve() | currency: 'EUR' : 'symbol' : '1.2-2'
+      }}</strong>
+      <span class="widget-footnote">{{ 'budgets.reserveHint' | t }}</span>
+    </article>
+  </section>
+
+  <div class="panel-grid">
+    <form
+      class="editor-card"
+      [class.is-editing]="facade.isEditing()"
+      ngNativeValidate
+      (ngSubmit)="facade.submit()"
+    >
+      <div class="card-heading">
+        <h2 class="card-title">
+          {{ (facade.isEditing() ? 'budgets.formEdit' : 'budgets.formNew') | t }}
+        </h2>
+        @if (facade.isEditing()) {
+          <button class="text-button" type="button" (click)="facade.resetForm()">
+            {{ 'common.cancel' | t }}
+          </button>
+        }
+      </div>
+
+      <label class="field-label" for="budget-name">{{ 'budgets.name' | t }}</label>
+      <input
+        id="budget-name"
+        class="field-input"
+        type="text"
+        name="budgetName"
+        autocomplete="off"
+        maxlength="100"
+        [placeholder]="'budgets.namePlaceholder' | t"
+        [ngModel]="facade.form().name"
+        (ngModelChange)="facade.updateForm({ name: $event })"
+        required
+      />
+
+      <label class="field-label" for="budget-amount">{{ 'budgets.monthlyAmount' | t }}</label>
+      <input
+        id="budget-amount"
+        class="field-input"
+        type="number"
+        name="budgetAmount"
+        step="0.01"
+        min="0.01"
+        [ngModel]="facade.form().monthlyAmount"
+        (ngModelChange)="facade.updateForm({ monthlyAmount: $event })"
+        required
+      />
+
+      <fieldset class="budget-categories">
+        <legend class="field-label">{{ 'budgets.categories' | t }}</legend>
+        <div class="category-chips">
+          @for (option of facade.categoryOptions(); track option.id) {
+            <label
+              class="category-chip"
+              [class.is-selected]="option.selected"
+              [class.is-taken]="!!option.takenBy"
+              [attr.title]="
+                option.takenBy ? ('budgets.takenBy' | t: { name: option.takenBy }) : null
+              "
+            >
+              <input
+                type="checkbox"
+                [checked]="option.selected"
+                [disabled]="!!option.takenBy"
+                (change)="facade.toggleCategory(option.id)"
+              />
+              <span>{{ option.name }}</span>
+              @if (option.takenBy) {
+                <span class="category-chip-owner">{{ option.takenBy }}</span>
+              }
+            </label>
+          }
+        </div>
+      </fieldset>
+      <p class="field-hint">{{ 'budgets.categoriesHint' | t }}</p>
+
+      <div class="form-actions">
+        <button class="primary-button" type="submit" [disabled]="facade.isSaving()">
+          {{
+            facade.isSaving()
+              ? ('common.saving' | t)
+              : facade.isEditing()
+                ? ('common.saveChanges' | t)
+                : ('budgets.add' | t)
+          }}
+        </button>
+        @if (!facade.isEditing()) {
+          <button class="secondary-button" type="button" (click)="facade.resetForm()">
+            {{ 'common.clear' | t }}
+          </button>
+        }
+      </div>
+    </form>
+
+    <article class="list-card">
+      <div class="card-heading">
+        <div>
+          <h2 class="card-title">{{ 'budgets.listTitle' | t }}</h2>
+          @if (facade.budgets()[0]; as first) {
+            <p class="muted-copy">
+              {{ 'budgets.listHint' | t: { month: (first.month | date: 'MMMM yyyy') ?? '' } }}
+            </p>
+          }
+        </div>
+        <a class="text-button" routerLink="/net-worth">{{ 'budgets.toProjection' | t }}</a>
+      </div>
+
+      @if (facade.budgets().length) {
+        <ul class="budget-list">
+          @for (budget of facade.budgets(); track budget.id) {
+            <li
+              class="budget-item"
+              [class.row-editing]="facade.editingId() === budget.id"
+              [class.is-over]="budget.remaining < 0"
+            >
+              <div class="budget-item-heading">
+                <div>
+                  <span class="row-title">{{ budget.name }}</span>
+                  <span class="row-subtitle">
+                    {{
+                      'budgets.perMonth'
+                        | t
+                          : {
+                              amount:
+                                (budget.monthlyAmount | currency: 'EUR' : 'symbol' : '1.0-2') ?? '',
+                            }
+                    }}
+                  </span>
+                </div>
+                <div class="row-actions">
+                  <button
+                    class="icon-button"
+                    type="button"
+                    (click)="edit(budget)"
+                    [attr.aria-label]="'common.editAria' | t: { name: budget.name }"
+                  >
+                    {{ 'common.edit' | t }}
+                  </button>
+                  <button
+                    class="icon-button danger"
+                    type="button"
+                    (click)="facade.delete(budget)"
+                    [attr.aria-label]="'common.deleteAria' | t: { name: budget.name }"
+                  >
+                    {{ 'common.delete' | t }}
+                  </button>
+                </div>
+              </div>
+
+              <div
+                class="budget-bar"
+                role="img"
+                [attr.aria-label]="
+                  'budgets.usageAria' | t: { name: budget.name, percent: facade.usage(budget) }
+                "
+              >
+                <span class="budget-bar-spent" [style.width.%]="share(budget.spent, budget)"></span>
+                <span
+                  class="budget-bar-planned"
+                  [style.width.%]="share(budget.planned, budget)"
+                ></span>
+              </div>
+
+              <dl class="budget-figures">
+                <div>
+                  <dt>{{ 'budgets.spent' | t }}</dt>
+                  <dd>{{ budget.spent | currency: 'EUR' : 'symbol' : '1.2-2' }}</dd>
+                </div>
+                <div>
+                  <dt>{{ 'budgets.planned' | t }}</dt>
+                  <dd>{{ budget.planned | currency: 'EUR' : 'symbol' : '1.2-2' }}</dd>
+                </div>
+                <div>
+                  <dt>
+                    {{ (budget.remaining < 0 ? 'budgets.exceeded' : 'budgets.remaining') | t }}
+                  </dt>
+                  <dd [class.is-negative]="budget.remaining < 0">
+                    {{
+                      (budget.remaining < 0 ? -budget.remaining : budget.remaining)
+                        | currency: 'EUR' : 'symbol' : '1.2-2'
+                    }}
+                  </dd>
+                </div>
+              </dl>
+
+              <div class="budget-tags">
+                @for (category of budget.categories; track category.id) {
+                  <span class="tag">{{ category.name }}</span>
+                }
+              </div>
+            </li>
+          }
+        </ul>
+      } @else if (facade.hasLoaded()) {
+        <div class="empty-state">
+          <h3>{{ 'budgets.empty' | t }}</h3>
+          <p>{{ 'budgets.emptyHint' | t }}</p>
+        </div>
+      }
+
+      @if (facade.hasLoaded() && facade.unassignedCategories().length) {
+        <div class="budget-unassigned">
+          <p class="field-hint">{{ 'budgets.unassigned' | t }}</p>
+          <div class="budget-tags">
+            @for (category of facade.unassignedCategories(); track category.id) {
+              <span class="tag">{{ category.name }}</span>
+            }
+          </div>
+        </div>
+      }
+    </article>
+  </div>
+</div>

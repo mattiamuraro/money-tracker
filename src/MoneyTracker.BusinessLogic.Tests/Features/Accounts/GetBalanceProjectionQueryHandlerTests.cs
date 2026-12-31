@@ -211,4 +211,89 @@ public class GetBalanceProjectionQueryHandlerTests
         Assert.Equal(0m, result.PendingExpenses);
         Assert.Equal(1000m + 8000m, result.ProjectedBalance);
     }
+
+    [Fact]
+    public async Task Handle_SubtractsWhatIsLeftOfTheBudgets()
+    {
+        using var db = CreateDb();
+        var food = Guid.CreateVersion7();
+        var home = Guid.CreateVersion7();
+        var other = Guid.CreateVersion7();
+        db.Accounts.Add(AccountTestData.Account(AccountType.CheckingId, 3000m, Reference));
+        db.Budgets.AddRange(
+            new Budget
+            {
+                Id = Guid.CreateVersion7(),
+                Name = "Food",
+                MonthlyAmount = 500m,
+                Categories = [new BudgetCategory { PaymentCategoryId = food }]
+            },
+            new Budget
+            {
+                Id = Guid.CreateVersion7(),
+                Name = "Home",
+                MonthlyAmount = 300m,
+                Categories = [new BudgetCategory { PaymentCategoryId = home }]
+            },
+            new Budget
+            {
+                Id = Guid.CreateVersion7(),
+                Name = "Deleted",
+                MonthlyAmount = 999m,
+                IsDeleted = true,
+                Categories = [new BudgetCategory { PaymentCategoryId = other }]
+            });
+        db.Payments.AddRange(
+            new Payment { Id = Guid.CreateVersion7(), Description = "Before", Amount = 200m, PaymentCategoryId = food, Date = new DateTime(2026, 12, 5) },
+            new Payment { Id = Guid.CreateVersion7(), Description = "After", Amount = 100m, PaymentCategoryId = food, Date = new DateTime(2026, 12, 20) });
+        var weekly = Occurrence(350m, new DateOnly(2026, 12, 22), isIncome: false);
+        weekly.PaymentCategoryId = home;
+        db.ForecastOccurrences.Add(weekly);
+        await db.SaveChangesAsync();
+
+        var result = await Project(db);
+
+        Assert.Equal(200m, result.BudgetReserve);
+        Assert.Equal(["Food", "Home"], result.Budgets.Select(b => b.Name));
+        Assert.Equal(200m, result.Budgets[0].Reserve);
+        Assert.Equal(300m, result.Budgets[0].Consumed);
+        Assert.Equal(0m, result.Budgets[1].Reserve);
+        Assert.Equal(3000m - 100m - 350m - 200m, result.ProjectedBalance);
+    }
+
+    [Fact]
+    public async Task Handle_EstimatedRecurrencesBeyondTheWindow_ErodeTheBudgets()
+    {
+        using var db = CreateDb();
+        var food = Guid.CreateVersion7();
+        var monthly = new ForecastRecurrenceRuleType { Id = Guid.CreateVersion7(), Name = "Month", Code = ForecastRecurrenceRuleType.Month };
+        db.ForecastRecurrenceRuleTypes.Add(monthly);
+        db.Accounts.Add(AccountTestData.Account(AccountType.CheckingId, 5000m, Reference));
+        db.Budgets.Add(new Budget
+        {
+            Id = Guid.CreateVersion7(),
+            Name = "Food",
+            MonthlyAmount = 500m,
+            Categories = [new BudgetCategory { PaymentCategoryId = food }]
+        });
+        db.ForecastExpenses.Add(new ForecastExpense
+        {
+            Id = Guid.CreateVersion7(),
+            Description = "Groceries",
+            Amount = 200m,
+            PaymentCategoryId = food,
+            RecurrenceStart = new DateOnly(2027, 3, 10),
+            Interval = 1,
+            ForecastRecurrenceRuleTypeId = monthly.Id
+        });
+        await db.SaveChangesAsync();
+
+        var result = await new GetBalanceProjectionQueryHandler(db, Time)
+            .Handle(new GetBalanceProjectionQuery(new DateOnly(2027, 3, 31)), CancellationToken.None);
+
+        // Dec (from the 16th, whole budget), Jan, Feb: 500 each; Mar: 500 - 200 estimated.
+        Assert.Equal(200m, result.PendingExpenses);
+        Assert.Equal(1800m, result.BudgetReserve);
+        Assert.Equal(5000m - 200m - 1800m, result.ProjectedBalance);
+    }
 }

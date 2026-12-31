@@ -40,6 +40,21 @@
       {{ 'forecasts.tabIncomes' | t }}
       <span class="tab-count">{{ forecastFacade.incomeDefinitions().length }}</span>
     </button>
+    <button
+      id="tab-forecast-budgets"
+      class="page-tab"
+      type="button"
+      role="tab"
+      aria-controls="panel-forecast-budgets"
+      [class.page-tab-active]="activeTab() === 'budgets'"
+      [attr.aria-selected]="activeTab() === 'budgets'"
+      [attr.tabindex]="activeTab() === 'budgets' ? 0 : -1"
+      (click)="setActiveTab('budgets')"
+      (keydown)="onTabKeydown($event)"
+    >
+      {{ 'forecasts.tabBudgets' | t }}
+      <span class="tab-count">{{ budgetFacade.budgets().length }}</span>
+    </button>
   </div>
 
   @if (activeTab() === 'expenses') {
@@ -830,6 +845,17 @@
           </article>
         </div>
       </div>
+    </section>
+  }
+
+  @if (activeTab() === 'budgets') {
+    <section
+      id="panel-forecast-budgets"
+      class="tab-panel"
+      role="tabpanel"
+      aria-labelledby="tab-forecast-budgets"
+    >
+      <app-forecast-budgets-panel />
     </section>
   }
 </main>
