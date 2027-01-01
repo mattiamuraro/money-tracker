@@ -6,6 +6,17 @@ A modular personal finance application built on .NET 11 to track money flows, ke
 
 > Built with care, tested with discipline, and yes—complex enough to prove that geeks just wanna have fun.
 
+## Features
+
+- **Transactions:** payments and incomes, with tabs for importing history from Excel and reconciling Amazon charges (see below). Deletions can be undone from the toast.
+- **Forecasts:** recurring expected expenses and incomes, plus monthly budgets that reduce the cash projection as they are spent.
+- **Net worth:** accounts and balances with cash projections over several horizons and year targets.
+- **Receivables:** money owed to you.
+- **Investments:** placeholder for now; track investments as "Investments" accounts in the net worth page.
+- **Categories:** expense categories used across transactions, imports and reconciliation.
+- **Sign-in:** optional "remember me"; without it the session ends sooner.
+- **Languages:** English and Italian, switchable in the UI.
+
 ## Why this project
 
 Money Tracker is designed to:
@@ -15,84 +26,83 @@ Money Tracker is designed to:
 
 ## Tech stack
 
-- **Backend:** .NET 11
+- **Backend:** .NET 11, ASP.NET Core API
 - **Architecture style:** Vertical Slice Architecture (VSA)
-- **Data access:** Entity Framework (separate data and EF projects)
-- **Frontend:** Dedicated frontend project (`MoneyTracker.Frontend`)
-- **Orchestration/dev host:** `MoneyTracker.AppHost`
-- **Workers:**
+- **Data access:** Entity Framework Core on SQL Server (separate data and EF projects)
+- **Frontend:** Angular 22 (`MoneyTracker.Frontend`)
+- **Orchestration/dev host:** Aspire 17 (`MoneyTracker.AppHost`)
+- **Background services:**
   - `MoneyTracker.ReconciliationWorker`
   - `MoneyTracker.Data.MigrationService`
+- **Tests:** xUnit v3 on Microsoft Testing Platform (.NET), Vitest and Playwright (frontend)
 
 ## Solution layout
+
+All projects live under `src/`:
 
 - `MoneyTracker.Api` — HTTP API surface
 - `MoneyTracker.BusinessLogic` — application use cases and slice logic
 - `MoneyTracker.Data` — data abstractions/contracts
-- `MoneyTracker.Data.EntityFramework` — EF Core persistence implementation
-- `MoneyTracker.Data.MigrationService` — migration/seeding execution service
-- `MoneyTracker.ReconciliationWorker` — background reconciliation processing
-- `MoneyTracker.ServiceDefaults` — shared service configuration defaults
-- `*.Tests` projects — unit/integration test coverage per layer
+- `MoneyTracker.Data.EntityFramework` — EF Core persistence implementation and migrations
+- `MoneyTracker.Data.MigrationService` — applies migrations and seed data, then exits
+- `MoneyTracker.ReconciliationWorker` — background reconciliation of forecast occurrences (every 12 hours)
+- `MoneyTracker.ServiceDefaults` — shared service configuration defaults (OpenTelemetry, health checks, resilience)
+- `MoneyTracker.Frontend` — Angular app
+- `MoneyTracker.AppHost` — Aspire app host that wires everything together
+- `*.Tests` / `*.UnitTests` projects — unit/integration test coverage per layer
 
 ## Prerequisites
 
-- .NET 11 SDK
-- A local database instance compatible with the configured EF provider
-- Visual Studio 2026+ (recommended) or compatible CLI workflow
+- .NET 11 SDK (pinned by `global.json`, later feature bands allowed)
+- Node.js and npm, for the frontend
+- Docker (or Podman): the app host runs SQL Server in a container
+- Visual Studio 2026+ (recommended) or a CLI workflow
 
 ## Quickstart
 
 From the `src` folder:
 
-1. Restore packages
-   - `dotnet restore MoneyTracker.slnx`
-2. Build solution
+1. Install the frontend dependencies (once, and after dependency changes)
+   - `cd MoneyTracker.Frontend && npm install && cd ..`
+2. Restore and build
    - `dotnet build MoneyTracker.slnx`
-3. Run the app host (recommended local entry point)
+3. Run the app host
    - `dotnet run --project MoneyTracker.AppHost`
+4. Open the Aspire dashboard link printed in the console, wait for the resources to become healthy, then open the frontend at `http://localhost:58100`.
 
-If your workflow runs services individually, start API and required worker/migration projects separately.
+## Aspire orchestration
 
-## .NET Aspire orchestration
+`MoneyTracker.AppHost/AppHost.cs` starts, in order:
 
-This solution uses an Aspire-style local orchestration entry point via `MoneyTracker.AppHost`.
+1. **SQL Server** in a container, with the data kept in the `moneyTrackerSqlDataVolume` volume, and the `moneytacker-db` database.
+2. **Migration service**, once the database is up.
+3. **API** (health check on `/health`) and **reconciliation worker**, once migrations have run.
+4. **Frontend** (`node start.mjs`, which runs `ng serve`) once the API is up. It gets the API address in `MONEYTRACKER_API_URL`.
 
-What this gives you:
-- Central startup of app components for local development.
-- Consistent service wiring through shared defaults (`MoneyTracker.ServiceDefaults`).
-- Easier diagnostics when running API, workers, and infrastructure together.
+The frontend uses a fixed port, **58100**: the browser keeps language, theme and sign-in per origin, so a random port on each run would reset them.
 
-Recommended local flow with Aspire:
-1. Run `dotnet run --project MoneyTracker.AppHost`.
-2. Verify all required services become healthy.
-3. Use the exposed endpoints/UI from the orchestrated environment.
-
-If you need to debug a single service deeply, you can still run projects individually.
+The Aspire dashboard shows logs, traces and metrics of all resources. To debug one service, you can still start it on its own, but it then needs a reachable database and connection string.
 
 ## Configuration
 
-Configuration is loaded from standard .NET configuration sources, such as:
+Configuration comes from the standard .NET sources:
 - `appsettings.json`
 - `appsettings.Development.json`
-- Environment variables
+- user secrets and environment variables
 
-Set connection strings and secrets using local user secrets or environment variables (do not commit secrets).
+Under the app host, connection strings are injected by Aspire, so no local configuration is needed. `KeyVault:VaultUri` is empty by default; set it only to load secrets from Azure Key Vault. Keep secrets in user secrets or environment variables, never in committed files.
 
 ## Database migrations and seed data
 
-Use the migration service to apply migrations and initialize required reference/context data for local environments.
+EF Core migrations live in `MoneyTracker.Data.EntityFramework/Migrations`. The migration service applies them and the seed data on every start of the app host, before the API and the worker start, so there is no manual step.
 
-Typical flow:
-1. Ensure database connection settings are valid.
-2. Run the migration service project.
-3. Start API and workers.
+When running services individually, run `MoneyTracker.Data.MigrationService` first, then the API and the worker.
 
 ## Importing history from Excel
 
-The **Import** page brings past payments and incomes in from an `.xlsx` file (up to 5 MB and 10,000 rows).
+The **Import** tab of **Transactions** brings past payments and incomes in from an `.xlsx` file (up to 5 MB and 10,000 rows).
 
-1. Download the template from the page. It is in the UI language, has drop-downs for type, category and one-off, and an instructions sheet.
+1. Download the template from the tab. It is in the UI language, has drop-downs for type, category and one-off, and an instructions sheet.
 2. Fill the first sheet, one transaction per row:
 
    | Column (EN / IT) | Required | Values |
@@ -138,15 +148,24 @@ Deleting a linked payment puts its charge back among those to reconcile.
 
 ## Testing
 
-Run all tests:
-- `dotnet test MoneyTracker.slnx`
+### Backend
+
+From the `src` folder, run all tests:
+- `dotnet test --solution MoneyTracker.slnx`
 
 Or run per project, for example:
-- `dotnet test MoneyTracker.BusinessLogic.Tests`
-- `dotnet test MoneyTracker.Data.MigrationService.UnitTests`
+- `dotnet test --project MoneyTracker.BusinessLogic.Tests`
+- `dotnet test --project MoneyTracker.Data.MigrationService.UnitTests`
 
 Tests run on xUnit (`xunit.v3` 4.x) with Microsoft Testing Platform (opted in by `global.json`). Code coverage comes from coverlet.MTP:
 - `dotnet test --project MoneyTracker.BusinessLogic.Tests --coverlet --coverlet-output-format cobertura`
+
+### Frontend
+
+From `src/MoneyTracker.Frontend`:
+- `npm test` — unit tests (Vitest)
+- `npm run e2e` — end-to-end tests (Playwright, against a mocked API); `npm run e2e:ui` opens the Playwright UI
+- `npm run format:check` — Prettier check (`npm run format` to fix)
 
 ## Contributing
 
@@ -158,9 +177,12 @@ Tests run on xUnit (`xunit.v3` 4.x) with Microsoft Testing Platform (opted in by
 ## Troubleshooting
 
 - **Build fails after pulling changes:** run `dotnet restore` then rebuild.
-- **Database errors on startup:** verify connection strings and run migration service first.
+- **SQL Server does not start:** make sure Docker (or Podman) is running.
+- **Database errors on startup:** check the migration service logs in the Aspire dashboard; the API waits for it to finish.
+- **Frontend does not start:** run `npm install` in `MoneyTracker.Frontend`.
+- **Port 58100 already in use:** stop the other process; the port is fixed on purpose (see Aspire orchestration).
 - **Worker not processing expected data:** ensure dependent services and migration state are healthy.
 
 ---
 
-If you are new to the repo, start with `MoneyTracker.AppHost` for local orchestration, then inspect `MoneyTracker.BusinessLogic` to understand feature slices.
+If you are new to the repo, start with `src/MoneyTracker.AppHost` for local orchestration, then inspect `MoneyTracker.BusinessLogic` to understand feature slices.
