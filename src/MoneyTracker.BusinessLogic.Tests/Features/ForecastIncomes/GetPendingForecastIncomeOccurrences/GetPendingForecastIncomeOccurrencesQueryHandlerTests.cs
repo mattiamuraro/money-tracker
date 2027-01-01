@@ -39,7 +39,7 @@ public class GetPendingForecastIncomeOccurrencesQueryHandlerTests
             .WithStatus(ForecastOccurrenceStatus.PendingId)
             .Build();
         db.ForecastOccurrences.Add(expense);
-        await db.SaveChangesAsync();
+        await db.SaveChangesAsync(TestContext.Current.CancellationToken);
 
         var handler = new GetPendingForecastIncomeOccurrencesQueryHandler(db);
 
@@ -59,7 +59,7 @@ public class GetPendingForecastIncomeOccurrencesQueryHandlerTests
             .WithStatus(discardedStatusId)
             .Build();
         db.ForecastOccurrences.Add(occurrence);
-        await db.SaveChangesAsync();
+        await db.SaveChangesAsync(TestContext.Current.CancellationToken);
 
         var handler = new GetPendingForecastIncomeOccurrencesQueryHandler(db);
 
@@ -81,7 +81,7 @@ public class GetPendingForecastIncomeOccurrencesQueryHandlerTests
             .WithStatus(ForecastOccurrenceStatus.PendingId)
             .Build();
         db.ForecastOccurrences.Add(inMonth);
-        await db.SaveChangesAsync();
+        await db.SaveChangesAsync(TestContext.Current.CancellationToken);
 
         var handler = new GetPendingForecastIncomeOccurrencesQueryHandler(db);
 
@@ -101,7 +101,7 @@ public class GetPendingForecastIncomeOccurrencesQueryHandlerTests
             .WithStatus(ForecastOccurrenceStatus.PendingId)
             .Build();
         db.ForecastOccurrences.Add(firstDay);
-        await db.SaveChangesAsync();
+        await db.SaveChangesAsync(TestContext.Current.CancellationToken);
 
         var handler = new GetPendingForecastIncomeOccurrencesQueryHandler(db);
 
@@ -120,7 +120,7 @@ public class GetPendingForecastIncomeOccurrencesQueryHandlerTests
             .WithStatus(ForecastOccurrenceStatus.PendingId)
             .Build();
         db.ForecastOccurrences.Add(lastDay);
-        await db.SaveChangesAsync();
+        await db.SaveChangesAsync(TestContext.Current.CancellationToken);
 
         var handler = new GetPendingForecastIncomeOccurrencesQueryHandler(db);
 
@@ -139,7 +139,7 @@ public class GetPendingForecastIncomeOccurrencesQueryHandlerTests
             .WithStatus(ForecastOccurrenceStatus.PendingId)
             .Build();
         db.ForecastOccurrences.Add(previousMonth);
-        await db.SaveChangesAsync();
+        await db.SaveChangesAsync(TestContext.Current.CancellationToken);
 
         var handler = new GetPendingForecastIncomeOccurrencesQueryHandler(db);
 
@@ -158,7 +158,7 @@ public class GetPendingForecastIncomeOccurrencesQueryHandlerTests
             .WithStatus(ForecastOccurrenceStatus.PendingId)
             .Build();
         db.ForecastOccurrences.Add(nextMonth);
-        await db.SaveChangesAsync();
+        await db.SaveChangesAsync(TestContext.Current.CancellationToken);
 
         var handler = new GetPendingForecastIncomeOccurrencesQueryHandler(db);
 
@@ -178,7 +178,7 @@ public class GetPendingForecastIncomeOccurrencesQueryHandlerTests
             new ForecastOccurrenceBuilder().WithIsIncome(true).WithDescription("Apple").WithExpectedDate(new DateOnly(2024, 5, 10)).WithStatus(ForecastOccurrenceStatus.PendingId).Build(),
             new ForecastOccurrenceBuilder().WithIsIncome(true).WithDescription("Middle").WithExpectedDate(new DateOnly(2024, 5, 5)).WithStatus(ForecastOccurrenceStatus.PendingId).Build()
         );
-        await db.SaveChangesAsync();
+        await db.SaveChangesAsync(TestContext.Current.CancellationToken);
 
         var handler = new GetPendingForecastIncomeOccurrencesQueryHandler(db);
 
@@ -207,7 +207,7 @@ public class GetPendingForecastIncomeOccurrencesQueryHandlerTests
             .WithStatus(ForecastOccurrenceStatus.PendingId)
             .Build();
         db.ForecastOccurrences.Add(occurrence);
-        await db.SaveChangesAsync();
+        await db.SaveChangesAsync(TestContext.Current.CancellationToken);
 
         var handler = new GetPendingForecastIncomeOccurrencesQueryHandler(db);
 

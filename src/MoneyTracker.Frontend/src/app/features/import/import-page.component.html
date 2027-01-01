@@ -1,0 +1,661 @@
+<div class="content-stack">
+  <div class="card-heading">
+    <div>
+      <h2 class="card-title">{{ 'import.title' | t }}</h2>
+      <p class="muted-copy">{{ 'import.subtitle' | t }}</p>
+    </div>
+  </div>
+
+  @if (facade.result(); as result) {
+    <section class="callout callout-info import-done" role="status">
+      <div>
+        <strong>{{ 'import.doneTitle' | t }}</strong>
+        <p>
+          {{
+            'import.doneText'
+              | t: { expenses: result.importedExpenses, incomes: result.importedIncomes }
+          }}
+          @if (
+            result.skippedAlreadyImported +
+              result.skippedPossibleDuplicates +
+              result.skippedByUser >
+            0
+          ) {
+            {{
+              'import.doneSkipped'
+                | t
+                  : {
+                      count:
+                        result.skippedAlreadyImported +
+                        result.skippedPossibleDuplicates +
+                        result.skippedByUser,
+                    }
+            }}
+          }
+        </p>
+        @if (result.createdCategories.length) {
+          <p>{{ 'import.doneCategories' | t: { names: result.createdCategories.join(', ') } }}</p>
+        }
+      </div>
+      <div class="import-actions">
+        <button class="primary-button" type="button" (click)="viewTransactions.emit()">
+          {{ 'import.goToTransactions' | t }}
+        </button>
+        <button class="secondary-button" type="button" (click)="facade.reset()">
+          {{ 'import.importAnother' | t }}
+        </button>
+      </div>
+    </section>
+  }
+
+  <div class="import-steps">
+    <article class="list-card">
+      <h2 class="card-title">{{ 'import.step1Title' | t }}</h2>
+      <p class="muted-copy">{{ 'import.step1Text' | t }}</p>
+      <ul class="import-columns" [attr.aria-label]="'import.columnsTitle' | t">
+        <li>{{ 'import.colDate' | t }}</li>
+        <li>{{ 'import.colType' | t }}</li>
+        <li>{{ 'import.colDescription' | t }}</li>
+        <li>{{ 'import.colAmount' | t }}</li>
+        <li>{{ 'import.colCategory' | t }}</li>
+        <li>{{ 'import.colOneOff' | t }}</li>
+      </ul>
+      <p class="field-hint">{{ 'import.ledgerHint' | t }}</p>
+      <button
+        class="secondary-button"
+        type="button"
+        [disabled]="facade.isDownloadingTemplate()"
+        (click)="facade.downloadTemplate()"
+      >
+        {{
+          (facade.isDownloadingTemplate() ? 'import.downloading' : 'import.downloadTemplate') | t
+        }}
+      </button>
+    </article>
+
+    <article class="list-card">
+      <h2 class="card-title">{{ 'import.step2Title' | t }}</h2>
+      <p class="muted-copy">{{ 'import.step2Text' | t }}</p>
+      <label class="primary-button import-file-button" [class.is-disabled]="facade.isAnalyzing()">
+        <input
+          class="sr-only"
+          type="file"
+          data-testid="import-file-input"
+          [accept]="acceptedTypes"
+          [disabled]="facade.isAnalyzing() || facade.isImporting()"
+          (change)="onFileSelected($event)"
+        />
+        {{ (facade.file() ? 'import.chooseAnother' : 'import.chooseFile') | t }}
+      </label>
+      <p class="field-hint">{{ 'import.fileHint' | t }}</p>
+      @if (facade.file(); as file) {
+        <p class="import-file-name">
+          <span class="tag">{{ file.name }}</span>
+        </p>
+      }
+      @if (facade.isAnalyzing()) {
+        <p class="loading-chip" role="status">{{ 'import.analyzing' | t }}</p>
+      }
+    </article>
+  </div>
+
+  @if (facade.preview(); as preview) {
+    @if (facade.showSheetPicker()) {
+      <section class="list-card import-sheets" aria-labelledby="import-sheets-title">
+        <div class="card-heading">
+          <div>
+            <h2 id="import-sheets-title" class="card-title">{{ 'import.sheetsTitle' | t }}</h2>
+            <p class="muted-copy">{{ 'import.sheetsText' | t }}</p>
+          </div>
+          <div class="import-actions">
+            <button class="text-button" type="button" (click)="facade.selectAllSheets()">
+              {{ 'import.sheetsAll' | t }}
+            </button>
+            <button class="text-button" type="button" (click)="facade.selectNoSheets()">
+              {{ 'import.sheetsNone' | t }}
+            </button>
+          </div>
+        </div>
+        <ul class="import-sheet-list">
+          @for (sheet of preview.sheets; track sheet.name) {
+            <li [class.is-disabled]="!isSelectable(sheet)">
+              <label class="import-sheet">
+                <input
+                  type="checkbox"
+                  [attr.data-testid]="'import-sheet-' + sheet.name"
+                  [checked]="facade.isSheetSelected(sheet.name)"
+                  [disabled]="!isSelectable(sheet) || facade.isAnalyzing()"
+                  (change)="onSheetToggled(sheet.name, $event)"
+                />
+                <span class="row-title">{{ sheet.name }}</span>
+                @if (isSelectable(sheet)) {
+                  <span class="muted-copy">{{ 'import.rowsInSheet' | tp: sheet.rowCount }}</span>
+                } @else if (sheet.status === 'noTransactions') {
+                  <span class="muted-copy">{{ 'import.sheetNoTransactions' | t }}</span>
+                } @else {
+                  <span class="inline-error import-row-error">{{ sheet.problem }}</span>
+                }
+              </label>
+            </li>
+          }
+        </ul>
+      </section>
+    }
+
+    @if (facade.noSheetSelected()) {
+      <section class="callout callout-warning" role="status">
+        <div>
+          <strong>{{ 'import.noSheetSelected' | t }}</strong>
+        </div>
+      </section>
+    } @else if (preview.fileErrors.length) {
+      <section class="banner banner-error" role="alert">
+        <strong>{{ 'import.fileErrorsTitle' | t }}</strong>
+        <ul class="import-error-list">
+          @for (error of preview.fileErrors; track $index) {
+            <li>{{ error }}</li>
+          }
+        </ul>
+      </section>
+    } @else {
+      <section class="kpi-grid" [attr.aria-label]="'import.summaryAria' | t">
+        <article class="widget-card kpi-card">
+          <p class="widget-label">{{ 'import.kpiToImport' | t }}</p>
+          <p class="widget-value">{{ facade.importCount() }}</p>
+          <p class="widget-footnote">
+            {{ 'import.rowsInFile' | tp: preview.totalRows }}
+          </p>
+        </article>
+        <article class="widget-card kpi-card kpi-expense">
+          <p class="widget-label">{{ 'import.kpiExpenses' | t }}</p>
+          <p class="widget-value">{{ preview.expenseTotal | currency: 'EUR' }}</p>
+          <p class="widget-footnote">{{ 'import.transactions' | tp: preview.expenseCount }}</p>
+        </article>
+        <article class="widget-card kpi-card kpi-income">
+          <p class="widget-label">{{ 'import.kpiIncomes' | t }}</p>
+          <p class="widget-value">{{ preview.incomeTotal | currency: 'EUR' }}</p>
+          <p class="widget-footnote">{{ 'import.transactions' | tp: preview.incomeCount }}</p>
+        </article>
+        <article class="widget-card kpi-card">
+          <p class="widget-label">{{ 'import.kpiPeriod' | t }}</p>
+          @if (preview.fromDate && preview.toDate) {
+            <p class="widget-value import-period">
+              {{ preview.fromDate | date: 'MMM yyyy' }} – {{ preview.toDate | date: 'MMM yyyy' }}
+            </p>
+            <p class="widget-footnote">
+              {{ preview.fromDate | date: 'dd/MM/yyyy' }} –
+              {{ preview.toDate | date: 'dd/MM/yyyy' }}
+            </p>
+          } @else {
+            <p class="widget-value">—</p>
+          }
+        </article>
+      </section>
+
+      @if (preview.invalidCount > 0) {
+        <section class="callout callout-warning" role="status">
+          <div>
+            <strong>{{ 'import.invalidTitle' | tp: preview.invalidCount }}</strong>
+            <p>{{ 'import.invalidText' | t }}</p>
+          </div>
+        </section>
+      }
+
+      @if (preview.possibleDuplicateCount > 0) {
+        <section class="callout callout-info">
+          <div>
+            <strong>{{ 'import.duplicatesTitle' | tp: preview.possibleDuplicateCount }}</strong>
+            <p>{{ 'import.duplicatesText' | t }}</p>
+          </div>
+          <label class="switch-field">
+            <input
+              type="checkbox"
+              data-testid="import-include-duplicates"
+              [checked]="facade.includePossibleDuplicates()"
+              (change)="onIncludeDuplicatesChanged($event)"
+            />
+            {{ 'import.includeDuplicates' | t }}
+          </label>
+        </section>
+      }
+
+      @if (preview.skippedCount > 0) {
+        <p class="muted-copy">{{ 'import.skippedRows' | tp: preview.skippedCount }}</p>
+      }
+
+      @if (preview.alreadyImportedCount > 0) {
+        <p class="muted-copy">{{ 'import.alreadyImported' | tp: preview.alreadyImportedCount }}</p>
+      }
+
+      @if (facade.unmatchedCategories().length) {
+        <section class="list-card import-mapping" aria-labelledby="import-mapping-title">
+          <div class="card-heading">
+            <div>
+              <h2 id="import-mapping-title" class="card-title">{{ 'import.mappingTitle' | t }}</h2>
+              <p class="muted-copy">{{ 'import.mappingText' | t }}</p>
+            </div>
+            @if (facade.pendingSuggestions().length) {
+              <button
+                class="text-button"
+                type="button"
+                data-testid="import-accept-suggestions"
+                [disabled]="facade.isAnalyzing()"
+                (click)="facade.acceptAllSuggestions()"
+              >
+                {{ 'import.mappingAcceptSuggestions' | tp: facade.pendingSuggestions().length }}
+              </button>
+            }
+          </div>
+
+          <div class="import-bulk" role="group" [attr.aria-label]="'import.mappingBulkAria' | t">
+            <label class="import-sheet">
+              <input
+                type="checkbox"
+                data-testid="import-mapping-all"
+                [checked]="facade.allCategoriesChecked()"
+                (change)="onAllCategoriesChecked($event)"
+              />
+              <span>{{ 'import.mappingSelected' | tp: facade.checkedCategories().length }}</span>
+            </label>
+            <select
+              class="field-input"
+              data-testid="import-bulk-target"
+              [attr.aria-label]="'import.mappingBulkTarget' | t"
+              [value]="bulkTarget()"
+              [disabled]="!facade.checkedCategories().length"
+              (change)="onBulkTargetChanged($event)"
+            >
+              <option value="">{{ 'import.mappingChoose' | t }}</option>
+              <option [value]="customName">{{ 'import.mappingNewNamed' | t }}</option>
+              @for (category of facade.categories(); track category.id) {
+                <option [value]="category.id">{{ category.name }}</option>
+              }
+            </select>
+            @if (bulkTarget() === customName) {
+              <input
+                class="field-input"
+                type="text"
+                maxlength="50"
+                data-testid="import-bulk-name"
+                [attr.aria-label]="'import.mappingNewName' | t"
+                [placeholder]="'import.mappingNewName' | t"
+                [value]="bulkName()"
+                (input)="onBulkNameChanged($event)"
+              />
+            }
+            <button
+              class="secondary-button"
+              type="button"
+              data-testid="import-bulk-apply"
+              [disabled]="!canApplyBulk()"
+              (click)="applyBulk()"
+            >
+              {{ 'import.mappingApply' | t }}
+            </button>
+          </div>
+
+          <ul class="import-mapping-list">
+            @for (category of facade.unmatchedCategories(); track category.name) {
+              <li class="import-mapping-row" [attr.data-testid]="'import-mapping-' + category.name">
+                <label class="import-sheet">
+                  <input
+                    type="checkbox"
+                    [attr.aria-label]="category.name"
+                    [checked]="facade.isCategoryChecked(category.name)"
+                    (change)="onCategoryChecked(category.name, $event)"
+                  />
+                  <span class="row-title">{{ category.name }}</span>
+                  <span class="muted-copy">{{
+                    'import.transactions' | tp: category.rowCount
+                  }}</span>
+                </label>
+                <div class="import-mapping-target">
+                  <span aria-hidden="true">→</span>
+                  <select
+                    class="field-input"
+                    [attr.aria-label]="'import.mappingTargetFor' | t: { name: category.name }"
+                    [value]="mappingValue(category)"
+                    [disabled]="facade.isAnalyzing()"
+                    (change)="onMappingChanged(category, $event)"
+                  >
+                    <option [value]="sameName">
+                      {{ 'import.mappingNewSame' | t: { name: category.name } }}
+                    </option>
+                    <option [value]="customName">{{ 'import.mappingNewNamed' | t }}</option>
+                    @for (existing of facade.categories(); track existing.id) {
+                      <option [value]="existingPrefix + existing.id">{{ existing.name }}</option>
+                    }
+                  </select>
+                  @if (mappingValue(category) === customName) {
+                    <input
+                      class="field-input"
+                      type="text"
+                      maxlength="50"
+                      [attr.aria-label]="'import.mappingNewName' | t"
+                      [value]="customNameValue(category)"
+                      (change)="onCustomNameChanged(category, $event)"
+                    />
+                  }
+                  @if (
+                    category.suggestedCategoryId &&
+                    category.mappedCategoryId !== category.suggestedCategoryId
+                  ) {
+                    <button
+                      class="tag import-suggestion"
+                      type="button"
+                      [disabled]="facade.isAnalyzing()"
+                      (click)="useSuggestion(category)"
+                    >
+                      {{ 'import.mappingSuggestion' | t: { name: category.suggestedCategoryName } }}
+                    </button>
+                  }
+                </div>
+              </li>
+            }
+          </ul>
+        </section>
+      }
+
+      @if (preview.newCategories.length) {
+        <section class="callout callout-info">
+          <div>
+            <strong>{{ 'import.newCategoriesTitle' | t }}</strong>
+            <p>{{ 'import.newCategoriesText' | t }}</p>
+            <p class="import-tags">
+              @for (name of preview.newCategories; track name) {
+                <span class="tag">{{ name }}</span>
+              }
+            </p>
+          </div>
+        </section>
+      }
+
+      <article class="list-card">
+        <div class="card-heading">
+          <h2 class="card-title">{{ 'import.rowsTitle' | t }}</h2>
+          <div class="segmented" role="group" [attr.aria-label]="'import.filterAria' | t">
+            @for (option of filters; track option.value) {
+              @if (isFilterVisible(option.value)) {
+                <button
+                  class="segmented-option"
+                  type="button"
+                  [class.is-active]="facade.filter() === option.value"
+                  [attr.aria-pressed]="facade.filter() === option.value"
+                  (click)="facade.setFilter(option.value)"
+                >
+                  {{ option.label | t }}
+                  <span class="tab-count">{{ filterCount(option.value) }}</span>
+                </button>
+              }
+            }
+          </div>
+        </div>
+
+        <datalist id="import-category-options">
+          @for (name of facade.categorySuggestions(); track name) {
+            <option [value]="name"></option>
+          }
+        </datalist>
+
+        @if (facade.visibleRows().length) {
+          <div class="table-shell">
+            <table class="data-table import-table">
+              <thead>
+                <tr>
+                  @if (facade.isMultiSheet()) {
+                    <th scope="col">{{ 'import.colSheet' | t }}</th>
+                  }
+                  <th scope="col">{{ 'import.colRow' | t }}</th>
+                  <th scope="col">{{ 'common.date' | t }}</th>
+                  <th scope="col">{{ 'common.description' | t }}</th>
+                  <th scope="col">{{ 'common.category' | t }}</th>
+                  <th scope="col" class="align-right">{{ 'common.amount' | t }}</th>
+                  <th scope="col">{{ 'import.colStatus' | t }}</th>
+                </tr>
+              </thead>
+              <tbody>
+                @for (row of facade.visibleRows(); track rowKey(row)) {
+                  <tr
+                    [class.import-row-invalid]="row.status === 'invalid'"
+                    [class.import-row-skipped]="row.status === 'skipped'"
+                    [attr.data-testid]="'import-row-' + row.sheet + '-' + row.rowNumber"
+                  >
+                    @if (facade.isMultiSheet()) {
+                      <td class="cell-date">{{ row.sheet }}</td>
+                    }
+                    <td class="cell-date">{{ row.rowNumber }}</td>
+                    <td class="cell-date">
+                      {{ row.date ? (row.date | date: 'dd/MM/yyyy') : '—' }}
+                    </td>
+                    <td class="cell-desc">
+                      <span class="row-title">{{ row.description || '—' }}</span>
+                      @if (row.isOneShot) {
+                        <span class="status-badge">{{ 'import.oneOff' | t }}</span>
+                      }
+                      @if (row.isCorrected) {
+                        <span class="status-badge status-pending">{{
+                          'import.correctedBadge' | t
+                        }}</span>
+                      }
+                      @for (error of row.errors; track $index) {
+                        <span class="inline-error import-row-error">{{ error }}</span>
+                      }
+                      @if (row.skipReason) {
+                        <span class="field-hint import-row-error">{{ row.skipReason }}</span>
+                      }
+                    </td>
+                    <td class="cell-cat">
+                      @if (row.type === 'income') {
+                        <span class="muted-copy">{{ 'common.income' | t }}</span>
+                      } @else if (row.category) {
+                        <span class="tag">{{ row.category }}</span>
+                        @if (row.sourceCategory) {
+                          <span class="field-hint import-source-category">{{
+                            'import.fromCategory' | t: { name: row.sourceCategory }
+                          }}</span>
+                        }
+                        @if (row.isNewCategory) {
+                          <span class="status-badge status-pending">{{
+                            'import.newCategoryBadge' | t
+                          }}</span>
+                        }
+                      }
+                    </td>
+                    <td
+                      class="cell-amount align-right amount"
+                      [class.is-income]="row.type === 'income'"
+                      [class.is-expense]="row.type === 'expense'"
+                    >
+                      @if (row.amount !== null) {
+                        {{ row.type === 'expense' ? '−' : '+' }}{{ row.amount | currency: 'EUR' }}
+                      } @else {
+                        —
+                      }
+                    </td>
+                    <td>
+                      <span class="status-badge import-status" [class]="statusClass(row.status)">{{
+                        statusLabel(row.status) | t
+                      }}</span>
+                      <span class="import-row-actions">
+                        @if (row.status === 'skipped' && !row.skipReason) {
+                          <button
+                            class="text-button"
+                            type="button"
+                            [disabled]="facade.isAnalyzing()"
+                            (click)="facade.restoreRow(row)"
+                          >
+                            {{ 'import.restoreRow' | t }}
+                          </button>
+                        } @else if (canCorrect(row) && !facade.isEditing(row)) {
+                          <button
+                            class="text-button"
+                            type="button"
+                            data-testid="import-row-edit"
+                            (click)="startEditing(row)"
+                          >
+                            {{ (row.isCorrected ? 'common.edit' : 'import.correctRow') | t }}
+                          </button>
+                          @if (row.isCorrected) {
+                            <button
+                              class="text-button"
+                              type="button"
+                              [disabled]="facade.isAnalyzing()"
+                              (click)="facade.restoreRow(row)"
+                            >
+                              {{ 'import.undoCorrection' | t }}
+                            </button>
+                          }
+                          @if (row.status !== 'skipped') {
+                            <button
+                              class="text-button"
+                              type="button"
+                              data-testid="import-row-skip"
+                              [disabled]="facade.isAnalyzing()"
+                              (click)="facade.skipRow(row)"
+                            >
+                              {{ 'import.skipRow' | t }}
+                            </button>
+                          }
+                        }
+                      </span>
+                    </td>
+                  </tr>
+                  @if (facade.isEditing(row)) {
+                    <tr class="import-edit-row">
+                      <td [attr.colspan]="facade.isMultiSheet() ? 7 : 6">
+                        <form
+                          class="import-edit-form"
+                          [attr.aria-label]="'import.correctRowAria' | t: { row: row.rowNumber }"
+                          (submit)="onCorrectionSubmit(row, $event)"
+                        >
+                          <label class="field">
+                            <span class="field-label">{{ 'import.colType' | t }}</span>
+                            <select
+                              name="type"
+                              class="field-input"
+                              data-testid="import-edit-type"
+                              [value]="editType()"
+                              (change)="onEditTypeChanged($event)"
+                            >
+                              <option value="" disabled>—</option>
+                              <option value="expense">{{ 'common.expense' | t }}</option>
+                              <option value="income">{{ 'common.income' | t }}</option>
+                            </select>
+                          </label>
+                          <label class="field">
+                            <span class="field-label">{{ 'common.date' | t }}</span>
+                            <input
+                              name="date"
+                              class="field-input"
+                              type="date"
+                              data-testid="import-edit-date"
+                              [value]="row.date ?? ''"
+                            />
+                          </label>
+                          <label class="field import-edit-wide">
+                            <span class="field-label">{{ 'common.description' | t }}</span>
+                            <input
+                              name="description"
+                              class="field-input"
+                              type="text"
+                              maxlength="100"
+                              data-testid="import-edit-description"
+                              [value]="row.description ?? ''"
+                            />
+                          </label>
+                          <label class="field">
+                            <span class="field-label">{{ 'common.amount' | t }}</span>
+                            <input
+                              name="amount"
+                              class="field-input"
+                              type="number"
+                              min="0.01"
+                              step="0.01"
+                              inputmode="decimal"
+                              data-testid="import-edit-amount"
+                              [value]="row.amount ?? ''"
+                            />
+                          </label>
+                          @if (editType() === 'expense') {
+                            <label class="field">
+                              <span class="field-label">{{ 'common.category' | t }}</span>
+                              <input
+                                name="category"
+                                class="field-input"
+                                type="text"
+                                maxlength="50"
+                                list="import-category-options"
+                                data-testid="import-edit-category"
+                                [value]="row.sourceCategory ?? row.category ?? ''"
+                              />
+                            </label>
+                            <label class="switch-field">
+                              <input name="isOneShot" type="checkbox" [checked]="row.isOneShot" />
+                              {{ 'import.oneOff' | t }}
+                            </label>
+                          }
+                          <div class="import-edit-actions">
+                            <button
+                              class="primary-button"
+                              type="submit"
+                              data-testid="import-edit-save"
+                              [disabled]="facade.isAnalyzing()"
+                            >
+                              {{ 'import.applyCorrection' | t }}
+                            </button>
+                            <button
+                              class="secondary-button"
+                              type="button"
+                              (click)="facade.cancelEditing()"
+                            >
+                              {{ 'common.cancel' | t }}
+                            </button>
+                          </div>
+                        </form>
+                      </td>
+                    </tr>
+                  }
+                }
+              </tbody>
+            </table>
+          </div>
+          @if (facade.filteredRows().length > maxVisibleRows) {
+            <p class="field-hint">
+              {{
+                'import.rowsLimited'
+                  | t: { shown: maxVisibleRows, total: facade.filteredRows().length }
+              }}
+            </p>
+          }
+        } @else {
+          <div class="compact-empty-state">
+            <p>{{ 'import.noRowsForFilter' | t }}</p>
+          </div>
+        }
+      </article>
+
+      <div class="form-actions import-confirm">
+        <button
+          class="primary-button"
+          type="button"
+          data-testid="import-confirm"
+          [disabled]="!facade.canImport()"
+          (click)="facade.confirmImport()"
+        >
+          @if (facade.isImporting()) {
+            {{ 'import.importing' | t }}
+          } @else if (preview.invalidCount > 0) {
+            {{ 'import.fixErrorsFirst' | t }}
+          } @else if (facade.importCount() > 0) {
+            {{ 'import.confirm' | tp: facade.importCount() }}
+          } @else {
+            {{ 'import.nothingToImport' | t }}
+          }
+        </button>
+        <button class="secondary-button" type="button" (click)="facade.reset()">
+          {{ 'common.cancel' | t }}
+        </button>
+      </div>
+    }
+  }
+</div>

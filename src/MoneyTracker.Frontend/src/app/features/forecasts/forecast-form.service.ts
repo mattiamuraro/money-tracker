@@ -1,5 +1,10 @@
 import { Injectable, signal, computed, inject } from '@angular/core';
-import { ForecastIncomeFormModel, ForecastExpenseFormModel, ForecastIncomeDefinition, ForecastExpenseDefinition } from './forecast.models';
+import {
+  ForecastIncomeFormModel,
+  ForecastExpenseFormModel,
+  ForecastIncomeDefinition,
+  ForecastExpenseDefinition,
+} from './forecast.models';
 import { DateUtilService } from '../../shared/services/date-util.service';
 
 /**
@@ -24,7 +29,9 @@ export class ForecastFormService {
       description: definition.description,
       amount: definition.amount,
       recurrenceStart: this.dateUtil.toInputDate(definition.recurrenceStart),
-      recurrenceEnd: definition.recurrenceEnd ? this.dateUtil.toInputDate(definition.recurrenceEnd) : '',
+      recurrenceEnd: definition.recurrenceEnd
+        ? this.dateUtil.toInputDate(definition.recurrenceEnd)
+        : '',
       interval: definition.interval,
     });
   }
@@ -45,7 +52,9 @@ export class ForecastFormService {
       description: definition.description,
       amount: definition.amount,
       recurrenceStart: this.dateUtil.toInputDate(definition.recurrenceStart),
-      recurrenceEnd: definition.recurrenceEnd ? this.dateUtil.toInputDate(definition.recurrenceEnd) : '',
+      recurrenceEnd: definition.recurrenceEnd
+        ? this.dateUtil.toInputDate(definition.recurrenceEnd)
+        : '',
       interval: definition.interval,
       paymentCategoryId: definition.paymentCategoryId ?? '',
     });

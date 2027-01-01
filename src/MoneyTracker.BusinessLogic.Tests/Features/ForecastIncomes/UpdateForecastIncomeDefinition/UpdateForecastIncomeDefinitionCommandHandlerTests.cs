@@ -11,7 +11,7 @@ namespace MoneyTracker.BusinessLogic.Tests.Features.ForecastIncomes.UpdateForeca
 public class UpdateForecastIncomeDefinitionCommandHandlerTests
 {
     private static UpdateForecastIncomeDefinitionCommandHandler CreateHandler(MoneyTrackerDbContext db) =>
-        new(new UpdateForecastIncomeDefinitionCommandValidator(), db);
+        new(new UpdateForecastIncomeDefinitionCommandValidator(), db, TimeProvider.System);
 
     [Fact]
     public async Task Handle_InvalidCommand_ShouldThrowValidationException()

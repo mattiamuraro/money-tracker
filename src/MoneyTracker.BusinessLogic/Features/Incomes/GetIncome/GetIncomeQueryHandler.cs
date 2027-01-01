@@ -62,11 +62,14 @@ public class GetIncomeQueryHandler(MoneyTrackerDbContext dbContext)
     private static IQueryable<Income> ApplySorting(IQueryable<Income> query, string? sortBy, string? sortOrder)
     {
         var isDescending = string.Equals(sortOrder, "desc", StringComparison.OrdinalIgnoreCase);
-        return sortBy?.ToLowerInvariant() switch
+        var ordered = sortBy?.ToLowerInvariant() switch
         {
             "amount" => isDescending ? query.OrderByDescending(x => x.Amount) : query.OrderBy(x => x.Amount),
             "description" => isDescending ? query.OrderByDescending(x => x.Description) : query.OrderBy(x => x.Description),
             _ => isDescending ? query.OrderByDescending(x => x.Date) : query.OrderBy(x => x.Date),
         };
+
+        // Tie-breaker on the key keeps pagination stable when sort values are equal.
+        return isDescending ? ordered.ThenByDescending(x => x.Id) : ordered.ThenBy(x => x.Id);
     }
 }

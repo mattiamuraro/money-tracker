@@ -9,6 +9,7 @@ using MoneyTracker.BusinessLogic.Features.Incomes.GetIncome;
 using MoneyTracker.BusinessLogic.Features.Incomes.GetIncomeById;
 using MoneyTracker.BusinessLogic.Features.Incomes.UpdateIncome;
 
+using MoneyTracker.BusinessLogic.Features.Incomes.RestoreIncome;
 namespace MoneyTracker.Api.Endpoints.Incomes;
 
 public static class IncomeEndpoints
@@ -141,6 +142,19 @@ public static class IncomeEndpoints
             .Produces(StatusCodes.Status204NoContent)
             .ProducesProblem(StatusCodes.Status400BadRequest)
             .ProducesProblem(StatusCodes.Status404NotFound)
+            .ProducesProblem(StatusCodes.Status500InternalServerError);
+
+        group.MapPost("/{id:guid}/restore", static async ([FromServices] IHandler<RestoreIncomeCommand> handler, Guid id, CancellationToken cancellationToken) =>
+            {
+                await handler.Handle(new RestoreIncomeCommand(id), cancellationToken);
+                return Results.NoContent();
+            })
+            .RequireWriteAccess()
+            .WithName("RestoreIncome")
+            .WithDescription("Restores a deleted income (undo)")
+            .Produces(StatusCodes.Status204NoContent)
+            .ProducesProblem(StatusCodes.Status404NotFound)
+            .ProducesProblem(StatusCodes.Status409Conflict)
             .ProducesProblem(StatusCodes.Status500InternalServerError);
 
         return app;

@@ -77,8 +77,7 @@ public sealed class RefreshTokenLifecycleIntegrationTests : IAsyncLifetime
         Assert.NotNull(rotatedToken); // first use must succeed
 
         // Act – replay the now-consumed original token
-        var replayResponse = await _client.PostAsync("/api/v1/auth/refresh",
-            JsonContent.Create(new { refreshToken = originalRefreshToken }));
+        var replayResponse = await _client.PostAsync("/api/v1/auth/refresh", JsonContent.Create(new { refreshToken = originalRefreshToken }), TestContext.Current.CancellationToken);
 
         // Assert – must be rejected; the token was already consumed
         Assert.Equal(HttpStatusCode.Unauthorized, replayResponse.StatusCode);
@@ -100,8 +99,7 @@ public sealed class RefreshTokenLifecycleIntegrationTests : IAsyncLifetime
         Assert.NotNull(secondRotatedToken); // must succeed on first use
 
         // Act – replay the rotated token a second time
-        var replayResponse = await _client.PostAsync("/api/v1/auth/refresh",
-            JsonContent.Create(new { refreshToken = rotatedToken }));
+        var replayResponse = await _client.PostAsync("/api/v1/auth/refresh", JsonContent.Create(new { refreshToken = rotatedToken }), TestContext.Current.CancellationToken);
 
         // Assert
         Assert.Equal(HttpStatusCode.Unauthorized, replayResponse.StatusCode);
@@ -119,13 +117,11 @@ public sealed class RefreshTokenLifecycleIntegrationTests : IAsyncLifetime
         var (_, refreshToken) = await LoginAsync();
 
         // Revoke the token
-        var revokeResponse = await _client.PostAsync("/api/v1/auth/revoke",
-            JsonContent.Create(new { refreshToken }));
+        var revokeResponse = await _client.PostAsync("/api/v1/auth/revoke", JsonContent.Create(new { refreshToken }), TestContext.Current.CancellationToken);
         Assert.Equal(HttpStatusCode.NoContent, revokeResponse.StatusCode);
 
         // Act – attempt to use the revoked token
-        var refreshResponse = await _client.PostAsync("/api/v1/auth/refresh",
-            JsonContent.Create(new { refreshToken }));
+        var refreshResponse = await _client.PostAsync("/api/v1/auth/refresh", JsonContent.Create(new { refreshToken }), TestContext.Current.CancellationToken);
 
         // Assert
         Assert.Equal(HttpStatusCode.Unauthorized, refreshResponse.StatusCode);
@@ -141,10 +137,8 @@ public sealed class RefreshTokenLifecycleIntegrationTests : IAsyncLifetime
         var (_, refreshToken) = await LoginAsync();
 
         // Act
-        var first = await _client.PostAsync("/api/v1/auth/revoke",
-            JsonContent.Create(new { refreshToken }));
-        var second = await _client.PostAsync("/api/v1/auth/revoke",
-            JsonContent.Create(new { refreshToken }));
+        var first = await _client.PostAsync("/api/v1/auth/revoke", JsonContent.Create(new { refreshToken }), TestContext.Current.CancellationToken);
+        var second = await _client.PostAsync("/api/v1/auth/revoke", JsonContent.Create(new { refreshToken }), TestContext.Current.CancellationToken);
 
         // Assert
         Assert.Equal(HttpStatusCode.NoContent, first.StatusCode);
@@ -158,8 +152,7 @@ public sealed class RefreshTokenLifecycleIntegrationTests : IAsyncLifetime
     public async Task RevokeToken_WithUnknownToken_ReturnsNoContent()
     {
         // Act
-        var response = await _client.PostAsync("/api/v1/auth/revoke",
-            JsonContent.Create(new { refreshToken = "totally-unknown-token-value" }));
+        var response = await _client.PostAsync("/api/v1/auth/revoke", JsonContent.Create(new { refreshToken = "totally-unknown-token-value" }), TestContext.Current.CancellationToken);
 
         // Assert – revoke is a best-effort operation; unknown tokens are silently ignored
         Assert.Equal(HttpStatusCode.NoContent, response.StatusCode);
@@ -172,8 +165,7 @@ public sealed class RefreshTokenLifecycleIntegrationTests : IAsyncLifetime
     public async Task RefreshToken_WithUnknownToken_IsRejected()
     {
         // Act
-        var response = await _client.PostAsync("/api/v1/auth/refresh",
-            JsonContent.Create(new { refreshToken = "totally-unknown-token-value" }));
+        var response = await _client.PostAsync("/api/v1/auth/refresh", JsonContent.Create(new { refreshToken = "totally-unknown-token-value" }), TestContext.Current.CancellationToken);
 
         // Assert
         Assert.Equal(HttpStatusCode.Unauthorized, response.StatusCode);

@@ -14,6 +14,15 @@ namespace MoneyTracker.Data.EntityFramework
         public DbSet<Payment> Payments { get; set; }
         public DbSet<PaymentCategory> PaymentCategories { get; set; }
         public DbSet<Income> Incomes { get; set; }
+        public DbSet<Account> Accounts { get; set; }
+        public DbSet<AccountType> AccountTypes { get; set; }
+        public DbSet<Receivable> Receivables { get; set; }
+        public DbSet<Budget> Budgets { get; set; }
+        public DbSet<BudgetCategory> BudgetCategories { get; set; }
+        public DbSet<AmazonOrder> AmazonOrders { get; set; }
+        public DbSet<AmazonOrderItem> AmazonOrderItems { get; set; }
+        public DbSet<AmazonCharge> AmazonCharges { get; set; }
+        public DbSet<ProjectionBenchmark> ProjectionBenchmarks { get; set; }
 
         public DbSet<ForecastExpense> ForecastExpenses { get; set; }
         public DbSet<ForecastIncome> ForecastIncomes { get; set; }
@@ -47,6 +56,196 @@ namespace MoneyTracker.Data.EntityFramework
             ConfigureForecastRecurrenceRuleTypeEntity(modelBuilder.Entity<ForecastRecurrenceRuleType>());
             ConfigureForecastOccurrenceStatusEntity(modelBuilder.Entity<ForecastOccurrenceStatus>());
             ConfigureForecastOccurrenceEntity(modelBuilder.Entity<ForecastOccurrence>());
+            ConfigureAccountTypeEntity(modelBuilder.Entity<AccountType>());
+            ConfigureAccountEntity(modelBuilder.Entity<Account>());
+            ConfigureReceivableEntity(modelBuilder.Entity<Receivable>());
+            ConfigureBudgetEntity(modelBuilder.Entity<Budget>());
+            ConfigureBudgetCategoryEntity(modelBuilder.Entity<BudgetCategory>());
+            ConfigureAmazonOrderEntity(modelBuilder.Entity<AmazonOrder>());
+            ConfigureAmazonOrderItemEntity(modelBuilder.Entity<AmazonOrderItem>());
+            ConfigureAmazonChargeEntity(modelBuilder.Entity<AmazonCharge>());
+            ConfigureProjectionBenchmarkEntity(modelBuilder.Entity<ProjectionBenchmark>());
+        }
+
+        private static void ConfigureProjectionBenchmarkEntity(EntityTypeBuilder<ProjectionBenchmark> entity)
+        {
+            entity.HasKey(e => e.Id);
+
+            entity.HasIndex(e => e.Year)
+                .IsUnique();
+
+            foreach (var amount in new[]
+            {
+                nameof(ProjectionBenchmark.StartingBalance), nameof(ProjectionBenchmark.OpenReceivables),
+                nameof(ProjectionBenchmark.Investments), nameof(ProjectionBenchmark.RecordedIncome),
+                nameof(ProjectionBenchmark.RecordedExpenses), nameof(ProjectionBenchmark.PendingIncome),
+                nameof(ProjectionBenchmark.PendingExpenses), nameof(ProjectionBenchmark.BudgetReserve),
+                nameof(ProjectionBenchmark.ProjectedBalance)
+            })
+            {
+                entity.Property<decimal>(amount).HasPrecision(18, 2);
+            }
+
+            ConfigureAuditedEntity(entity);
+        }
+
+        private static void ConfigureAmazonOrderEntity(EntityTypeBuilder<AmazonOrder> entity)
+        {
+            entity.HasKey(e => e.Id);
+
+            entity.Property(e => e.OrderNumber)
+                .IsRequired()
+                .HasMaxLength(40);
+
+            entity.HasIndex(e => e.OrderNumber)
+                .IsUnique();
+
+            entity.HasMany(e => e.Items)
+                .WithOne(e => e.AmazonOrder)
+                .HasForeignKey(e => e.AmazonOrderId)
+                .OnDelete(DeleteBehavior.Cascade);
+
+            entity.HasMany(e => e.Charges)
+                .WithOne(e => e.AmazonOrder)
+                .HasForeignKey(e => e.AmazonOrderId)
+                .OnDelete(DeleteBehavior.Cascade);
+
+            ConfigureAuditedEntity(entity);
+        }
+
+        private static void ConfigureAmazonOrderItemEntity(EntityTypeBuilder<AmazonOrderItem> entity)
+        {
+            entity.HasKey(e => e.Id);
+
+            entity.Property(e => e.Title)
+                .IsRequired()
+                .HasMaxLength(300);
+
+            entity.Property(e => e.Price)
+                .HasPrecision(18, 2);
+        }
+
+        private static void ConfigureAmazonChargeEntity(EntityTypeBuilder<AmazonCharge> entity)
+        {
+            entity.HasKey(e => e.Id);
+
+            entity.Property(e => e.Amount)
+                .HasPrecision(18, 2);
+
+            entity.Property(e => e.PaymentMethod)
+                .HasMaxLength(60);
+
+            // Payments are soft-deleted; a hard delete just leaves the charge to reconcile again.
+            entity.HasOne(e => e.Payment)
+                .WithMany()
+                .HasForeignKey(e => e.PaymentId)
+                .OnDelete(DeleteBehavior.SetNull);
+
+            // Recognises a charge pasted again in a later export.
+            entity.HasIndex(e => new { e.AmazonOrderId, e.ChargeDate, e.Amount, e.Sequence })
+                .IsUnique();
+
+            // A card payment explains one Amazon charge only.
+            entity.HasIndex(e => e.PaymentId)
+                .IsUnique()
+                .HasFilter("[PaymentId] IS NOT NULL");
+
+            entity.HasIndex(e => e.ChargeDate);
+
+            ConfigureAuditedEntity(entity);
+        }
+
+        private static void ConfigureBudgetEntity(EntityTypeBuilder<Budget> entity)
+        {
+            entity.HasKey(e => e.Id);
+
+            entity.Property(e => e.Name)
+                .IsRequired()
+                .HasMaxLength(100);
+
+            entity.Property(e => e.MonthlyAmount)
+                .HasPrecision(18, 2);
+
+            entity.HasMany(e => e.Categories)
+                .WithOne(e => e.Budget)
+                .HasForeignKey(e => e.BudgetId)
+                .OnDelete(DeleteBehavior.Cascade);
+
+            ConfigureAuditedEntity(entity);
+            ConfigureSoftDeleteEntity(entity);
+        }
+
+        private static void ConfigureBudgetCategoryEntity(EntityTypeBuilder<BudgetCategory> entity)
+        {
+            entity.HasKey(e => new { e.BudgetId, e.PaymentCategoryId });
+
+            // Categories are hard-deleted: their budget links go with them.
+            entity.HasOne(e => e.PaymentCategory)
+                .WithMany()
+                .HasForeignKey(e => e.PaymentCategoryId)
+                .OnDelete(DeleteBehavior.Cascade);
+
+            entity.HasIndex(e => e.PaymentCategoryId);
+
+            // Matches the soft-delete filter of the parent budget.
+            entity.HasQueryFilter(e => !e.Budget.IsDeleted);
+        }
+
+        private static void ConfigureReceivableEntity(EntityTypeBuilder<Receivable> entity)
+        {
+            entity.HasKey(e => e.Id);
+
+            entity.Property(e => e.Description)
+                .IsRequired()
+                .HasMaxLength(100);
+
+            entity.Property(e => e.Counterparty)
+                .IsRequired()
+                .HasMaxLength(100);
+
+            entity.Property(e => e.Amount)
+                .HasPrecision(18, 2);
+
+            entity.Property(e => e.StartDate)
+                .IsRequired();
+
+            ConfigureAuditedEntity(entity);
+            ConfigureSoftDeleteEntity(entity);
+
+            entity.HasIndex(e => new { e.ClosedDate, e.ExpectedCloseDate });
+        }
+
+        private static void ConfigureAccountTypeEntity(EntityTypeBuilder<AccountType> entity)
+        {
+            ConfigureContextEntity(entity);
+        }
+
+        private static void ConfigureAccountEntity(EntityTypeBuilder<Account> entity)
+        {
+            entity.HasKey(e => e.Id);
+
+            entity.Property(e => e.Name)
+                .IsRequired()
+                .HasMaxLength(100);
+
+            entity.Property(e => e.Balance)
+                .HasPrecision(18, 2);
+
+            entity.Property(e => e.InvestedAmount)
+                .HasPrecision(18, 2);
+
+            entity.Property(e => e.BalanceDate)
+                .IsRequired();
+
+            entity.HasOne(e => e.AccountType)
+                .WithMany()
+                .HasForeignKey(e => e.AccountTypeId)
+                .OnDelete(DeleteBehavior.Restrict);
+
+            ConfigureAuditedEntity(entity);
+            ConfigureSoftDeleteEntity(entity);
+
+            entity.HasIndex(e => e.AccountTypeId);
         }
 
         private static void ConfigureUserEntity(EntityTypeBuilder<User> entity)
@@ -80,6 +279,11 @@ namespace MoneyTracker.Data.EntityFramework
 
             entity.Property(e => e.ReplacedByTokenHash)
                 .HasMaxLength(64);
+
+            // Optimistic concurrency: two concurrent rotations/revocations of the same token
+            // cannot both succeed (the second UPDATE matches no rows).
+            entity.Property(e => e.RevokedAt)
+                .IsConcurrencyToken();
 
             entity.HasOne(e => e.User)
                 .WithMany(u => u.RefreshTokens)
@@ -241,6 +445,11 @@ namespace MoneyTracker.Data.EntityFramework
             entity.HasIndex(e => e.ForecastOccurrenceStatusId);
             entity.HasIndex(e => e.PaymentCategoryId);
             entity.HasIndex(e => new { e.ForecastOccurrenceStatusId, e.ExpectedDate, e.IsIncome });
+
+            // One occurrence per definition and date: protects against concurrent synchronizations
+            // (API and reconciliation worker) inserting duplicates.
+            entity.HasIndex(e => new { e.ForecastDefinitionId, e.IsIncome, e.ExpectedDate })
+                .IsUnique();
         }
 
         private static void ConfigureAuditedEntity<TEntity>(EntityTypeBuilder<TEntity> entity)

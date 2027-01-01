@@ -3,6 +3,7 @@ using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Options;
 using MoneyTracker.BusinessLogic.Common.Handlers;
+using MoneyTracker.BusinessLogic.Features.Auth.ExtensionMethods;
 using MoneyTracker.BusinessLogic.Features.Auth.Options;
 using MoneyTracker.Data;
 using MoneyTracker.Data.EntityFramework;
@@ -45,6 +46,9 @@ public class ChangePasswordCommandHandler(
 
         user.PasswordHash = passwordHasher.HashPassword(user, command.NewPassword);
 
+        // Invalidates every access token issued so far (validated on each request by the API).
+        user.SecurityStamp = Guid.NewGuid();
+
         dbContext.UserPasswordHistories.Add(new UserPasswordHistory
         {
             Id = Guid.CreateVersion7(),
@@ -52,6 +56,9 @@ public class ChangePasswordCommandHandler(
             PasswordHash = user.PasswordHash,
             CreatedAt = DateTime.UtcNow
         });
+
+        // A password change (often due to a suspected compromise) must end every existing session.
+        await dbContext.RevokeActiveRefreshTokensAsync(user.Id, DateTime.UtcNow, cancellationToken);
 
         await dbContext.SaveChangesAsync(cancellationToken);
         return true;

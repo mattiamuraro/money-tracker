@@ -3,6 +3,7 @@ using MoneyTracker.BusinessLogic.Common.Exceptions;
 using MoneyTracker.BusinessLogic.Common.Handlers;
 using MoneyTracker.BusinessLogic.Features.PaymentCategories.GetAllCategories;
 using MoneyTracker.Data.EntityFramework;
+using MoneyTracker.BusinessLogic.Common.Localization;
 
 namespace MoneyTracker.BusinessLogic.Features.PaymentCategories.GetCategoryById;
 
@@ -26,7 +27,7 @@ public class GetCategoryByIdQueryHandler(MoneyTrackerDbContext dbContext)
             .FirstOrDefaultAsync(cancellationToken);
 
         if (category == null)
-            throw new EntityNotFoundException($"Payment category with id {request.Id} not found");
+            throw new EntityNotFoundException(LocalizedMessage.Of("PaymentCategoryNotFound", request.Id));
 
         return category;
     }

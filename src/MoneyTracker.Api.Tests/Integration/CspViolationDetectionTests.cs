@@ -33,7 +33,7 @@ public sealed class CspViolationDetectionTests : IDisposable
     public async Task CspHeader_IsPresent()
     {
         // Act
-        var response = await _client.GetAsync("/api/v1/auth/config");
+        var response = await _client.GetAsync("/api/v1/auth/config", TestContext.Current.CancellationToken);
 
         // Assert
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
@@ -48,7 +48,7 @@ public sealed class CspViolationDetectionTests : IDisposable
     public async Task CspHeader_RestrictsInlineScripts()
     {
         // Act
-        var response = await _client.GetAsync("/api/v1/auth/config");
+        var response = await _client.GetAsync("/api/v1/auth/config", TestContext.Current.CancellationToken);
 
         // Assert
         Assert.True(response.Headers.TryGetValues("Content-Security-Policy", out var cspValues),
@@ -68,7 +68,7 @@ public sealed class CspViolationDetectionTests : IDisposable
     public async Task CspHeader_RestrictsEval()
     {
         // Act
-        var response = await _client.GetAsync("/api/v1/auth/config");
+        var response = await _client.GetAsync("/api/v1/auth/config", TestContext.Current.CancellationToken);
 
         // Assert
         Assert.True(response.Headers.TryGetValues("Content-Security-Policy", out var cspValues),
@@ -88,7 +88,7 @@ public sealed class CspViolationDetectionTests : IDisposable
     public async Task CspHeader_RestrictsExternalScripts()
     {
         // Act
-        var response = await _client.GetAsync("/api/v1/auth/config");
+        var response = await _client.GetAsync("/api/v1/auth/config", TestContext.Current.CancellationToken);
 
         // Assert
         Assert.True(response.Headers.TryGetValues("Content-Security-Policy", out var cspValues),
@@ -111,7 +111,7 @@ public sealed class CspViolationDetectionTests : IDisposable
     public async Task CspHeader_IsConsistentAcrossEndpoints(string endpoint)
     {
         // Act
-        var response = await _client.GetAsync(endpoint);
+        var response = await _client.GetAsync(endpoint, TestContext.Current.CancellationToken);
 
         // Assert
         Assert.True(response.Headers.Contains("Content-Security-Policy"),
@@ -125,7 +125,7 @@ public sealed class CspViolationDetectionTests : IDisposable
     public async Task CspHeader_RestrictsDataUris()
     {
         // Act
-        var response = await _client.GetAsync("/api/v1/auth/config");
+        var response = await _client.GetAsync("/api/v1/auth/config", TestContext.Current.CancellationToken);
 
         // Assert
         Assert.True(response.Headers.TryGetValues("Content-Security-Policy", out var cspValues),
@@ -147,8 +147,7 @@ public sealed class CspViolationDetectionTests : IDisposable
     public async Task CspHeader_PresentOnErrorResponses()
     {
         // Act
-        var response = await _client.PostAsync("/api/v1/auth/login",
-            new StringContent("{invalid", System.Text.Encoding.UTF8, "application/json"));
+        var response = await _client.PostAsync("/api/v1/auth/login", new StringContent("{invalid", System.Text.Encoding.UTF8, "application/json"), TestContext.Current.CancellationToken);
 
         // Assert
         Assert.True(response.StatusCode == HttpStatusCode.BadRequest || 
@@ -166,7 +165,7 @@ public sealed class CspViolationDetectionTests : IDisposable
     public async Task CspHeader_PresentOn404Responses()
     {
         // Act
-        var response = await _client.GetAsync("/nonexistent/endpoint");
+        var response = await _client.GetAsync("/nonexistent/endpoint", TestContext.Current.CancellationToken);
 
         // Assert
         Assert.Equal(HttpStatusCode.NotFound, response.StatusCode);
@@ -181,7 +180,7 @@ public sealed class CspViolationDetectionTests : IDisposable
     public async Task CspHeader_RestrictsFormSubmission()
     {
         // Act
-        var response = await _client.GetAsync("/api/v1/auth/config");
+        var response = await _client.GetAsync("/api/v1/auth/config", TestContext.Current.CancellationToken);
 
         // Assert
         Assert.True(response.Headers.TryGetValues("Content-Security-Policy", out var cspValues),
@@ -202,7 +201,7 @@ public sealed class CspViolationDetectionTests : IDisposable
     public async Task CspHeader_RestrictsObjectAndEmbed()
     {
         // Act
-        var response = await _client.GetAsync("/api/v1/auth/config");
+        var response = await _client.GetAsync("/api/v1/auth/config", TestContext.Current.CancellationToken);
 
         // Assert
         Assert.True(response.Headers.TryGetValues("Content-Security-Policy", out var cspValues),
@@ -249,7 +248,7 @@ public sealed class CspViolationDetectionTests : IDisposable
     public async Task CspHeader_HasValidStructure()
     {
         // Act
-        var response = await _client.GetAsync("/api/v1/auth/config");
+        var response = await _client.GetAsync("/api/v1/auth/config", TestContext.Current.CancellationToken);
 
         // Assert
         Assert.True(response.Headers.TryGetValues("Content-Security-Policy", out var cspValues),
@@ -277,7 +276,7 @@ public sealed class CspViolationDetectionTests : IDisposable
     public async Task CspHeader_RestrictsFrameAncestors()
     {
         // Act
-        var response = await _client.GetAsync("/api/v1/auth/config");
+        var response = await _client.GetAsync("/api/v1/auth/config", TestContext.Current.CancellationToken);
 
         // Assert
         Assert.True(response.Headers.TryGetValues("Content-Security-Policy", out var cspValues),

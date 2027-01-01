@@ -32,7 +32,7 @@ public class UpdateCategoryCommandHandlerTests
         using var db = CreateDbContext();
         var categoryId = Guid.NewGuid();
         db.PaymentCategories.Add(new PaymentCategory { Id = categoryId, Name = "Old Name", Code = "OLD" });
-        await db.SaveChangesAsync();
+        await db.SaveChangesAsync(TestContext.Current.CancellationToken);
 
         var command = new UpdateCategoryCommand { Id = categoryId, Name = "New Name", Code = "NEW" };
         var handler = CreateHandler(db);
@@ -41,7 +41,7 @@ public class UpdateCategoryCommandHandlerTests
         await handler.Handle(command, CancellationToken.None);
 
         // Assert
-        var category = await db.PaymentCategories.FindAsync(categoryId);
+        var category = await db.PaymentCategories.FindAsync(new object?[] { categoryId }, TestContext.Current.CancellationToken);
         Assert.NotNull(category);
         Assert.Equal("New Name", category.Name);
         Assert.Equal("NEW", category.Code);
@@ -81,7 +81,7 @@ public class UpdateCategoryCommandHandlerTests
         var categoryId = Guid.NewGuid();
         db.PaymentCategories.Add(new PaymentCategory { Id = categoryId, Name = "Category 1", Code = "CAT1" });
         db.PaymentCategories.Add(new PaymentCategory { Id = Guid.NewGuid(), Name = "Category 2", Code = "CAT2" });
-        await db.SaveChangesAsync();
+        await db.SaveChangesAsync(TestContext.Current.CancellationToken);
 
         var command = new UpdateCategoryCommand { Id = categoryId, Name = "Updated Name", Code = "CAT2" };
         var handler = CreateHandler(db);
@@ -98,7 +98,7 @@ public class UpdateCategoryCommandHandlerTests
         using var db = CreateDbContext();
         var categoryId = Guid.NewGuid();
         db.PaymentCategories.Add(new PaymentCategory { Id = categoryId, Name = "Original Name", Code = "SAME" });
-        await db.SaveChangesAsync();
+        await db.SaveChangesAsync(TestContext.Current.CancellationToken);
 
         var command = new UpdateCategoryCommand { Id = categoryId, Name = "Updated Name", Code = "SAME" };
         var handler = CreateHandler(db);
@@ -107,7 +107,7 @@ public class UpdateCategoryCommandHandlerTests
         await handler.Handle(command, CancellationToken.None);
 
         // Assert
-        var category = await db.PaymentCategories.FindAsync(categoryId);
+        var category = await db.PaymentCategories.FindAsync(new object?[] { categoryId }, TestContext.Current.CancellationToken);
         Assert.NotNull(category);
         Assert.Equal("Updated Name", category.Name);
         Assert.Equal("SAME", category.Code);
@@ -120,7 +120,7 @@ public class UpdateCategoryCommandHandlerTests
         using var db = CreateDbContext();
         var categoryId = Guid.NewGuid();
         db.PaymentCategories.Add(new PaymentCategory { Id = categoryId, Name = "Old Name", Code = "OLD" });
-        await db.SaveChangesAsync();
+        await db.SaveChangesAsync(TestContext.Current.CancellationToken);
 
         var command = new UpdateCategoryCommand { Id = categoryId, Name = "New Name", Code = "NEW" };
         var handler = CreateHandler(db);
@@ -129,10 +129,10 @@ public class UpdateCategoryCommandHandlerTests
         await handler.Handle(command, CancellationToken.None);
 
         // Assert
-        var categoriesCount = await db.PaymentCategories.CountAsync();
+        var categoriesCount = await db.PaymentCategories.CountAsync(cancellationToken: TestContext.Current.CancellationToken);
         Assert.Equal(1, categoriesCount);
 
-        var updatedCategory = await db.PaymentCategories.FindAsync(categoryId);
+        var updatedCategory = await db.PaymentCategories.FindAsync(new object?[] { categoryId }, TestContext.Current.CancellationToken);
         Assert.NotNull(updatedCategory);
         Assert.Equal("New Name", updatedCategory.Name);
         Assert.Equal("NEW", updatedCategory.Code);
@@ -145,7 +145,7 @@ public class UpdateCategoryCommandHandlerTests
         using var db = CreateDbContext();
         var categoryId = Guid.NewGuid();
         db.PaymentCategories.Add(new PaymentCategory { Id = categoryId, Name = "Test Category", Code = "TST" });
-        await db.SaveChangesAsync();
+        await db.SaveChangesAsync(TestContext.Current.CancellationToken);
 
         var command = new UpdateCategoryCommand { Id = categoryId, Name = "Updated Name", Code = "UPD" };
         var handler = CreateHandler(db);
@@ -154,7 +154,7 @@ public class UpdateCategoryCommandHandlerTests
         await handler.Handle(command, CancellationToken.None);
 
         // Assert
-        var category = await db.PaymentCategories.FindAsync(categoryId);
+        var category = await db.PaymentCategories.FindAsync(new object?[] { categoryId }, TestContext.Current.CancellationToken);
         Assert.Equal("Updated Name", category!.Name);
         Assert.Equal("UPD", category.Code);
     }

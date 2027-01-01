@@ -54,7 +54,7 @@ public class GetPaymentByIdQueryHandlerTests
             ForecastOccurrenceId = null
         };
         dbContext.Payments.Add(payment);
-        await dbContext.SaveChangesAsync();
+        await dbContext.SaveChangesAsync(TestContext.Current.CancellationToken);
 
         var handler = new GetPaymentByIdQueryHandler(dbContext);
         var query = new GetPaymentByIdQuery(paymentId);
@@ -116,7 +116,7 @@ public class GetPaymentByIdQueryHandlerTests
             ForecastOccurrence = forecastOccurrence
         };
         dbContext.Payments.Add(payment);
-        await dbContext.SaveChangesAsync();
+        await dbContext.SaveChangesAsync(TestContext.Current.CancellationToken);
 
         var handler = new GetPaymentByIdQueryHandler(dbContext);
         var query = new GetPaymentByIdQuery(paymentId);
@@ -196,7 +196,7 @@ public class GetPaymentByIdQueryHandlerTests
             ForecastOccurrenceId = Guid.NewGuid()
         };
         dbContext.Payments.Add(payment);
-        await dbContext.SaveChangesAsync();
+        await dbContext.SaveChangesAsync(TestContext.Current.CancellationToken);
 
         var handler = new GetPaymentByIdQueryHandler(dbContext);
         var query = new GetPaymentByIdQuery(paymentId);
@@ -240,7 +240,7 @@ public class GetPaymentByIdQueryHandlerTests
             IsDeleted = true
         };
         dbContext.Payments.Add(payment);
-        await dbContext.SaveChangesAsync();
+        await dbContext.SaveChangesAsync(TestContext.Current.CancellationToken);
 
         var handler = new GetPaymentByIdQueryHandler(dbContext);
         var query = new GetPaymentByIdQuery(paymentId);

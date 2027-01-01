@@ -6,17 +6,48 @@ using MoneyTracker.Data.EntityFramework;
 
 namespace MoneyTracker.BusinessLogic.Features.Forecasts.SynchronizeForecastOccurrences;
 
-public class SynchronizeForecastOccurrencesCommandHandler(MoneyTrackerDbContext dbContext)
+public class SynchronizeForecastOccurrencesCommandHandler(MoneyTrackerDbContext dbContext, TimeProvider timeProvider)
     : IHandler<SynchronizeForecastOccurrencesCommand>
 {
+    /// <summary>
+    /// The synchronization can run concurrently from the API and the reconciliation worker.
+    /// The unique index on (ForecastDefinitionId, IsIncome, ExpectedDate) makes the losing run fail
+    /// on insert: in that case the run is retried against fresh data.
+    /// </summary>
+    internal const int MaxAttempts = 3;
+
     public async Task Handle(SynchronizeForecastOccurrencesCommand request, CancellationToken cancellationToken)
     {
-        var (startDate, endDate) = ForecastSynchronizationWindow.GetWindow();
+        for (var attempt = 1; ; attempt++)
+        {
+            try
+            {
+                await SynchronizeOnceAsync(cancellationToken);
+                return;
+            }
+            catch (DbUpdateException) when (attempt < MaxAttempts)
+            {
+                dbContext.ChangeTracker.Clear();
+            }
+        }
+    }
+
+    private async Task SynchronizeOnceAsync(CancellationToken cancellationToken)
+    {
+        var (startDate, endDate) = ForecastSynchronizationWindow.GetWindow(timeProvider);
+
+        // Pending occurrences left behind in past months are realigned (or cancelled) too:
+        // generation starts from the earliest of them, but new occurrences are only created inside the window.
+        var earliestPastPending = await dbContext.ForecastOccurrences
+            .Where(x => x.ForecastOccurrenceStatusId == ForecastOccurrenceStatus.PendingId && x.ExpectedDate < startDate)
+            .MinAsync(x => (DateOnly?)x.ExpectedDate, cancellationToken);
+        var generationStart = earliestPastPending ?? startDate;
+
         var expectedOccurrences = new Dictionary<OccurrenceKey, OccurrenceSeed>();
 
         var forecastExpenses = await dbContext.ForecastExpenses
             .AsNoTracking()
-            .Where(x => x.IsActive && x.RecurrenceStart <= endDate && (x.RecurrenceEnd == null || x.RecurrenceEnd >= startDate))
+            .Where(x => x.IsActive && x.RecurrenceStart <= endDate && (x.RecurrenceEnd == null || x.RecurrenceEnd >= generationStart))
             .Select(x => new ForecastDefinitionData(
                 x.Id,
                 x.Description,
@@ -32,7 +63,7 @@ public class SynchronizeForecastOccurrencesCommandHandler(MoneyTrackerDbContext 
         {
             cancellationToken.ThrowIfCancellationRequested();
 
-            foreach (var recurrence in GetRecurrences(forecast, startDate, endDate))
+            foreach (var recurrence in GetRecurrences(forecast, generationStart, endDate))
             {
                 cancellationToken.ThrowIfCancellationRequested();
                 expectedOccurrences[new OccurrenceKey(forecast.Id, false, recurrence)] = new OccurrenceSeed(
@@ -42,7 +73,7 @@ public class SynchronizeForecastOccurrencesCommandHandler(MoneyTrackerDbContext 
 
         var forecastIncomes = await dbContext.ForecastIncomes
             .AsNoTracking()
-            .Where(x => x.IsActive && x.RecurrenceStart <= endDate && (x.RecurrenceEnd == null || x.RecurrenceEnd >= startDate))
+            .Where(x => x.IsActive && x.RecurrenceStart <= endDate && (x.RecurrenceEnd == null || x.RecurrenceEnd >= generationStart))
             .Select(x => new ForecastDefinitionData(
                 x.Id,
                 x.Description,
@@ -58,7 +89,7 @@ public class SynchronizeForecastOccurrencesCommandHandler(MoneyTrackerDbContext 
         {
             cancellationToken.ThrowIfCancellationRequested();
 
-            foreach (var recurrence in GetRecurrences(forecast, startDate, endDate))
+            foreach (var recurrence in GetRecurrences(forecast, generationStart, endDate))
             {
                 cancellationToken.ThrowIfCancellationRequested();
                 expectedOccurrences[new OccurrenceKey(forecast.Id, true, recurrence)] = new OccurrenceSeed(
@@ -67,20 +98,24 @@ public class SynchronizeForecastOccurrencesCommandHandler(MoneyTrackerDbContext 
         }
 
         var existingOccurrences = await dbContext.ForecastOccurrences
-            .Where(x => x.ExpectedDate >= startDate && x.ExpectedDate <= endDate)
+            .Where(x => (x.ExpectedDate >= startDate && x.ExpectedDate <= endDate)
+                || (x.ExpectedDate < startDate && x.ForecastOccurrenceStatusId == ForecastOccurrenceStatus.PendingId))
             .ToListAsync(cancellationToken);
 
-        Synchronize(expectedOccurrences, existingOccurrences, cancellationToken);
+        Synchronize(expectedOccurrences, existingOccurrences, startDate, cancellationToken);
         await dbContext.SaveChangesAsync(cancellationToken);
     }
 
     private void Synchronize(
         Dictionary<OccurrenceKey, OccurrenceSeed> expectedOccurrences,
         List<ForecastOccurrence> existingOccurrences,
+        DateOnly creationStartDate,
         CancellationToken cancellationToken)
     {
-        var existingLookup = existingOccurrences.ToDictionary(
-            x => new OccurrenceKey(x.ForecastDefinitionId, x.IsIncome, x.ExpectedDate), x => x);
+        // Tolerate legacy duplicates (created before the unique index existed) instead of failing forever.
+        var existingKeys = existingOccurrences
+            .Select(x => new OccurrenceKey(x.ForecastDefinitionId, x.IsIncome, x.ExpectedDate))
+            .ToHashSet();
 
         foreach (var existingOccurrence in existingOccurrences)
         {
@@ -112,7 +147,7 @@ public class SynchronizeForecastOccurrencesCommandHandler(MoneyTrackerDbContext 
         {
             cancellationToken.ThrowIfCancellationRequested();
 
-            if (existingLookup.ContainsKey(key))
+            if (key.ExpectedDate < creationStartDate || existingKeys.Contains(key))
                 continue;
 
             dbContext.ForecastOccurrences.Add(new ForecastOccurrence

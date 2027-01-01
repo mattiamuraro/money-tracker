@@ -156,10 +156,11 @@ public class CreatePaymentCommandValidatorTests
         result.ShouldNotHaveAnyValidationErrors();
     }
 
+    public static TheoryData<decimal> ValidAmounts => new() { 0.01m, 99.99m, 1000.00m };
+
+    // decimal values: since .NET 11 a double InlineData converts to decimal exactly (0.01 -> 0.0100000000000000002...).
     [Xunit.Theory]
-    [Xunit.InlineData(0.01)]
-    [Xunit.InlineData(99.99)]
-    [Xunit.InlineData(1000.00)]
+    [Xunit.MemberData(nameof(ValidAmounts))]
     public void Should_Accept_Valid_Amounts(decimal amount)
     {
         // Arrange

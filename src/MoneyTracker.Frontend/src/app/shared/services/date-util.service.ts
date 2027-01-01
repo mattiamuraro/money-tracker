@@ -1,4 +1,5 @@
-import { Injectable } from '@angular/core';
+import { Injectable, inject } from '@angular/core';
+import { I18nService } from '../../i18n/i18n.service';
 
 /**
  * Centralized date utility service for consistent date transformations
@@ -6,6 +7,8 @@ import { Injectable } from '@angular/core';
  */
 @Injectable({ providedIn: 'root' })
 export class DateUtilService {
+  private readonly i18n = inject(I18nService);
+
   /**
    * Convert a Date or string to input date format (YYYY-MM-DD)
    */
@@ -31,7 +34,7 @@ export class DateUtilService {
    */
   toDisplayDate(value: string): string {
     const parsed = new Date(`${value.slice(0, 10)}T00:00:00`);
-    return Number.isNaN(parsed.getTime()) ? value : parsed.toLocaleDateString();
+    return Number.isNaN(parsed.getTime()) ? value : parsed.toLocaleDateString(this.i18n.locale);
   }
 
   /**
@@ -72,6 +75,8 @@ export class DateUtilService {
   getMonthLabel(monthValue: string): string {
     const parsed = new Date(`${monthValue}-01T00:00:00`);
     if (Number.isNaN(parsed.getTime())) return monthValue;
-    return new Intl.DateTimeFormat(undefined, { month: 'long', year: 'numeric' }).format(parsed);
+    return new Intl.DateTimeFormat(this.i18n.locale, { month: 'long', year: 'numeric' }).format(
+      parsed,
+    );
   }
 }

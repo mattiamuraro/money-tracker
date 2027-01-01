@@ -1,0 +1,411 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype">
+    <value>text/microsoft-resx</value>
+  </resheader>
+  <resheader name="version">
+    <value>2.0</value>
+  </resheader>
+  <resheader name="reader">
+    <value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <resheader name="writer">
+    <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+    <data name="ActiveForecastExpenseNotFound" xml:space="preserve">
+    <value>No active forecast expense found with ID '{0}'.</value>
+  </data>
+  <data name="ActiveForecastIncomeNotFound" xml:space="preserve">
+    <value>No active forecast income found with ID '{0}'.</value>
+  </data>
+  <data name="AmountMaxTwoDecimals" xml:space="preserve">
+    <value>Amount must have maximum 2 decimal places</value>
+  </data>
+  <data name="AmountMustBePositive" xml:space="preserve">
+    <value>Amount must be greater than 0</value>
+  </data>
+  <data name="AmountRequired" xml:space="preserve">
+    <value>Amount is required</value>
+  </data>
+  <data name="CategoryCodeAlreadyExists" xml:space="preserve">
+    <value>Category with code '{0}' already exists.</value>
+  </data>
+  <data name="CategoryCodeFormat" xml:space="preserve">
+    <value>Category code must contain only uppercase letters and numbers.</value>
+  </data>
+  <data name="CategoryCodeRequired" xml:space="preserve">
+    <value>Category code is required.</value>
+  </data>
+  <data name="CategoryCodeTooLong" xml:space="preserve">
+    <value>Category code cannot exceed 5 characters.</value>
+  </data>
+  <data name="CategoryHasPayments" xml:space="preserve">
+    <value>Cannot delete a category that has associated payments (including deleted ones).</value>
+  </data>
+  <data name="CategoryIdRequired" xml:space="preserve">
+    <value>Category ID is required.</value>
+  </data>
+  <data name="CategoryNameRequired" xml:space="preserve">
+    <value>Category name is required.</value>
+  </data>
+  <data name="CategoryNameTooLong" xml:space="preserve">
+    <value>Category name cannot exceed 50 characters.</value>
+  </data>
+  <data name="CategoryUsedByForecasts" xml:space="preserve">
+    <value>Cannot delete a category that is used by forecast expenses or their occurrences.</value>
+  </data>
+  <data name="CurrentPasswordRequired" xml:space="preserve">
+    <value>Current password is required.</value>
+  </data>
+  <data name="DateRangeTooLong" xml:space="preserve">
+    <value>Date range cannot exceed 366 days.</value>
+  </data>
+  <data name="DateRequired" xml:space="preserve">
+    <value>Date is required</value>
+  </data>
+  <data name="DescriptionRequired" xml:space="preserve">
+    <value>Description is required</value>
+  </data>
+  <data name="DescriptionTooLong" xml:space="preserve">
+    <value>Description must not exceed 100 characters</value>
+  </data>
+  <data name="EndDateBeforeStartDate" xml:space="preserve">
+    <value>End date must be greater than or equal to start date.</value>
+  </data>
+  <data name="ExpenseForecastCategoryRequired" xml:space="preserve">
+    <value>Expense forecasts require a payment category.</value>
+  </data>
+  <data name="ForecastExpenseNotFound" xml:space="preserve">
+    <value>No forecast expense found with ID '{0}'.</value>
+  </data>
+  <data name="ForecastExpenseOccurrenceNotFound" xml:space="preserve">
+    <value>Forecast expense occurrence with id {0} not found.</value>
+  </data>
+  <data name="ForecastIncomeNotFound" xml:space="preserve">
+    <value>No forecast income found with ID '{0}'.</value>
+  </data>
+  <data name="ForecastIncomeOccurrenceNotFound" xml:space="preserve">
+    <value>Forecast income occurrence with id {0} not found.</value>
+  </data>
+  <data name="ForecastOccurrenceNotFound" xml:space="preserve">
+    <value>ForecastOccurrence with id {0} not found</value>
+  </data>
+  <data name="ForecastOccurrenceNotPending" xml:space="preserve">
+    <value>ForecastOccurrence with id {0} is not pending</value>
+  </data>
+  <data name="IdempotencyKeyPayloadMismatch" xml:space="preserve">
+    <value>The idempotency key has already been used with a different payload.</value>
+  </data>
+  <data name="IdempotencyKeyTooLong" xml:space="preserve">
+    <value>Idempotency key must not exceed 256 characters</value>
+  </data>
+  <data name="IdempotencyKeyUsedByDeletedIncome" xml:space="preserve">
+    <value>The idempotency key has already been used by an income that was deleted.</value>
+  </data>
+  <data name="IdempotencyKeyUsedByDeletedPayment" xml:space="preserve">
+    <value>The idempotency key has already been used by a payment that was deleted.</value>
+  </data>
+  <data name="ImportAmountInvalid" xml:space="preserve">
+    <value>Invalid amount '{0}'.</value>
+  </data>
+  <data name="ImportBothAmounts" xml:space="preserve">
+    <value>Fill either the income or the expense amount, not both.</value>
+  </data>
+  <data name="ImportCategoryMappingsInvalid" xml:space="preserve">
+    <value>The category mappings are not valid.</value>
+  </data>
+  <data name="ImportCategoryRequired" xml:space="preserve">
+    <value>Category is required for expenses.</value>
+  </data>
+  <data name="ImportDateInvalid" xml:space="preserve">
+    <value>Invalid date '{0}': use an Excel date or dd/mm/yyyy.</value>
+  </data>
+  <data name="ImportDateOutOfRange" xml:space="preserve">
+    <value>The date must be between {0} and {1}.</value>
+  </data>
+  <data name="ImportDayInvalid" xml:space="preserve">
+    <value>Day {0} does not exist in {1}.</value>
+  </data>
+  <data name="ImportFileEmpty" xml:space="preserve">
+    <value>The file is empty.</value>
+  </data>
+  <data name="ImportFileInvalid" xml:space="preserve">
+    <value>The file is not a valid Excel workbook (.xlsx).</value>
+  </data>
+  <data name="ImportFileTooLarge" xml:space="preserve">
+    <value>The file exceeds the maximum size of {0} MB.</value>
+  </data>
+  <data name="ImportHasInvalidRows" xml:space="preserve">
+    <value>The file contains {0} invalid rows. Fix them and try again.</value>
+  </data>
+  <data name="ImportMappedCategoryNotFound" xml:space="preserve">
+    <value>The category chosen for '{0}' no longer exists.</value>
+  </data>
+  <data name="ImportMissingColumns" xml:space="preserve">
+    <value>Missing required columns: {0}.</value>
+  </data>
+  <data name="ImportNewCategoryNameRequired" xml:space="preserve">
+    <value>Enter a name for the new category that replaces '{0}'.</value>
+  </data>
+  <data name="ImportNewCategoryNameTooLong" xml:space="preserve">
+    <value>The new category name for '{0}' cannot exceed 50 characters.</value>
+  </data>
+  <data name="ImportNoReadableSheets" xml:space="preserve">
+    <value>No sheet can be imported: see the problems listed for each sheet.</value>
+  </data>
+  <data name="ImportNoRows" xml:space="preserve">
+    <value>The file contains no transactions.</value>
+  </data>
+  <data name="ImportNoSheetSelected" xml:space="preserve">
+    <value>Select at least one sheet to import.</value>
+  </data>
+  <data name="ImportOneOffInvalid" xml:space="preserve">
+    <value>Invalid one-off value '{0}': use Yes or No.</value>
+  </data>
+  <data name="ImportOptionsInvalid" xml:space="preserve">
+    <value>The import options are not valid.</value>
+  </data>
+  <data name="ImportRowError" xml:space="preserve">
+    <value>Row {0}: {1}</value>
+  </data>
+  <data name="ImportSheetMonthUnknown" xml:space="preserve">
+    <value>The first column holds the day of the month: rename the sheet with month and year (e.g. 'July 2026').</value>
+  </data>
+  <data name="ImportSheetRowError" xml:space="preserve">
+    <value>{0}, row {1}: {2}</value>
+  </data>
+  <data name="ImportSkippedNoAmount" xml:space="preserve">
+    <value>No amount: skipped automatically.</value>
+  </data>
+  <data name="ImportSkippedNoDescription" xml:space="preserve">
+    <value>No description: skipped automatically.</value>
+  </data>
+  <data name="ImportTooManyRows" xml:space="preserve">
+    <value>The file contains more than {0} rows. Split it into smaller files.</value>
+  </data>
+  <data name="ImportTypeInvalid" xml:space="preserve">
+    <value>Invalid type '{0}': use Expense or Income.</value>
+  </data>
+  <data name="ImportTypeRequired" xml:space="preserve">
+    <value>Type is required (Expense or Income).</value>
+  </data>
+  <data name="IncomeForecastAlreadyRecorded" xml:space="preserve">
+    <value>The forecast this income was recorded for has been recorded by another transaction in the meantime.</value>
+  </data>
+  <data name="IncomeIdRequired" xml:space="preserve">
+    <value>Income ID is required</value>
+  </data>
+  <data name="IncomeNotFound" xml:space="preserve">
+    <value>Income with id {0} not found</value>
+  </data>
+  <data name="IntervalMustBePositive" xml:space="preserve">
+    <value>Interval must be greater than 0</value>
+  </data>
+  <data name="InvalidOccurrenceAction" xml:space="preserve">
+    <value>Occurrence action must be Auto, Reopen, or Skip.</value>
+  </data>
+  <data name="IsOneShotRequired" xml:space="preserve">
+    <value>IsOneShot must be specified</value>
+  </data>
+  <data name="NewPasswordRequired" xml:space="preserve">
+    <value>New password is required.</value>
+  </data>
+  <data name="NewPasswordSameAsCurrent" xml:space="preserve">
+    <value>New password must be different from the current password.</value>
+  </data>
+  <data name="OccurrenceDefinitionDeleted" xml:space="preserve">
+    <value>The recurring forecast of this occurrence has been deleted.</value>
+  </data>
+  <data name="OnlyPendingOccurrencesCanBeDiscarded" xml:space="preserve">
+    <value>Only pending forecast occurrences can be discarded.</value>
+  </data>
+  <data name="OnlySkippedOccurrencesCanBeReopened" xml:space="preserve">
+    <value>Only skipped forecast occurrences can be moved back to pending.</value>
+  </data>
+  <data name="PasswordNeedsDigit" xml:space="preserve">
+    <value>Password must contain at least one number.</value>
+  </data>
+  <data name="PasswordNeedsLowercase" xml:space="preserve">
+    <value>Password must contain at least one lowercase letter.</value>
+  </data>
+  <data name="PasswordNeedsSpecialCharacter" xml:space="preserve">
+    <value>Password must contain at least one special character.</value>
+  </data>
+  <data name="PasswordNeedsUppercase" xml:space="preserve">
+    <value>Password must contain at least one uppercase letter.</value>
+  </data>
+  <data name="PasswordRequired" xml:space="preserve">
+    <value>Password is required.</value>
+  </data>
+  <data name="PasswordTooCommon" xml:space="preserve">
+    <value>Password is too common. Please choose a stronger password.</value>
+  </data>
+  <data name="PasswordTooLong" xml:space="preserve">
+    <value>Password cannot exceed {0} characters.</value>
+  </data>
+  <data name="PasswordTooShort" xml:space="preserve">
+    <value>Password must be at least {0} characters.</value>
+  </data>
+  <data name="PaymentCategoryIdNotFound" xml:space="preserve">
+    <value>PaymentCategory with id {0} not found</value>
+  </data>
+  <data name="PaymentCategoryNotFound" xml:space="preserve">
+    <value>Payment category with id {0} not found</value>
+  </data>
+  <data name="PaymentCategoryRequired" xml:space="preserve">
+    <value>Payment category is required</value>
+  </data>
+  <data name="PaymentForecastAlreadyRecorded" xml:space="preserve">
+    <value>The forecast this payment was recorded for has been recorded by another transaction in the meantime.</value>
+  </data>
+  <data name="PaymentIdRequired" xml:space="preserve">
+    <value>Payment ID is required</value>
+  </data>
+  <data name="PaymentNotFound" xml:space="preserve">
+    <value>Payment with id {0} not found</value>
+  </data>
+  <data name="RecurrenceEndBeforeStart" xml:space="preserve">
+    <value>Recurrence end date cannot be earlier than recurrence start date.</value>
+  </data>
+  <data name="RefreshTokenRequired" xml:space="preserve">
+    <value>Refresh token is required.</value>
+  </data>
+  <data name="RegistrationDisabled" xml:space="preserve">
+    <value>Registration is currently disabled.</value>
+  </data>
+  <data name="RequestedPaymentCategoryNotFound" xml:space="preserve">
+    <value>The requested payment category does not exist.</value>
+  </data>
+  <data name="UserIdRequired" xml:space="preserve">
+    <value>User identifier is required.</value>
+  </data>
+  <data name="UsernameRequired" xml:space="preserve">
+    <value>Username is required.</value>
+  </data>
+  <data name="UsernameTaken" xml:space="preserve">
+    <value>Username is already taken.</value>
+  </data>
+  <data name="UsernameTooLong" xml:space="preserve">
+    <value>Username cannot exceed 50 characters.</value>
+  </data>
+  <data name="AccountNameRequired" xml:space="preserve">
+    <value>Account name is required.</value>
+  </data>
+  <data name="AccountNameTooLong" xml:space="preserve">
+    <value>Account name cannot exceed 100 characters.</value>
+  </data>
+  <data name="AccountTypeRequired" xml:space="preserve">
+    <value>Account type is required.</value>
+  </data>
+  <data name="AccountBalanceDateRequired" xml:space="preserve">
+    <value>Balance date is required.</value>
+  </data>
+  <data name="AccountBalanceNegative" xml:space="preserve">
+    <value>Balance cannot be negative for this account type.</value>
+  </data>
+  <data name="AccountInvestedAmountNegative" xml:space="preserve">
+    <value>Invested amount cannot be negative.</value>
+  </data>
+  <data name="AccountIdRequired" xml:space="preserve">
+    <value>Account id is required.</value>
+  </data>
+  <data name="AccountNotFound" xml:space="preserve">
+    <value>Account with id {0} not found.</value>
+  </data>
+  <data name="AccountTypeNotFound" xml:space="preserve">
+    <value>Account type with id {0} not found.</value>
+  </data>
+  <data name="ReceivableDescriptionRequired" xml:space="preserve">
+    <value>Reason is required.</value>
+  </data>
+  <data name="ReceivableDescriptionTooLong" xml:space="preserve">
+    <value>Reason cannot exceed 100 characters.</value>
+  </data>
+  <data name="ReceivableCounterpartyRequired" xml:space="preserve">
+    <value>Debtor is required.</value>
+  </data>
+  <data name="ReceivableCounterpartyTooLong" xml:space="preserve">
+    <value>Debtor cannot exceed 100 characters.</value>
+  </data>
+  <data name="ReceivableAmountPositive" xml:space="preserve">
+    <value>Amount must be greater than zero.</value>
+  </data>
+  <data name="ReceivableStartDateRequired" xml:space="preserve">
+    <value>Start date is required.</value>
+  </data>
+  <data name="ReceivableCloseBeforeStart" xml:space="preserve">
+    <value>The expected close date cannot be before the start date.</value>
+  </data>
+  <data name="ReceivableClosedDateRequired" xml:space="preserve">
+    <value>Collection date is required.</value>
+  </data>
+  <data name="ReceivableClosedBeforeStart" xml:space="preserve">
+    <value>The collection date cannot be before the start date.</value>
+  </data>
+  <data name="ReceivableIdRequired" xml:space="preserve">
+    <value>Receivable id is required.</value>
+  </data>
+  <data name="ReceivableNotFound" xml:space="preserve">
+    <value>Receivable with id {0} not found.</value>
+  </data>
+  <data name="BudgetNameRequired" xml:space="preserve">
+    <value>Budget name is required.</value>
+  </data>
+  <data name="BudgetNameTooLong" xml:space="preserve">
+    <value>Budget name must not exceed 100 characters.</value>
+  </data>
+  <data name="BudgetAmountPositive" xml:space="preserve">
+    <value>Monthly budget must be greater than zero.</value>
+  </data>
+  <data name="BudgetCategoriesRequired" xml:space="preserve">
+    <value>Select at least one category for the budget.</value>
+  </data>
+  <data name="BudgetCategoryNotFound" xml:space="preserve">
+    <value>One or more selected categories do not exist.</value>
+  </data>
+  <data name="BudgetCategoryInUse" xml:space="preserve">
+    <value>These categories already belong to another budget: {0}.</value>
+  </data>
+  <data name="BudgetIdRequired" xml:space="preserve">
+    <value>Budget id is required.</value>
+  </data>
+  <data name="BudgetNotFound" xml:space="preserve">
+    <value>Budget with id {0} not found.</value>
+  </data>
+  <data name="AmazonImportEmpty" xml:space="preserve">
+    <value>The Amazon export contains no charges.</value>
+  </data>
+  <data name="AmazonImportTooLarge" xml:space="preserve">
+    <value>The Amazon export is too large: at most {0} elements.</value>
+  </data>
+  <data name="AmazonOrderNumberInvalid" xml:space="preserve">
+    <value>"{0}" is not a valid Amazon order number.</value>
+  </data>
+  <data name="AmazonChargeDateInvalid" xml:space="preserve">
+    <value>An Amazon charge has an invalid date.</value>
+  </data>
+  <data name="AmazonReconciliationEmpty" xml:space="preserve">
+    <value>There is nothing to save.</value>
+  </data>
+  <data name="AmazonReconciliationInvalid" xml:space="preserve">
+    <value>The reconciliation contains invalid identifiers.</value>
+  </data>
+  <data name="AmazonReconciliationDuplicate" xml:space="preserve">
+    <value>A payment or an Amazon charge appears more than once.</value>
+  </data>
+  <data name="AmazonPaymentAlreadyReconciled" xml:space="preserve">
+    <value>A payment is already linked to an Amazon charge. Reload and try again.</value>
+  </data>
+  <data name="AmazonChargeNotPending" xml:space="preserve">
+    <value>An Amazon charge no longer exists or has already been reconciled. Reload and try again.</value>
+  </data>
+  <data name="AmazonCategoryNotFound" xml:space="preserve">
+    <value>One or more selected categories do not exist.</value>
+  </data>
+  <data name="ProjectionBenchmarkUnavailable" xml:space="preserve">
+    <value>Enter the balances of your accounts before saving a year target.</value>
+  </data>
+  <data name="ProjectionBenchmarkNotFound" xml:space="preserve">
+    <value>No target saved for {0}.</value>
+  </data>
+</root>

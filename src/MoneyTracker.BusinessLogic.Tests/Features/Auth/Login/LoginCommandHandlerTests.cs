@@ -58,7 +58,7 @@ public class LoginCommandHandlerTests
             Username = "testuser",
             PasswordHash = "hashedpassword"
         });
-        await db.SaveChangesAsync();
+        await db.SaveChangesAsync(TestContext.Current.CancellationToken);
 
         var handler = CreateHandler(db, PasswordVerificationResult.Success);
         var command = new LoginCommand { Username = "testuser", Password = "password123" };
@@ -110,7 +110,7 @@ public class LoginCommandHandlerTests
             Username = "testuser",
             PasswordHash = "hashedpassword"
         });
-        await db.SaveChangesAsync();
+        await db.SaveChangesAsync(TestContext.Current.CancellationToken);
 
         var handler = CreateHandler(db, PasswordVerificationResult.Failed);
         var command = new LoginCommand { Username = "testuser", Password = "wrongpassword" };
@@ -133,7 +133,7 @@ public class LoginCommandHandlerTests
             Username = "testuser",
             PasswordHash = "hashedpassword"
         });
-        await db.SaveChangesAsync();
+        await db.SaveChangesAsync(TestContext.Current.CancellationToken);
 
         var handler = CreateHandler(db, PasswordVerificationResult.SuccessRehashNeeded);
         var command = new LoginCommand { Username = "testuser", Password = "password123" };
@@ -203,5 +203,28 @@ public class LoginCommandHandlerTests
         {
         }
     }
-}
 
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task Handle_IssuesRefreshTokenMatchingRememberMe(bool rememberMe)
+    {
+        // Arrange
+        using var db = CreateDbContext();
+        db.Users.Add(new User { Id = Guid.NewGuid(), Username = "testuser", PasswordHash = "hashedpassword" });
+        await db.SaveChangesAsync(TestContext.Current.CancellationToken);
+        var handler = CreateHandler(db);
+        var before = DateTime.UtcNow;
+
+        // Act
+        await handler.Handle(
+            new LoginCommand { Username = "testuser", Password = "password123", RememberMe = rememberMe },
+            TestContext.Current.CancellationToken);
+
+        // Assert: "Remember me" lasts ExpiryDays; a browser session only SessionExpiryHours (default 12).
+        var token = await db.UserRefreshTokens.SingleAsync(TestContext.Current.CancellationToken);
+        Assert.Equal(rememberMe, token.IsPersistent);
+        var expectedLifetime = rememberMe ? TimeSpan.FromDays(14) : TimeSpan.FromHours(12);
+        Assert.InRange(token.ExpiresAt, before + expectedLifetime, DateTime.UtcNow + expectedLifetime);
+    }
+}

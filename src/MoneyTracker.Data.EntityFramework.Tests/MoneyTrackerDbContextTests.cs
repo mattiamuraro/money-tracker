@@ -40,7 +40,7 @@ public class MoneyTrackerDbContextTests : IDisposable
         };
 
         _dbContext.PaymentCategories.Add(category);
-        await _dbContext.SaveChangesAsync();
+        await _dbContext.SaveChangesAsync(TestContext.Current.CancellationToken);
 
         var savedCategory = _dbContext.PaymentCategories.FirstOrDefault(c => c.Id == category.Id);
         Assert.NotNull(savedCategory);
@@ -70,7 +70,7 @@ public class MoneyTrackerDbContextTests : IDisposable
 
         _dbContext.PaymentCategories.Add(category);
         _dbContext.Payments.Add(payment);
-        await _dbContext.SaveChangesAsync();
+        await _dbContext.SaveChangesAsync(TestContext.Current.CancellationToken);
 
         var savedPayment = _dbContext.Payments
             .Where(p => p.Id == payment.Id)
@@ -106,14 +106,14 @@ public class MoneyTrackerDbContextTests : IDisposable
 
         _dbContext.PaymentCategories.Add(category);
         _dbContext.Payments.Add(payment);
-        await _dbContext.SaveChangesAsync();
+        await _dbContext.SaveChangesAsync(TestContext.Current.CancellationToken);
 
         var paymentToUpdate = _dbContext.Payments.FirstOrDefault(p => p.Id == paymentId);
         Assert.NotNull(paymentToUpdate);
 
         paymentToUpdate!.Description = "Updated Groceries";
         paymentToUpdate.Amount = 75.50m;
-        await _dbContext.SaveChangesAsync();
+        await _dbContext.SaveChangesAsync(TestContext.Current.CancellationToken);
 
         var updatedPayment = _dbContext.Payments.FirstOrDefault(p => p.Id == paymentId);
         Assert.NotNull(updatedPayment);
@@ -145,13 +145,13 @@ public class MoneyTrackerDbContextTests : IDisposable
 
         _dbContext.PaymentCategories.Add(category);
         _dbContext.Payments.Add(payment);
-        await _dbContext.SaveChangesAsync();
+        await _dbContext.SaveChangesAsync(TestContext.Current.CancellationToken);
 
         var paymentToDelete = _dbContext.Payments.FirstOrDefault(p => p.Id == paymentId);
         Assert.NotNull(paymentToDelete);
 
         _dbContext.Payments.Remove(paymentToDelete!);
-        await _dbContext.SaveChangesAsync();
+        await _dbContext.SaveChangesAsync(TestContext.Current.CancellationToken);
 
         var deletedPayment = _dbContext.Payments.FirstOrDefault(p => p.Id == paymentId);
         Assert.Null(deletedPayment);
@@ -197,7 +197,7 @@ public class MoneyTrackerDbContextTests : IDisposable
 
         _dbContext.Payments.Add(payment1);
         _dbContext.Payments.Add(payment2);
-        await _dbContext.SaveChangesAsync();
+        await _dbContext.SaveChangesAsync(TestContext.Current.CancellationToken);
 
         var foodPayments = _dbContext.Payments
             .Where(p => p.PaymentCategoryId == category1.Id)
@@ -241,7 +241,7 @@ public class MoneyTrackerDbContextTests : IDisposable
         _dbContext.PaymentCategories.Add(category);
         _dbContext.Payments.Add(payment1);
         _dbContext.Payments.Add(payment2);
-        await _dbContext.SaveChangesAsync();
+        await _dbContext.SaveChangesAsync(TestContext.Current.CancellationToken);
 
         var paymentsInRange = _dbContext.Payments
             .Where(p => p.Date >= today && p.Date < today.AddDays(2))

@@ -1,34 +1,38 @@
-<div *ngIf="isVisible" class="dialog-overlay" (click)="onCancel()" role="presentation">
-  <div
-    class="dialog-container"
-    (click)="$event.stopPropagation()"
-    role="dialog"
-    [attr.aria-modal]="true"
-    [attr.aria-labelledby]="'dialog-title'"
-  >
-    <div class="dialog-content">
-      <h2 id="dialog-title" class="dialog-title">{{ title }}</h2>
-      <p class="dialog-message">{{ message }}</p>
-    </div>
+@if (dialog.state(); as state) {
+  @if (state.isVisible) {
+    <div class="dialog-overlay" (click)="dialog.cancel()">
+      <div
+        #container
+        class="dialog-container"
+        role="alertdialog"
+        aria-modal="true"
+        aria-labelledby="dialog-title"
+        aria-describedby="dialog-message"
+        (click)="$event.stopPropagation()"
+      >
+        <h2 id="dialog-title" class="dialog-title">{{ state.title }}</h2>
+        <p id="dialog-message" class="dialog-message">{{ state.message }}</p>
+        @if (state.details) {
+          <p class="dialog-details">{{ state.details }}</p>
+        }
 
-    <div class="dialog-actions">
-      <button
-        class="secondary-button"
-        type="button"
-        (click)="onCancel()"
-        [attr.aria-label]="'Cancel: ' + cancelButtonText"
-      >
-        {{ cancelButtonText }}
-      </button>
-      <button
-        class="primary-button"
-        [class.danger]="isDangerous"
-        type="button"
-        (click)="onConfirm()"
-        [attr.aria-label]="isDangerous ? 'Discard: ' + confirmButtonText : confirmButtonText"
-      >
-        {{ confirmButtonText }}
-      </button>
+        <div class="dialog-actions">
+          <button class="secondary-button" type="button" data-autofocus (click)="dialog.cancel()">
+            {{ state.cancelButtonText }}
+          </button>
+          @for (action of state.actions; track action.value) {
+            <button
+              type="button"
+              [class.primary-button]="action.variant === 'primary'"
+              [class.secondary-button]="action.variant === 'secondary'"
+              [class.danger-button]="action.variant === 'danger'"
+              (click)="dialog.select(action.value)"
+            >
+              {{ action.label }}
+            </button>
+          }
+        </div>
+      </div>
     </div>
-  </div>
-</div>
+  }
+}

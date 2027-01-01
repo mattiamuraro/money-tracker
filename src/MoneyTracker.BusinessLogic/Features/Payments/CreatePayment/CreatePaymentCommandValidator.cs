@@ -1,4 +1,5 @@
 using FluentValidation;
+using MoneyTracker.BusinessLogic.Common.Localization;
 
 namespace MoneyTracker.BusinessLogic.Features.Payments.CreatePayment;
 
@@ -11,33 +12,33 @@ public class CreatePaymentCommandValidator : AbstractValidator<CreatePaymentComm
     {
         RuleFor(x => x.Description)
             .NotEmpty()
-            .WithMessage("Description is required")
+            .WithMessage(_ => Messages.Get("DescriptionRequired"))
             .MaximumLength(100)
-            .WithMessage("Description must not exceed 100 characters");
+            .WithMessage(_ => Messages.Get("DescriptionTooLong"));
 
         RuleFor(x => x.Amount)
             .NotEmpty()
-            .WithMessage("Amount is required")
+            .WithMessage(_ => Messages.Get("AmountRequired"))
             .GreaterThan(0)
-            .WithMessage("Amount must be greater than 0")
+            .WithMessage(_ => Messages.Get("AmountMustBePositive"))
             .PrecisionScale(18, 2, true)
-            .WithMessage("Amount must have maximum 2 decimal places");
+            .WithMessage(_ => Messages.Get("AmountMaxTwoDecimals"));
 
         RuleFor(x => x.Date)
             .NotEmpty()
-            .WithMessage("Date is required");
+            .WithMessage(_ => Messages.Get("DateRequired"));
 
         RuleFor(x => x.PaymentCategoryId)
             .NotEmpty()
-            .WithMessage("Payment category is required");
+            .WithMessage(_ => Messages.Get("PaymentCategoryRequired"));
 
         RuleFor(x => x.IsOneShot)
             .NotNull()
-            .WithMessage("IsOneShot must be specified");
+            .WithMessage(_ => Messages.Get("IsOneShotRequired"));
 
         RuleFor(x => x.IdempotencyKey)
             .MaximumLength(256)
-            .WithMessage("Idempotency key must not exceed 256 characters")
+            .WithMessage(_ => Messages.Get("IdempotencyKeyTooLong"))
             .When(x => !string.IsNullOrEmpty(x.IdempotencyKey));
     }
 }

@@ -38,7 +38,7 @@ public sealed class JwtTokenValidationIntegrationTests : IDisposable
         var token = BuildToken(key, SecurityAlgorithms.RsaSha256);
 
         Authorize(client, token);
-        var response = await client.GetAsync("/api/v1/payments?month=2024-01");
+        var response = await client.GetAsync("/api/v1/payments?month=2024-01", TestContext.Current.CancellationToken);
 
         Assert.Equal(HttpStatusCode.Unauthorized, response.StatusCode);
     }
@@ -63,7 +63,7 @@ public sealed class JwtTokenValidationIntegrationTests : IDisposable
         var unsignedToken = $"{header}.{payload}.";
 
         Authorize(client, unsignedToken);
-        var response = await client.GetAsync("/api/v1/payments?month=2024-01");
+        var response = await client.GetAsync("/api/v1/payments?month=2024-01", TestContext.Current.CancellationToken);
 
         Assert.Equal(HttpStatusCode.Unauthorized, response.StatusCode);
     }
@@ -82,7 +82,7 @@ public sealed class JwtTokenValidationIntegrationTests : IDisposable
         var token = BuildToken(hs512Key, SecurityAlgorithms.HmacSha512);
 
         Authorize(client, token);
-        var response = await client.GetAsync("/api/v1/payments?month=2024-01");
+        var response = await client.GetAsync("/api/v1/payments?month=2024-01", TestContext.Current.CancellationToken);
 
         Assert.Equal(HttpStatusCode.Unauthorized, response.StatusCode);
     }
@@ -108,7 +108,7 @@ public sealed class JwtTokenValidationIntegrationTests : IDisposable
         var tamperedToken = string.Join('.', parts);
 
         Authorize(client, tamperedToken);
-        var response = await client.GetAsync("/api/v1/payments?month=2024-01");
+        var response = await client.GetAsync("/api/v1/payments?month=2024-01", TestContext.Current.CancellationToken);
 
         Assert.Equal(HttpStatusCode.Unauthorized, response.StatusCode);
     }
@@ -124,7 +124,7 @@ public sealed class JwtTokenValidationIntegrationTests : IDisposable
         var token = BuildToken(wrongKey, SecurityAlgorithms.HmacSha256);
 
         Authorize(client, token);
-        var response = await client.GetAsync("/api/v1/payments?month=2024-01");
+        var response = await client.GetAsync("/api/v1/payments?month=2024-01", TestContext.Current.CancellationToken);
 
         Assert.Equal(HttpStatusCode.Unauthorized, response.StatusCode);
     }
@@ -150,7 +150,7 @@ public sealed class JwtTokenValidationIntegrationTests : IDisposable
             signingCredentials: creds);
 
         Authorize(client, new JwtSecurityTokenHandler().WriteToken(expiredToken));
-        var response = await client.GetAsync("/api/v1/payments?month=2024-01");
+        var response = await client.GetAsync("/api/v1/payments?month=2024-01", TestContext.Current.CancellationToken);
 
         Assert.Equal(HttpStatusCode.Unauthorized, response.StatusCode);
     }
@@ -173,7 +173,7 @@ public sealed class JwtTokenValidationIntegrationTests : IDisposable
             signingCredentials: creds);
 
         Authorize(client, new JwtSecurityTokenHandler().WriteToken(token));
-        var response = await client.GetAsync("/api/v1/payments?month=2024-01");
+        var response = await client.GetAsync("/api/v1/payments?month=2024-01", TestContext.Current.CancellationToken);
 
         Assert.Equal(HttpStatusCode.Unauthorized, response.StatusCode);
     }
@@ -196,7 +196,7 @@ public sealed class JwtTokenValidationIntegrationTests : IDisposable
             signingCredentials: creds);
 
         Authorize(client, new JwtSecurityTokenHandler().WriteToken(token));
-        var response = await client.GetAsync("/api/v1/payments?month=2024-01");
+        var response = await client.GetAsync("/api/v1/payments?month=2024-01", TestContext.Current.CancellationToken);
 
         Assert.Equal(HttpStatusCode.Unauthorized, response.StatusCode);
     }
@@ -220,7 +220,7 @@ public sealed class JwtTokenValidationIntegrationTests : IDisposable
             signingCredentials: creds);
 
         Authorize(client, new JwtSecurityTokenHandler().WriteToken(token));
-        var response = await client.GetAsync("/api/v1/payments?month=2024-01");
+        var response = await client.GetAsync("/api/v1/payments?month=2024-01", TestContext.Current.CancellationToken);
 
         Assert.True(
             response.StatusCode == HttpStatusCode.Unauthorized ||
@@ -251,13 +251,61 @@ public sealed class JwtTokenValidationIntegrationTests : IDisposable
             signingCredentials: creds);
 
         Authorize(client, new JwtSecurityTokenHandler().WriteToken(token));
-        var response = await client.PostAsync("/api/v1/payments",
-            new StringContent("{}", Encoding.UTF8, "application/json"));
+        var response = await client.PostAsync("/api/v1/payments", new StringContent("{}", Encoding.UTF8, "application/json"), TestContext.Current.CancellationToken);
 
         Assert.True(
             response.StatusCode == HttpStatusCode.Forbidden ||
             response.StatusCode == HttpStatusCode.Unauthorized,
             $"Expected 403 or 401 for read-only token on write endpoint, got {response.StatusCode}");
+    }
+
+    /// <summary>
+    /// A correctly signed token for a user that does not exist must be rejected (security stamp check).
+    /// </summary>
+    [Fact]
+    public async Task Token_ForNonExistentUser_IsRejected()
+    {
+        using var client = _factory.CreateClient();
+        Authorize(client, BuildTokenWithStamp(Guid.NewGuid(), Guid.NewGuid()));
+
+        var response = await client.GetAsync("/api/v1/categories", TestContext.Current.CancellationToken);
+
+        Assert.Equal(HttpStatusCode.Unauthorized, response.StatusCode);
+    }
+
+    /// <summary>
+    /// A correctly signed token for an existing user is rejected when its security stamp is missing or stale.
+    /// </summary>
+    [Fact]
+    public async Task Token_WithMissingOrStaleSecurityStamp_IsRejected()
+    {
+        using var client = _factory.CreateClient();
+        var userId = await _factory.SeedTestUserAsync(client, $"stamp-{Guid.NewGuid():N}@test.com", "StampPass#1234");
+
+        Authorize(client, BuildValidHs256Token(userId));
+        Assert.Equal(HttpStatusCode.Unauthorized, (await client.GetAsync("/api/v1/categories", TestContext.Current.CancellationToken)).StatusCode);
+
+        Authorize(client, BuildTokenWithStamp(userId, Guid.NewGuid()));
+        Assert.Equal(HttpStatusCode.Unauthorized, (await client.GetAsync("/api/v1/categories", TestContext.Current.CancellationToken)).StatusCode);
+    }
+
+    private static string BuildTokenWithStamp(Guid userId, Guid stamp)
+    {
+        var key = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(ApiWebFactory.TestJwtKey));
+        var token = new JwtSecurityToken(
+            issuer: "MoneyTracker.Api.Tests",
+            audience: "MoneyTracker.Tests",
+            claims:
+            [
+                new Claim(ClaimTypes.NameIdentifier, userId.ToString()),
+                new Claim(AuthAuthorization.SecurityStampClaimType, stamp.ToString()),
+                new Claim(AuthAuthorization.PermissionClaimType, AuthAuthorization.Permissions.Read),
+                new Claim(AuthAuthorization.PermissionClaimType, AuthAuthorization.Permissions.Write)
+            ],
+            expires: DateTime.UtcNow.AddHours(1),
+            signingCredentials: new SigningCredentials(key, SecurityAlgorithms.HmacSha256));
+
+        return new JwtSecurityTokenHandler().WriteToken(token);
     }
 
     // ── private helpers ──────────────────────────────────────────────────────

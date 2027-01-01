@@ -3,6 +3,7 @@ using MoneyTracker.BusinessLogic.Common.Exceptions;
 using MoneyTracker.BusinessLogic.Common.Handlers;
 using MoneyTracker.BusinessLogic.Features.Incomes.GetIncome;
 using MoneyTracker.Data.EntityFramework;
+using MoneyTracker.BusinessLogic.Common.Localization;
 
 namespace MoneyTracker.BusinessLogic.Features.Incomes.GetIncomeById;
 
@@ -27,7 +28,7 @@ public class GetIncomeByIdQueryHandler(MoneyTrackerDbContext dbContext)
 
 
         if (result == null)
-            throw new EntityNotFoundException($"Income with id {request.Id} not found");
+            throw new EntityNotFoundException(LocalizedMessage.Of("IncomeNotFound", request.Id));
 
         return result;
     }

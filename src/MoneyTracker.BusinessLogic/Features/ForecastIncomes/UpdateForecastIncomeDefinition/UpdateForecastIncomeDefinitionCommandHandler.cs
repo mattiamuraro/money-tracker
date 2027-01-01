@@ -5,12 +5,14 @@ using MoneyTracker.BusinessLogic.Common.Handlers;
 using MoneyTracker.BusinessLogic.Features.Forecasts.Shared;
 using MoneyTracker.Data;
 using MoneyTracker.Data.EntityFramework;
+using MoneyTracker.BusinessLogic.Common.Localization;
 
 namespace MoneyTracker.BusinessLogic.Features.ForecastIncomes.UpdateForecastIncomeDefinition;
 
 public class UpdateForecastIncomeDefinitionCommandHandler(
     IValidator<UpdateForecastIncomeDefinitionCommand> validator,
-    MoneyTrackerDbContext dbContext)
+    MoneyTrackerDbContext dbContext,
+    TimeProvider timeProvider)
     : IHandler<UpdateForecastIncomeDefinitionCommand>
 {
     public async Task Handle(UpdateForecastIncomeDefinitionCommand command, CancellationToken cancellationToken)
@@ -24,7 +26,7 @@ public class UpdateForecastIncomeDefinitionCommandHandler(
             .FirstOrDefaultAsync(x => x.Id == command.Id && x.IsActive, cancellationToken);
 
         if (forecastIncome is null)
-            throw new EntityNotFoundException($"No active forecast income found with ID '{command.Id}'.");
+            throw new EntityNotFoundException(LocalizedMessage.Of("ActiveForecastIncomeNotFound", command.Id));
 
         forecastIncome.Description = command.Description;
         forecastIncome.Amount = command.Amount;
@@ -33,8 +35,18 @@ public class UpdateForecastIncomeDefinitionCommandHandler(
         forecastIncome.Interval = command.Interval;
         forecastIncome.ForecastRecurrenceRuleTypeId = command.ForecastRecurrenceRuleTypeId;
 
-        var (startDate, endDate) = ForecastSynchronizationWindow.GetWindow();
-        var expectedOccurrences = forecastIncome.GetRecurrences(startDate, endDate)
+        var (startDate, endDate) = ForecastSynchronizationWindow.GetWindow(timeProvider);
+
+        // Pending occurrences left behind in past months must be realigned (or cancelled) too,
+        // so generation starts from the earliest of them; new occurrences are only created inside the window.
+        var earliestPastPending = await dbContext.ForecastOccurrences
+            .Where(x => x.ForecastDefinitionId == forecastIncome.Id
+                && x.ForecastOccurrenceStatusId == ForecastOccurrenceStatus.PendingId
+                && x.ExpectedDate < startDate)
+            .MinAsync(x => (DateOnly?)x.ExpectedDate, cancellationToken);
+        var generationStart = earliestPastPending ?? startDate;
+
+        var expectedOccurrences = forecastIncome.GetRecurrences(generationStart, endDate)
             .Select(date => new ForecastOccurrence
             {
                 Id = Guid.CreateVersion7(),
@@ -60,8 +72,8 @@ public class UpdateForecastIncomeDefinitionCommandHandler(
     {
         var existingOccurrences = await dbContext.ForecastOccurrences
             .Where(x => x.ForecastDefinitionId == definitionId
-                && x.ExpectedDate >= startDate
-                && x.ExpectedDate <= endDate)
+                && ((x.ExpectedDate >= startDate && x.ExpectedDate <= endDate)
+                    || (x.ExpectedDate < startDate && x.ForecastOccurrenceStatusId == ForecastOccurrenceStatus.PendingId)))
             .ToListAsync(cancellationToken);
 
         foreach (var existing in existingOccurrences)
@@ -85,7 +97,7 @@ public class UpdateForecastIncomeDefinitionCommandHandler(
             }
         }
 
-        foreach (var expected in expectedOccurrences)
+        foreach (var expected in expectedOccurrences.Where(x => x.ExpectedDate >= startDate))
         {
             if (!existingOccurrences.Any(x => x.ForecastDefinitionId == expected.ForecastDefinitionId
                 && x.ExpectedDate == expected.ExpectedDate))

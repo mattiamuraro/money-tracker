@@ -72,12 +72,15 @@ public class GetPaymentQueryHandler(MoneyTrackerDbContext dbContext)
     private static IQueryable<Payment> ApplySorting(IQueryable<Payment> query, string? sortBy, string? sortOrder)
     {
         var isDescending = string.Equals(sortOrder, "desc", StringComparison.OrdinalIgnoreCase);
-        return sortBy?.ToLowerInvariant() switch
+        var ordered = sortBy?.ToLowerInvariant() switch
         {
             "amount" => isDescending ? query.OrderByDescending(p => p.Amount) : query.OrderBy(p => p.Amount),
             "description" => isDescending ? query.OrderByDescending(p => p.Description) : query.OrderBy(p => p.Description),
             "category" => isDescending ? query.OrderByDescending(p => p.PaymentCategory.Name) : query.OrderBy(p => p.PaymentCategory.Name),
             _ => isDescending ? query.OrderByDescending(p => p.Date) : query.OrderBy(p => p.Date),
         };
+
+        // Tie-breaker on the key keeps pagination stable when sort values are equal.
+        return isDescending ? ordered.ThenByDescending(p => p.Id) : ordered.ThenBy(p => p.Id);
     }
 }

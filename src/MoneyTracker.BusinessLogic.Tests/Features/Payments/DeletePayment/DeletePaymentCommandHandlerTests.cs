@@ -65,7 +65,7 @@ public class DeletePaymentCommandHandlerTests
     public void Constructor_Should_InitializeHandler_When_ValidDbContextProvided()
     {
         using var db = CreateDbContext();
-        var handler = new DeletePaymentCommandHandler(db);
+        var handler = new DeletePaymentCommandHandler(db, TimeProvider.System);
         Assert.NotNull(handler);
     }
 
@@ -74,7 +74,7 @@ public class DeletePaymentCommandHandlerTests
     {
         using var db = CreateDbContext();
         var command = new DeletePaymentCommand(Guid.NewGuid(), "InvalidAction");
-        var handler = new DeletePaymentCommandHandler(db);
+        var handler = new DeletePaymentCommandHandler(db, TimeProvider.System);
 
         var exception = await Assert.ThrowsAsync<BadRequestException>(
             () => handler.Handle(command, CancellationToken.None));
@@ -87,7 +87,7 @@ public class DeletePaymentCommandHandlerTests
         using var db = CreateDbContext();
         var paymentId = Guid.NewGuid();
         var command = new DeletePaymentCommand(paymentId, "Auto");
-        var handler = new DeletePaymentCommandHandler(db);
+        var handler = new DeletePaymentCommandHandler(db, TimeProvider.System);
 
         var exception = await Assert.ThrowsAsync<EntityNotFoundException>(
             () => handler.Handle(command, CancellationToken.None));
@@ -99,11 +99,11 @@ public class DeletePaymentCommandHandlerTests
     {
         var (db, paymentId) = await SeedPaymentAsync(forecastOccurrenceId: null);
         var command = new DeletePaymentCommand(paymentId, "Auto");
-        var handler = new DeletePaymentCommandHandler(db);
+        var handler = new DeletePaymentCommandHandler(db, TimeProvider.System);
 
         await handler.Handle(command, CancellationToken.None);
 
-        var payment = await db.Payments.FindAsync(paymentId);
+        var payment = await db.Payments.FindAsync(new object?[] { paymentId }, TestContext.Current.CancellationToken);
         Assert.True(payment!.IsDeleted);
     }
 
@@ -112,11 +112,11 @@ public class DeletePaymentCommandHandlerTests
     {
         var (db, paymentId) = await SeedPaymentAsync(forecastOccurrenceId: Guid.NewGuid());
         var command = new DeletePaymentCommand(paymentId, "Auto");
-        var handler = new DeletePaymentCommandHandler(db);
+        var handler = new DeletePaymentCommandHandler(db, TimeProvider.System);
 
         await handler.Handle(command, CancellationToken.None);
 
-        var payment = await db.Payments.FindAsync(paymentId);
+        var payment = await db.Payments.FindAsync(new object?[] { paymentId }, TestContext.Current.CancellationToken);
         Assert.True(payment!.IsDeleted);
     }
 
@@ -125,14 +125,14 @@ public class DeletePaymentCommandHandlerTests
     {
         var (db, paymentId, occurrenceId) = await SeedPaymentWithOccurrenceAsync(DateOnly.FromDateTime(DateTime.Today.AddDays(5)));
         var command = new DeletePaymentCommand(paymentId, "Reopen");
-        var handler = new DeletePaymentCommandHandler(db);
+        var handler = new DeletePaymentCommandHandler(db, TimeProvider.System);
 
         await handler.Handle(command, CancellationToken.None);
 
-        var occurrence = await db.ForecastOccurrences.FindAsync(occurrenceId);
+        var occurrence = await db.ForecastOccurrences.FindAsync(new object?[] { occurrenceId }, TestContext.Current.CancellationToken);
         Assert.Equal(ForecastOccurrenceStatus.PendingId, occurrence!.ForecastOccurrenceStatusId);
         Assert.Null(occurrence.ValidatedAt);
-        Assert.True((await db.Payments.FindAsync(paymentId))!.IsDeleted);
+        Assert.True((await db.Payments.FindAsync(new object?[] { paymentId }, TestContext.Current.CancellationToken))!.IsDeleted);
     }
 
     [Fact]
@@ -140,14 +140,14 @@ public class DeletePaymentCommandHandlerTests
     {
         var (db, paymentId, occurrenceId) = await SeedPaymentWithOccurrenceAsync(DateOnly.FromDateTime(DateTime.Today.AddDays(5)));
         var command = new DeletePaymentCommand(paymentId, "Skip");
-        var handler = new DeletePaymentCommandHandler(db);
+        var handler = new DeletePaymentCommandHandler(db, TimeProvider.System);
 
         await handler.Handle(command, CancellationToken.None);
 
-        var occurrence = await db.ForecastOccurrences.FindAsync(occurrenceId);
+        var occurrence = await db.ForecastOccurrences.FindAsync(new object?[] { occurrenceId }, TestContext.Current.CancellationToken);
         Assert.Equal(ForecastOccurrenceStatus.SkippedId, occurrence!.ForecastOccurrenceStatusId);
         Assert.Null(occurrence.ValidatedAt);
-        Assert.True((await db.Payments.FindAsync(paymentId))!.IsDeleted);
+        Assert.True((await db.Payments.FindAsync(new object?[] { paymentId }, TestContext.Current.CancellationToken))!.IsDeleted);
     }
 
     [Fact]
@@ -155,14 +155,14 @@ public class DeletePaymentCommandHandlerTests
     {
         var (db, paymentId, occurrenceId) = await SeedPaymentWithOccurrenceAsync(DateOnly.FromDateTime(DateTime.Today.AddDays(5)));
         var command = new DeletePaymentCommand(paymentId, "Auto");
-        var handler = new DeletePaymentCommandHandler(db);
+        var handler = new DeletePaymentCommandHandler(db, TimeProvider.System);
 
         await handler.Handle(command, CancellationToken.None);
 
-        var occurrence = await db.ForecastOccurrences.FindAsync(occurrenceId);
+        var occurrence = await db.ForecastOccurrences.FindAsync(new object?[] { occurrenceId }, TestContext.Current.CancellationToken);
         Assert.Equal(ForecastOccurrenceStatus.PendingId, occurrence!.ForecastOccurrenceStatusId);
         Assert.Null(occurrence.ValidatedAt);
-        Assert.True((await db.Payments.FindAsync(paymentId))!.IsDeleted);
+        Assert.True((await db.Payments.FindAsync(new object?[] { paymentId }, TestContext.Current.CancellationToken))!.IsDeleted);
     }
 
     [Fact]
@@ -170,14 +170,14 @@ public class DeletePaymentCommandHandlerTests
     {
         var (db, paymentId, occurrenceId) = await SeedPaymentWithOccurrenceAsync(DateOnly.FromDateTime(DateTime.Today.AddDays(-5)));
         var command = new DeletePaymentCommand(paymentId, "Auto");
-        var handler = new DeletePaymentCommandHandler(db);
+        var handler = new DeletePaymentCommandHandler(db, TimeProvider.System);
 
         await handler.Handle(command, CancellationToken.None);
 
-        var occurrence = await db.ForecastOccurrences.FindAsync(occurrenceId);
+        var occurrence = await db.ForecastOccurrences.FindAsync(new object?[] { occurrenceId }, TestContext.Current.CancellationToken);
         Assert.Equal(ForecastOccurrenceStatus.SkippedId, occurrence!.ForecastOccurrenceStatusId);
         Assert.Null(occurrence.ValidatedAt);
-        Assert.True((await db.Payments.FindAsync(paymentId))!.IsDeleted);
+        Assert.True((await db.Payments.FindAsync(new object?[] { paymentId }, TestContext.Current.CancellationToken))!.IsDeleted);
     }
 
     [Fact]
@@ -185,14 +185,14 @@ public class DeletePaymentCommandHandlerTests
     {
         var (db, paymentId, occurrenceId) = await SeedPaymentWithOccurrenceAsync(DateOnly.FromDateTime(DateTime.Today));
         var command = new DeletePaymentCommand(paymentId, "Auto");
-        var handler = new DeletePaymentCommandHandler(db);
+        var handler = new DeletePaymentCommandHandler(db, TimeProvider.System);
 
         await handler.Handle(command, CancellationToken.None);
 
-        var occurrence = await db.ForecastOccurrences.FindAsync(occurrenceId);
+        var occurrence = await db.ForecastOccurrences.FindAsync(new object?[] { occurrenceId }, TestContext.Current.CancellationToken);
         Assert.Equal(ForecastOccurrenceStatus.PendingId, occurrence!.ForecastOccurrenceStatusId);
         Assert.Null(occurrence.ValidatedAt);
-        Assert.True((await db.Payments.FindAsync(paymentId))!.IsDeleted);
+        Assert.True((await db.Payments.FindAsync(new object?[] { paymentId }, TestContext.Current.CancellationToken))!.IsDeleted);
     }
 
     [Fact]
@@ -200,11 +200,11 @@ public class DeletePaymentCommandHandlerTests
     {
         var (db, paymentId) = await SeedPaymentAsync(forecastOccurrenceId: null);
         var command = new DeletePaymentCommand(paymentId, "Auto");
-        var handler = new DeletePaymentCommandHandler(db);
+        var handler = new DeletePaymentCommandHandler(db, TimeProvider.System);
 
         await handler.Handle(command, CancellationToken.None);
 
-        Assert.True((await db.Payments.FindAsync(paymentId))!.IsDeleted);
+        Assert.True((await db.Payments.FindAsync(new object?[] { paymentId }, TestContext.Current.CancellationToken))!.IsDeleted);
     }
 
     [Fact]
@@ -212,11 +212,11 @@ public class DeletePaymentCommandHandlerTests
     {
         var (db, paymentId) = await SeedPaymentAsync(forecastOccurrenceId: null);
         var command = new DeletePaymentCommand(paymentId, null);
-        var handler = new DeletePaymentCommandHandler(db);
+        var handler = new DeletePaymentCommandHandler(db, TimeProvider.System);
 
         await handler.Handle(command, CancellationToken.None);
 
-        Assert.True((await db.Payments.FindAsync(paymentId))!.IsDeleted);
+        Assert.True((await db.Payments.FindAsync(new object?[] { paymentId }, TestContext.Current.CancellationToken))!.IsDeleted);
     }
 
     [Fact]
@@ -224,10 +224,10 @@ public class DeletePaymentCommandHandlerTests
     {
         var (db, paymentId) = await SeedPaymentAsync(forecastOccurrenceId: null);
         var command = new DeletePaymentCommand(paymentId, string.Empty);
-        var handler = new DeletePaymentCommandHandler(db);
+        var handler = new DeletePaymentCommandHandler(db, TimeProvider.System);
 
         await handler.Handle(command, CancellationToken.None);
 
-        Assert.True((await db.Payments.FindAsync(paymentId))!.IsDeleted);
+        Assert.True((await db.Payments.FindAsync(new object?[] { paymentId }, TestContext.Current.CancellationToken))!.IsDeleted);
     }
 }

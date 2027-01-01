@@ -1,76 +1,337 @@
 <main class="content-stack">
-  <section class="widget-grid">
-    <article class="widget-card accent-violet">
-      <span class="widget-label">Payments tracked</span>
-      <strong class="widget-value">{{ effectivePaymentCount() }}</strong>
-      <span class="widget-footnote">
-        {{ effectiveLatestPaymentDescription() ? ('Latest: ' + effectiveLatestPaymentDescription()) : 'No payments loaded yet' }}
-      </span>
-    </article>
+  <header class="page-header">
+    <div>
+      <p class="eyebrow">{{ 'overview.eyebrow' | t }}</p>
+      <h1 class="page-title">{{ 'overview.title' | t }}</h1>
+    </div>
+    <app-month-navigator [month]="overview.month()" (monthChange)="overview.setMonth($event)" />
+  </header>
 
-    <article class="widget-card accent-blue">
-      <span class="widget-label">Payment volume</span>
-      <strong class="widget-value">{{ effectivePaymentTotal() | currency:'EUR':'symbol':'1.2-2' }}</strong>
-      <span class="widget-footnote">
-        {{ effectiveLatestPaymentDate() ? (effectiveLatestPaymentDate() | date:'dd MMM yyyy') : 'Waiting for data' }}
-      </span>
-    </article>
+  @if (needsFirstCategory()) {
+    <section class="callout callout-info">
+      <div>
+        <strong>{{ 'overview.firstCategoryTitle' | t }}</strong>
+        <p>{{ 'overview.firstCategoryText' | t }}</p>
+      </div>
+      <a class="primary-button" routerLink="/categories">{{
+        'overview.firstCategoryAction' | t
+      }}</a>
+    </section>
+  }
 
-    <article class="widget-card accent-green">
-      <span class="widget-label">Forecast income</span>
-      <strong class="widget-value">{{ chartTotals().income | currency:'EUR':'symbol':'1.2-2' }}</strong>
-      <span class="widget-footnote">Next 30 days</span>
-    </article>
+  @if (overview.overdueCount() > 0) {
+    <section class="callout callout-warning" role="status">
+      <div>
+        <strong>{{ 'overview.overdue' | tp: overview.overdueCount() }}</strong>
+        <p>{{ 'overview.overdueText' | t }}</p>
+      </div>
+      <a class="secondary-button" routerLink="/transactions">{{ 'overview.review' | t }}</a>
+    </section>
+  }
 
-    <article class="widget-card accent-rose">
-      <span class="widget-label">Forecast balance</span>
-      <strong class="widget-value">{{ (chartTotals().income - chartTotals().expense) | currency:'EUR':'symbol':'1.2-2' }}</strong>
-      <span class="widget-footnote">
-        {{ effectiveNextUpcomingExpenseDescription() ? ('Next expense event: ' + effectiveNextUpcomingExpenseDescription()) : 'No upcoming forecasts' }}
-      </span>
-    </article>
+  <section
+    class="kpi-grid"
+    [attr.aria-label]="'overview.totalsAria' | t"
+    [attr.aria-busy]="overview.isLoading()"
+  >
+    @if (showSkeleton()) {
+      @for (i of [1, 2, 3, 4]; track i) {
+        <article class="widget-card skeleton-card" aria-hidden="true">
+          <span class="skeleton-line short"></span>
+          <span class="skeleton-line tall"></span>
+          <span class="skeleton-line"></span>
+        </article>
+      }
+    } @else {
+      <article class="widget-card kpi-card kpi-income">
+        <span class="widget-label">{{ 'overview.income' | t }}</span>
+        <strong class="widget-value">{{
+          overview.actualIncome() | currency: 'EUR' : 'symbol' : '1.2-2'
+        }}</strong>
+        <span class="widget-footnote">
+          @if (overview.pendingIncome() > 0) {
+            {{
+              'overview.incomeExpected'
+                | t: { amount: (overview.pendingIncome() | currency: 'EUR' : 'symbol' : '1.2-2') }
+            }}
+          } @else {
+            {{ 'overview.nothingExpected' | t }}
+          }
+        </span>
+      </article>
+
+      <article class="widget-card kpi-card kpi-expense">
+        <span class="widget-label">{{ 'overview.expenses' | t }}</span>
+        <strong class="widget-value">{{
+          overview.actualExpenses() | currency: 'EUR' : 'symbol' : '1.2-2'
+        }}</strong>
+        <span class="widget-footnote">
+          @if (overview.pendingExpenses() > 0 && overview.budgetReserve() > 0) {
+            {{
+              'overview.expensesPendingWithBudgets'
+                | t
+                  : {
+                      amount: (overview.pendingExpenses() | currency: 'EUR' : 'symbol' : '1.2-2'),
+                      budget: (overview.budgetReserve() | currency: 'EUR' : 'symbol' : '1.2-2'),
+                    }
+            }}
+          } @else if (overview.pendingExpenses() > 0) {
+            {{
+              'overview.expensesPending'
+                | t: { amount: (overview.pendingExpenses() | currency: 'EUR' : 'symbol' : '1.2-2') }
+            }}
+          } @else if (overview.budgetReserve() > 0) {
+            {{
+              'overview.budgetsLeft'
+                | t: { amount: (overview.budgetReserve() | currency: 'EUR' : 'symbol' : '1.2-2') }
+            }}
+          } @else {
+            {{ 'overview.noPendingExpenses' | t }}
+          }
+        </span>
+      </article>
+
+      <article class="widget-card kpi-card kpi-net">
+        <span class="widget-label">{{ 'overview.netSoFar' | t }}</span>
+        <strong
+          class="widget-value"
+          [class.is-negative]="overview.actualNet() < 0"
+          [class.is-positive]="overview.actualNet() > 0"
+        >
+          {{ overview.actualNet() | currency: 'EUR' : 'symbol' : '1.2-2' }}
+        </strong>
+        <span class="widget-footnote">{{ 'overview.netHint' | t }}</span>
+      </article>
+
+      <article class="widget-card kpi-card kpi-projection">
+        <span class="widget-label">{{ 'overview.projected' | t }}</span>
+        <strong
+          class="widget-value"
+          [class.is-negative]="overview.projectedNet() < 0"
+          [class.is-positive]="overview.projectedNet() > 0"
+        >
+          {{ overview.projectedNet() | currency: 'EUR' : 'symbol' : '1.2-2' }}
+        </strong>
+        <span class="widget-footnote">{{ 'overview.projectedHint' | t }}</span>
+      </article>
+    }
   </section>
 
-  <section class="management-panel">
-    <div class="panel-heading">
-      <div>
-        <p class="eyebrow">Insights</p>
-        <h2>Quick charts</h2>
-        <p>Visual snapshot of current payment and forecast distribution.</p>
+  <app-balance-projection-card
+    [projection]="accounts.projection()"
+    [loading]="accounts.projectionLoading()"
+    [error]="accounts.projectionError()"
+    [compact]="true"
+  />
+
+  <section class="overview-grid">
+    <article class="list-card">
+      <div class="card-heading">
+        <div>
+          <h2 class="card-title">{{ 'overview.spendingTitle' | t }}</h2>
+          <p class="muted-copy">{{ 'overview.spendingHint' | t }}</p>
+        </div>
+        <a class="text-button" routerLink="/transactions">{{ 'overview.allPayments' | t }}</a>
       </div>
-    </div>
 
-    <div class="chart-grid">
-      <article class="list-card">
-        <div class="card-heading">
-          <h3>Forecast mix</h3>
-          <span class="muted-copy">Income vs expense</span>
+      @if (topCategories().length) {
+        <ul class="category-bars">
+          @for (item of topCategories(); track item.category) {
+            <li class="category-bar-row">
+              <div class="category-bar-meta">
+                <span class="category-bar-name">{{ item.category }}</span>
+                <span class="category-bar-amount">
+                  {{ item.actual | currency: 'EUR' : 'symbol' : '1.2-2' }}
+                  @if (item.pending > 0) {
+                    <small class="muted-copy"
+                      >+ {{ item.pending | currency: 'EUR' : 'symbol' : '1.0-0' }}</small
+                    >
+                  }
+                </span>
+              </div>
+              <div class="category-bar-track" aria-hidden="true">
+                <span
+                  class="category-bar-fill"
+                  [style.width.%]="
+                    item.actual + item.pending > 0
+                      ? (item.share * item.actual) / (item.actual + item.pending)
+                      : 0
+                  "
+                ></span>
+                <span
+                  class="category-bar-fill is-pending"
+                  [style.width.%]="
+                    item.actual + item.pending > 0
+                      ? (item.share * item.pending) / (item.actual + item.pending)
+                      : 0
+                  "
+                ></span>
+              </div>
+            </li>
+          }
+        </ul>
+      } @else if (!showSkeleton()) {
+        <div class="empty-state compact-empty-state">
+          <p>{{ 'overview.noSpending' | t }}</p>
+          <a class="text-button" routerLink="/transactions">{{ 'overview.addPayment' | t }}</a>
         </div>
+      }
+    </article>
 
-        <div class="chart-bar-shell">
-          <div class="chart-segment chart-income" [style.width.%]="incomeChartWidth()"></div>
-          <div class="chart-segment chart-expense" [style.width.%]="expenseChartWidth()"></div>
+    <article class="list-card upcoming-card">
+      <div class="card-heading">
+        <div>
+          <h2 class="card-title">{{ 'overview.comingUp' | t }}</h2>
+          <p class="muted-copy">
+            {{ (upcomingScope() === 'next7' ? 'overview.hintNext7' : 'overview.hintMonth') | t }}
+          </p>
         </div>
+        <a class="text-button" routerLink="/forecasts">{{ 'overview.manage' | t }}</a>
+      </div>
 
-        <div class="chart-legend">
-          <span><i class="legend-dot income-dot"></i> Income {{ chartTotals().income | currency:'EUR':'symbol':'1.2-2' }}</span>
-          <span><i class="legend-dot expense-dot"></i> Expense {{ chartTotals().expense | currency:'EUR':'symbol':'1.2-2' }}</span>
-        </div>
-      </article>
+      <div class="segmented" role="group" [attr.aria-label]="'overview.scopeAria' | t">
+        <button
+          type="button"
+          class="segmented-option"
+          [class.is-active]="upcomingScope() === 'next7'"
+          [attr.aria-pressed]="upcomingScope() === 'next7'"
+          (click)="setUpcomingScope('next7')"
+        >
+          {{ 'overview.scopeNext7' | t }}
+        </button>
+        <button
+          type="button"
+          class="segmented-option"
+          [class.is-active]="upcomingScope() === 'month'"
+          [attr.aria-pressed]="upcomingScope() === 'month'"
+          (click)="setUpcomingScope('month')"
+        >
+          {{ 'overview.scopeMonth' | t }}
+        </button>
+      </div>
 
-      <article class="list-card">
-        <div class="card-heading">
-          <h3>Payment type ratio</h3>
-          <span class="muted-copy">Latest page of payments</span>
-        </div>
+      @if (upcomingScope() === 'next7' && overview.upcomingError(); as error) {
+        <p class="inline-error" role="alert">{{ error }}</p>
+      }
 
-        <div class="chart-ring-shell">
-          <div class="chart-ring" [style.--oneShot]="oneShotPaymentRatio() + '%'">
-            <strong>{{ oneShotPaymentRatio() | number:'1.0-0' }}%</strong>
-            <span class="muted-copy">One-time</span>
-          </div>
+      @if (visiblePendingItems().length) {
+        <ul class="timeline-list">
+          @for (item of visiblePendingItems(); track item.occurrence.id) {
+            <li class="timeline-item" [class.is-overdue]="item.isOverdue">
+              <span class="timeline-date">
+                <strong>{{ item.occurrence.expectedDate | date: 'dd' }}</strong>
+                <small>{{ item.occurrence.expectedDate | date: 'MMM' }}</small>
+              </span>
+              <span class="timeline-body">
+                <span class="timeline-title">{{ item.occurrence.description }}</span>
+                <small class="muted-copy">
+                  {{
+                    item.isIncome
+                      ? ('common.income' | t)
+                      : item.occurrence.category || ('common.expense' | t)
+                  }}
+                  @if (item.isOverdue) {
+                    · <span class="overdue-text">{{ 'status.overdue' | t }}</span>
+                  } @else if (item.occurrence.expectedDate.slice(0, 10) === today) {
+                    · <span class="today-text">{{ 'overview.today' | t }}</span>
+                  } @else if (item.occurrence.expectedDate.slice(0, 10) === tomorrow) {
+                    · {{ 'overview.tomorrow' | t }}
+                  }
+                </small>
+              </span>
+              <span class="timeline-side">
+                <span
+                  class="amount"
+                  [class.is-income]="item.isIncome"
+                  [class.is-expense]="!item.isIncome"
+                >
+                  {{ item.isIncome ? '+' : '−'
+                  }}{{ item.occurrence.amount | currency: 'EUR' : 'symbol' : '1.2-2' }}
+                </span>
+                <span class="timeline-actions">
+                  <button
+                    type="button"
+                    class="text-button"
+                    [attr.aria-label]="
+                      'common.recordAria' | t: { name: item.occurrence.description }
+                    "
+                    (click)="record(item)"
+                  >
+                    {{ 'common.record' | t }}
+                  </button>
+                  <button
+                    type="button"
+                    class="text-button text-button-muted"
+                    [attr.aria-label]="
+                      'common.discardAria' | t: { name: item.occurrence.description }
+                    "
+                    (click)="discard(item)"
+                  >
+                    {{ 'common.discard' | t }}
+                  </button>
+                </span>
+              </span>
+            </li>
+          }
+        </ul>
+        @if (hiddenPendingCount() > 0 || showAllPending()) {
+          <button
+            class="text-button list-toggle"
+            type="button"
+            (click)="showAllPending.set(!showAllPending())"
+          >
+            {{
+              showAllPending()
+                ? ('common.showLess' | t)
+                : ('common.showMore' | t: { count: hiddenPendingCount() })
+            }}
+          </button>
+        }
+      } @else if (!showSkeleton() && (upcomingScope() === 'month' || overview.upcomingLoaded())) {
+        <div class="empty-state compact-empty-state">
+          <p>
+            {{
+              (upcomingScope() === 'next7' ? 'overview.nothingNext7' : 'overview.nothingMonth') | t
+            }}
+          </p>
+          <a class="text-button" routerLink="/forecasts">{{ 'overview.setupRecurring' | t }}</a>
         </div>
-      </article>
-    </div>
+      }
+    </article>
+
+    <article class="list-card">
+      <div class="card-heading">
+        <div>
+          <h2 class="card-title">{{ 'overview.latestTitle' | t }}</h2>
+          <p class="muted-copy">{{ 'overview.latestHint' | t }}</p>
+        </div>
+      </div>
+
+      @if (overview.recentPayments().length) {
+        <ul class="timeline-list">
+          @for (payment of overview.recentPayments(); track payment.id) {
+            <li class="timeline-item">
+              <span class="timeline-date">
+                <strong>{{ payment.date | date: 'dd' }}</strong>
+                <small>{{ payment.date | date: 'MMM' }}</small>
+              </span>
+              <span class="timeline-body">
+                <span class="timeline-title">{{ payment.description }}</span>
+                <small class="muted-copy">{{
+                  payment.category || ('common.uncategorized' | t)
+                }}</small>
+              </span>
+              <span class="amount is-expense"
+                >−{{ payment.amount | currency: 'EUR' : 'symbol' : '1.2-2' }}</span
+              >
+            </li>
+          }
+        </ul>
+      } @else if (!showSkeleton()) {
+        <div class="empty-state compact-empty-state">
+          <p>{{ 'overview.noPayments' | t }}</p>
+        </div>
+      }
+    </article>
   </section>
 </main>

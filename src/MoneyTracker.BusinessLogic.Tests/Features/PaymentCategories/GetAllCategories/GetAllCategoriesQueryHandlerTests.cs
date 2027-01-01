@@ -51,7 +51,7 @@ public class GetAllCategoriesQueryHandlerTests
             CreatedAt = createdAt
         };
         dbContext.PaymentCategories.Add(category);
-        await dbContext.SaveChangesAsync();
+        await dbContext.SaveChangesAsync(TestContext.Current.CancellationToken);
 
         var handler = new GetAllCategoriesQueryHandler(dbContext);
         var query = new GetAllCategoriesQuery();
@@ -97,7 +97,7 @@ public class GetAllCategoriesQueryHandlerTests
         };
         dbContext.PaymentCategories.Add(category1);
         dbContext.PaymentCategories.Add(category2);
-        await dbContext.SaveChangesAsync();
+        await dbContext.SaveChangesAsync(TestContext.Current.CancellationToken);
 
         var handler = new GetAllCategoriesQueryHandler(dbContext);
         var query = new GetAllCategoriesQuery();
@@ -136,7 +136,7 @@ public class GetAllCategoriesQueryHandlerTests
             CreatedAt = createdAt
         };
         dbContext.PaymentCategories.Add(category);
-        await dbContext.SaveChangesAsync();
+        await dbContext.SaveChangesAsync(TestContext.Current.CancellationToken);
 
         var handler = new GetAllCategoriesQueryHandler(dbContext);
         var query = new GetAllCategoriesQuery();
@@ -182,7 +182,7 @@ public class GetAllCategoriesQueryHandlerTests
             }
         };
         dbContext.PaymentCategories.AddRange(categories);
-        await dbContext.SaveChangesAsync();
+        await dbContext.SaveChangesAsync(TestContext.Current.CancellationToken);
 
         var handler = new GetAllCategoriesQueryHandler(dbContext);
         var query = new GetAllCategoriesQuery();

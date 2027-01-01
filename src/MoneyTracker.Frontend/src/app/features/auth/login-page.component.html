@@ -1,36 +1,111 @@
 <div class="login-shell">
   <div class="login-card editor-card">
-    <p class="eyebrow">Money Tracker</p>
-    <h2>{{ isSignUpMode() ? 'Create Account' : 'Sign In' }}</h2>
+    <div class="login-header">
+      <div class="login-brand">
+        <img class="login-logo" src="logo-mark.svg" alt="" width="44" height="44" />
+        <span class="login-brand-name">Money Tracker</span>
+      </div>
+      <app-language-switcher />
+    </div>
+    <h1 class="login-title">
+      {{ (isSignUpMode() ? 'login.createAccount' : 'login.signIn') | t }}
+    </h1>
+    <p class="muted-copy login-subtitle">
+      {{ (isSignUpMode() ? 'login.subtitleSignUp' : 'login.subtitleSignIn') | t }}
+    </p>
 
-    <section *ngIf="errorMessage()" class="banner banner-error">{{ errorMessage() }}</section>
+    @if (errorMessage()) {
+      <div class="banner banner-error" role="alert">{{ errorMessage() }}</div>
+    }
 
     <form class="login-form" (ngSubmit)="onSubmit()">
       <div class="form-field">
-        <label class="field-label" for="username">Username</label>
-        <input id="username" type="text" [ngModel]="username()" (ngModelChange)="username.set($event)" name="username" required autocomplete="username" />
+        <label class="field-label" for="username">{{ 'login.username' | t }}</label>
+        <input
+          id="username"
+          type="text"
+          name="username"
+          required
+          autocomplete="username"
+          autocapitalize="none"
+          spellcheck="false"
+          [ngModel]="username()"
+          (ngModelChange)="username.set($event)"
+        />
       </div>
       <div class="form-field">
-        <label class="field-label" for="password">Password</label>
-        <input id="password" type="password" [ngModel]="password()" (ngModelChange)="password.set($event)" name="password" required autocomplete="current-password" />
+        <label class="field-label" for="password">{{ 'login.password' | t }}</label>
+        <div class="password-field">
+          <input
+            id="password"
+            name="password"
+            required
+            [type]="showPassword() ? 'text' : 'password'"
+            [attr.autocomplete]="isSignUpMode() ? 'new-password' : 'current-password'"
+            [ngModel]="password()"
+            (ngModelChange)="password.set($event)"
+          />
+          <button
+            class="password-toggle"
+            type="button"
+            [attr.aria-pressed]="showPassword()"
+            [attr.aria-label]="(showPassword() ? 'login.hidePassword' : 'login.showPassword') | t"
+            (click)="showPassword.set(!showPassword())"
+          >
+            {{ (showPassword() ? 'common.hide' : 'common.show') | t }}
+          </button>
+        </div>
       </div>
-      <div class="form-field" *ngIf="isSignUpMode()">
-        <label class="field-label" for="confirmPassword">Confirm Password</label>
-        <input id="confirmPassword" type="password" [ngModel]="confirmPassword()" (ngModelChange)="confirmPassword.set($event)" name="confirmPassword" required autocomplete="new-password" />
-      </div>
+      @if (isSignUpMode()) {
+        <div class="form-field">
+          <label class="field-label" for="confirmPassword">{{ 'login.confirmPassword' | t }}</label>
+          <input
+            id="confirmPassword"
+            name="confirmPassword"
+            required
+            autocomplete="new-password"
+            [type]="showPassword() ? 'text' : 'password'"
+            [ngModel]="confirmPassword()"
+            (ngModelChange)="confirmPassword.set($event)"
+          />
+        </div>
+      }
+      <label class="switch-field login-remember">
+        <input
+          type="checkbox"
+          name="rememberMe"
+          [ngModel]="rememberMe()"
+          (ngModelChange)="rememberMe.set($event)"
+        />
+        <span>
+          {{ 'login.rememberMe' | t }}
+          <small class="field-hint">{{ 'login.rememberMeHint' | t }}</small>
+        </span>
+      </label>
       <button
         class="primary-button"
         type="submit"
-        [disabled]="isLoading() || !username() || !password() || (isSignUpMode() && !confirmPassword())">
-        {{ isLoading() ? (isSignUpMode() ? 'Creating account...' : 'Signing in...') : (isSignUpMode() ? 'Create Account' : 'Sign In') }}
+        [disabled]="
+          isLoading() || !username().trim() || !password() || (isSignUpMode() && !confirmPassword())
+        "
+      >
+        @if (isLoading()) {
+          {{ (isSignUpMode() ? 'login.creatingAccount' : 'login.signingIn') | t }}
+        } @else {
+          {{ (isSignUpMode() ? 'login.createAccount' : 'login.signIn') | t }}
+        }
       </button>
     </form>
 
-    <div class="login-footer" *ngIf="allowRegistration()">
-      <span class="muted-copy">{{ isSignUpMode() ? 'Already have an account?' : 'New here?' }}</span>
-      <button class="text-button" type="button" (click)="toggleMode()">
-        {{ isSignUpMode() ? 'Sign In' : 'Create Account' }}
-      </button>
-    </div>
+    @if (allowRegistration()) {
+      <div class="login-footer">
+        <span class="muted-copy">{{
+          (isSignUpMode() ? 'login.alreadyHaveAccount' : 'login.newHere') | t
+        }}</span>
+        <button class="text-button" type="button" (click)="toggleMode()">
+          {{ (isSignUpMode() ? 'login.signIn' : 'login.createAccount') | t }}
+        </button>
+      </div>
+    }
   </div>
 </div>

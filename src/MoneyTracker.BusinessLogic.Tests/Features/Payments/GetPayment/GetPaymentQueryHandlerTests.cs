@@ -56,7 +56,7 @@ public class GetPaymentQueryHandlerTests
         };
         dbContext.PaymentCategories.Add(category);
         dbContext.Payments.AddRange(payment1, payment2);
-        await dbContext.SaveChangesAsync();
+        await dbContext.SaveChangesAsync(TestContext.Current.CancellationToken);
 
         var handler = new GetPaymentQueryHandler(dbContext);
         var query = new GetPaymentQuery();
@@ -104,7 +104,7 @@ public class GetPaymentQueryHandlerTests
         };
         dbContext.PaymentCategories.Add(category);
         dbContext.Payments.AddRange(payment1, payment2);
-        await dbContext.SaveChangesAsync();
+        await dbContext.SaveChangesAsync(TestContext.Current.CancellationToken);
 
         var handler = new GetPaymentQueryHandler(dbContext);
         var query = new GetPaymentQuery { Id = targetId };
@@ -160,7 +160,7 @@ public class GetPaymentQueryHandlerTests
         };
         dbContext.PaymentCategories.Add(category);
         dbContext.Payments.AddRange(payment1, payment2, payment3);
-        await dbContext.SaveChangesAsync();
+        await dbContext.SaveChangesAsync(TestContext.Current.CancellationToken);
 
         var handler = new GetPaymentQueryHandler(dbContext);
         var query = new GetPaymentQuery { Year = 2024, Month = 1 };
@@ -206,7 +206,7 @@ public class GetPaymentQueryHandlerTests
         };
         dbContext.PaymentCategories.Add(category);
         dbContext.Payments.AddRange(payment1, payment2);
-        await dbContext.SaveChangesAsync();
+        await dbContext.SaveChangesAsync(TestContext.Current.CancellationToken);
 
         var handler = new GetPaymentQueryHandler(dbContext);
         var query = new GetPaymentQuery { Year = 2024 };
@@ -260,7 +260,7 @@ public class GetPaymentQueryHandlerTests
         };
         dbContext.PaymentCategories.Add(category);
         dbContext.Payments.AddRange(payment1, payment2, payment3);
-        await dbContext.SaveChangesAsync();
+        await dbContext.SaveChangesAsync(TestContext.Current.CancellationToken);
 
         var handler = new GetPaymentQueryHandler(dbContext);
         var query = new GetPaymentQuery { Month = 1 };
@@ -311,7 +311,7 @@ public class GetPaymentQueryHandlerTests
         };
         dbContext.PaymentCategories.AddRange(category1, category2);
         dbContext.Payments.AddRange(payment1, payment2);
-        await dbContext.SaveChangesAsync();
+        await dbContext.SaveChangesAsync(TestContext.Current.CancellationToken);
 
         var handler = new GetPaymentQueryHandler(dbContext);
         var query = new GetPaymentQuery { CategoryFilter = "Food" };
@@ -357,7 +357,7 @@ public class GetPaymentQueryHandlerTests
         };
         dbContext.PaymentCategories.Add(category);
         dbContext.Payments.AddRange(payment1, payment2);
-        await dbContext.SaveChangesAsync();
+        await dbContext.SaveChangesAsync(TestContext.Current.CancellationToken);
 
         var handler = new GetPaymentQueryHandler(dbContext);
         var query = new GetPaymentQuery { DescriptionFilter = "Groceries" };
@@ -410,7 +410,7 @@ public class GetPaymentQueryHandlerTests
         };
         dbContext.PaymentCategories.AddRange(category1, category2);
         dbContext.Payments.AddRange(payment1, payment2);
-        await dbContext.SaveChangesAsync();
+        await dbContext.SaveChangesAsync(TestContext.Current.CancellationToken);
 
         var handler = new GetPaymentQueryHandler(dbContext);
         var query = new GetPaymentQuery { CategoryId = targetCategoryId };
@@ -456,7 +456,7 @@ public class GetPaymentQueryHandlerTests
         };
         dbContext.PaymentCategories.Add(category);
         dbContext.Payments.AddRange(payment1, payment2);
-        await dbContext.SaveChangesAsync();
+        await dbContext.SaveChangesAsync(TestContext.Current.CancellationToken);
 
         var handler = new GetPaymentQueryHandler(dbContext);
         var query = new GetPaymentQuery { MinAmount = 75m };
@@ -502,7 +502,7 @@ public class GetPaymentQueryHandlerTests
         };
         dbContext.PaymentCategories.Add(category);
         dbContext.Payments.AddRange(payment1, payment2);
-        await dbContext.SaveChangesAsync();
+        await dbContext.SaveChangesAsync(TestContext.Current.CancellationToken);
 
         var handler = new GetPaymentQueryHandler(dbContext);
         var query = new GetPaymentQuery { MaxAmount = 75m };
@@ -557,7 +557,7 @@ public class GetPaymentQueryHandlerTests
         };
         dbContext.PaymentCategories.Add(category);
         dbContext.Payments.AddRange(payment1, payment2, payment3);
-        await dbContext.SaveChangesAsync();
+        await dbContext.SaveChangesAsync(TestContext.Current.CancellationToken);
 
         var handler = new GetPaymentQueryHandler(dbContext);
         var query = new GetPaymentQuery { MinAmount = 75m, MaxAmount = 125m };
@@ -597,7 +597,7 @@ public class GetPaymentQueryHandlerTests
             dbContext.Payments.Add(payment);
         }
         dbContext.PaymentCategories.Add(category);
-        await dbContext.SaveChangesAsync();
+        await dbContext.SaveChangesAsync(TestContext.Current.CancellationToken);
 
         var handler = new GetPaymentQueryHandler(dbContext);
         var query = new GetPaymentQuery { PageNumber = 2, PageSize = 10 };
@@ -653,7 +653,7 @@ public class GetPaymentQueryHandlerTests
         };
         dbContext.PaymentCategories.Add(category);
         dbContext.Payments.AddRange(payment1, payment2, payment3);
-        await dbContext.SaveChangesAsync();
+        await dbContext.SaveChangesAsync(TestContext.Current.CancellationToken);
 
         var handler = new GetPaymentQueryHandler(dbContext);
         var query = new GetPaymentQuery { SortBy = "amount", SortOrder = "asc" };
@@ -709,7 +709,7 @@ public class GetPaymentQueryHandlerTests
         };
         dbContext.PaymentCategories.Add(category);
         dbContext.Payments.AddRange(payment1, payment2, payment3);
-        await dbContext.SaveChangesAsync();
+        await dbContext.SaveChangesAsync(TestContext.Current.CancellationToken);
 
         var handler = new GetPaymentQueryHandler(dbContext);
         var query = new GetPaymentQuery { SortBy = "amount", SortOrder = "desc" };
@@ -765,7 +765,7 @@ public class GetPaymentQueryHandlerTests
         };
         dbContext.PaymentCategories.Add(category);
         dbContext.Payments.AddRange(payment1, payment2, payment3);
-        await dbContext.SaveChangesAsync();
+        await dbContext.SaveChangesAsync(TestContext.Current.CancellationToken);
 
         var handler = new GetPaymentQueryHandler(dbContext);
         var query = new GetPaymentQuery { SortBy = "description", SortOrder = "asc" };
@@ -821,7 +821,7 @@ public class GetPaymentQueryHandlerTests
         };
         dbContext.PaymentCategories.Add(category);
         dbContext.Payments.AddRange(payment1, payment2, payment3);
-        await dbContext.SaveChangesAsync();
+        await dbContext.SaveChangesAsync(TestContext.Current.CancellationToken);
 
         var handler = new GetPaymentQueryHandler(dbContext);
         var query = new GetPaymentQuery { SortBy = "description", SortOrder = "desc" };
@@ -889,7 +889,7 @@ public class GetPaymentQueryHandlerTests
         };
         dbContext.PaymentCategories.AddRange(category1, category2, category3);
         dbContext.Payments.AddRange(payment1, payment2, payment3);
-        await dbContext.SaveChangesAsync();
+        await dbContext.SaveChangesAsync(TestContext.Current.CancellationToken);
 
         var handler = new GetPaymentQueryHandler(dbContext);
         var query = new GetPaymentQuery { SortBy = "category", SortOrder = "asc" };
@@ -957,7 +957,7 @@ public class GetPaymentQueryHandlerTests
         };
         dbContext.PaymentCategories.AddRange(category1, category2, category3);
         dbContext.Payments.AddRange(payment1, payment2, payment3);
-        await dbContext.SaveChangesAsync();
+        await dbContext.SaveChangesAsync(TestContext.Current.CancellationToken);
 
         var handler = new GetPaymentQueryHandler(dbContext);
         var query = new GetPaymentQuery { SortBy = "category", SortOrder = "desc" };
@@ -1013,7 +1013,7 @@ public class GetPaymentQueryHandlerTests
         };
         dbContext.PaymentCategories.Add(category);
         dbContext.Payments.AddRange(payment1, payment2, payment3);
-        await dbContext.SaveChangesAsync();
+        await dbContext.SaveChangesAsync(TestContext.Current.CancellationToken);
 
         var handler = new GetPaymentQueryHandler(dbContext);
         var query = new GetPaymentQuery { SortOrder = "asc" };
@@ -1069,7 +1069,7 @@ public class GetPaymentQueryHandlerTests
         };
         dbContext.PaymentCategories.Add(category);
         dbContext.Payments.AddRange(payment1, payment2, payment3);
-        await dbContext.SaveChangesAsync();
+        await dbContext.SaveChangesAsync(TestContext.Current.CancellationToken);
 
         var handler = new GetPaymentQueryHandler(dbContext);
         var query = new GetPaymentQuery { SortOrder = "desc" };
@@ -1110,7 +1110,7 @@ public class GetPaymentQueryHandlerTests
         };
         dbContext.PaymentCategories.Add(category);
         dbContext.Payments.Add(payment);
-        await dbContext.SaveChangesAsync();
+        await dbContext.SaveChangesAsync(TestContext.Current.CancellationToken);
 
         var handler = new GetPaymentQueryHandler(dbContext);
         var query = new GetPaymentQuery();
@@ -1173,7 +1173,7 @@ public class GetPaymentQueryHandlerTests
         };
         dbContext.PaymentCategories.Add(category);
         dbContext.Payments.AddRange(payment1, payment2, payment3);
-        await dbContext.SaveChangesAsync();
+        await dbContext.SaveChangesAsync(TestContext.Current.CancellationToken);
 
         var handler = new GetPaymentQueryHandler(dbContext);
         var query = new GetPaymentQuery
@@ -1216,7 +1216,7 @@ public class GetPaymentQueryHandlerTests
         };
         dbContext.PaymentCategories.Add(category);
         dbContext.Payments.Add(payment);
-        await dbContext.SaveChangesAsync();
+        await dbContext.SaveChangesAsync(TestContext.Current.CancellationToken);
 
         var handler = new GetPaymentQueryHandler(dbContext);
         var query = new GetPaymentQuery { Year = 2023, Month = 12 };
@@ -1269,5 +1269,33 @@ public class GetPaymentQueryHandlerTests
             .Options;
 
         return new MoneyTrackerDbContext(options, null!);
+    }
+
+    [Theory]
+    [InlineData("asc")]
+    [InlineData("desc")]
+    public async Task Handle_ShouldPageDeterministically_WhenSortValuesAreEqual(string sortOrder)
+    {
+        using var db = CreateDbContext();
+        var categoryId = Guid.NewGuid();
+        db.PaymentCategories.Add(new PaymentCategory { Id = categoryId, Name = "Food", Code = "FOOD" });
+        var sameDate = new DateTime(2026, 5, 10);
+        var ids = Enumerable.Range(0, 5).Select(_ => Guid.NewGuid()).ToList();
+        foreach (var id in ids)
+            db.Payments.Add(new Payment { Id = id, Description = "Same", PaymentCategoryId = categoryId, Amount = 1m, Date = sameDate });
+        await db.SaveChangesAsync(TestContext.Current.CancellationToken);
+
+        var handler = new GetPaymentQueryHandler(db);
+        var seen = new List<Guid>();
+        for (var page = 1; page <= 5; page++)
+        {
+            var result = await handler.Handle(
+                new GetPaymentQuery(year: 2026, month: 5, pageNumber: page, pageSize: 1, sortOrder: sortOrder),
+                CancellationToken.None);
+            seen.Add(Assert.Single(result.Items).Id);
+        }
+
+        var expected = sortOrder == "asc" ? ids.OrderBy(x => x).ToList() : ids.OrderByDescending(x => x).ToList();
+        Assert.Equal(expected, seen);
     }
 }

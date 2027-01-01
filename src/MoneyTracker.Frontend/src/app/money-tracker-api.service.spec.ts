@@ -9,11 +9,7 @@ describe('MoneyTrackerApiService', () => {
 
   beforeEach(() => {
     TestBed.configureTestingModule({
-      providers: [
-        provideHttpClient(),
-        provideHttpClientTesting(),
-        MoneyTrackerApiService,
-      ],
+      providers: [provideHttpClient(), provideHttpClientTesting(), MoneyTrackerApiService],
     });
 
     service = TestBed.inject(MoneyTrackerApiService);
@@ -103,7 +99,9 @@ describe('MoneyTrackerApiService', () => {
   it('should get forecast income occurrences from separated endpoint', async () => {
     const requestPromise = service.getForecastIncomeOccurrences('2026-05');
 
-    const req = httpMock.expectOne((request) => request.url === '/api/v1/forecast-incomes/occurrences');
+    const req = httpMock.expectOne(
+      (request) => request.url === '/api/v1/forecast-incomes/occurrences',
+    );
     expect(req.request.method).toBe('GET');
     expect(req.request.params.get('month')).toBe('2026-05');
 
@@ -115,7 +113,9 @@ describe('MoneyTrackerApiService', () => {
   it('should get forecast expense occurrences from separated endpoint', async () => {
     const requestPromise = service.getForecastExpenseOccurrences('2026-05');
 
-    const req = httpMock.expectOne((request) => request.url === '/api/v1/forecast-expenses/occurrences');
+    const req = httpMock.expectOne(
+      (request) => request.url === '/api/v1/forecast-expenses/occurrences',
+    );
     expect(req.request.method).toBe('GET');
     expect(req.request.params.get('month')).toBe('2026-05');
 

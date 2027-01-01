@@ -60,7 +60,7 @@ public class UpdateIncomeCommandHandlerTests
         using var db = CreateDbContext();
         var incomeId = Guid.NewGuid();
         db.Incomes.Add(new Income { Id = incomeId, Description = "Old Description", Amount = 50m, Date = DateTime.Now.AddDays(-10) });
-        await db.SaveChangesAsync();
+        await db.SaveChangesAsync(TestContext.Current.CancellationToken);
 
         var newDescription = "  New Description  ";
         var newAmount = 100m;
@@ -72,7 +72,7 @@ public class UpdateIncomeCommandHandlerTests
         await handler.Handle(command, CancellationToken.None);
 
         // Assert
-        var updated = await db.Incomes.FindAsync(incomeId);
+        var updated = await db.Incomes.FindAsync(new object?[] { incomeId }, TestContext.Current.CancellationToken);
         Assert.Equal("New Description", updated!.Description);
         Assert.Equal(newAmount, updated.Amount);
         Assert.Equal(newDate, updated.Date);
@@ -87,7 +87,7 @@ public class UpdateIncomeCommandHandlerTests
         var originalAmount = 50m;
         var originalDate = DateTime.Now.AddDays(-10);
         db.Incomes.Add(new Income { Id = incomeId, Description = "Old Description", Amount = originalAmount, Date = originalDate });
-        await db.SaveChangesAsync();
+        await db.SaveChangesAsync(TestContext.Current.CancellationToken);
 
         var command = new UpdateIncomeCommand(incomeId, "New Description", null, null);
         var handler = CreateHandler(db);
@@ -96,7 +96,7 @@ public class UpdateIncomeCommandHandlerTests
         await handler.Handle(command, CancellationToken.None);
 
         // Assert
-        var updated = await db.Incomes.FindAsync(incomeId);
+        var updated = await db.Incomes.FindAsync(new object?[] { incomeId }, TestContext.Current.CancellationToken);
         Assert.Equal("New Description", updated!.Description);
         Assert.Equal(originalAmount, updated.Amount);
         Assert.Equal(originalDate, updated.Date);
@@ -110,7 +110,7 @@ public class UpdateIncomeCommandHandlerTests
         var incomeId = Guid.NewGuid();
         var originalDate = DateTime.Now.AddDays(-10);
         db.Incomes.Add(new Income { Id = incomeId, Description = "Description", Amount = 50m, Date = originalDate });
-        await db.SaveChangesAsync();
+        await db.SaveChangesAsync(TestContext.Current.CancellationToken);
 
         var newAmount = 200m;
         var command = new UpdateIncomeCommand(incomeId, null, newAmount, null);
@@ -120,7 +120,7 @@ public class UpdateIncomeCommandHandlerTests
         await handler.Handle(command, CancellationToken.None);
 
         // Assert
-        var updated = await db.Incomes.FindAsync(incomeId);
+        var updated = await db.Incomes.FindAsync(new object?[] { incomeId }, TestContext.Current.CancellationToken);
         Assert.Equal("Description", updated!.Description);
         Assert.Equal(newAmount, updated.Amount);
         Assert.Equal(originalDate, updated.Date);
@@ -133,7 +133,7 @@ public class UpdateIncomeCommandHandlerTests
         using var db = CreateDbContext();
         var incomeId = Guid.NewGuid();
         db.Incomes.Add(new Income { Id = incomeId, Description = "Description", Amount = 50m, Date = DateTime.Now.AddDays(-10) });
-        await db.SaveChangesAsync();
+        await db.SaveChangesAsync(TestContext.Current.CancellationToken);
 
         var newDate = DateTime.Now.AddDays(5);
         var command = new UpdateIncomeCommand(incomeId, null, null, newDate);
@@ -143,7 +143,7 @@ public class UpdateIncomeCommandHandlerTests
         await handler.Handle(command, CancellationToken.None);
 
         // Assert
-        var updated = await db.Incomes.FindAsync(incomeId);
+        var updated = await db.Incomes.FindAsync(new object?[] { incomeId }, TestContext.Current.CancellationToken);
         Assert.Equal("Description", updated!.Description);
         Assert.Equal(50m, updated.Amount);
         Assert.Equal(newDate, updated.Date);
@@ -156,7 +156,7 @@ public class UpdateIncomeCommandHandlerTests
         using var db = CreateDbContext();
         var incomeId = Guid.NewGuid();
         db.Incomes.Add(new Income { Id = incomeId, Description = "Original Description", Amount = 50m, Date = DateTime.Now.AddDays(-10) });
-        await db.SaveChangesAsync();
+        await db.SaveChangesAsync(TestContext.Current.CancellationToken);
 
         var command = new UpdateIncomeCommand(incomeId, null, 100m, DateTime.Now);
         var handler = CreateHandler(db);
@@ -165,7 +165,7 @@ public class UpdateIncomeCommandHandlerTests
         await handler.Handle(command, CancellationToken.None);
 
         // Assert
-        var updated = await db.Incomes.FindAsync(incomeId);
+        var updated = await db.Incomes.FindAsync(new object?[] { incomeId }, TestContext.Current.CancellationToken);
         Assert.Equal("Original Description", updated!.Description);
     }
 
@@ -176,7 +176,7 @@ public class UpdateIncomeCommandHandlerTests
         using var db = CreateDbContext();
         var incomeId = Guid.NewGuid();
         db.Incomes.Add(new Income { Id = incomeId, Description = "Original Description", Amount = 50m, Date = DateTime.Now.AddDays(-10) });
-        await db.SaveChangesAsync();
+        await db.SaveChangesAsync(TestContext.Current.CancellationToken);
 
         var command = new UpdateIncomeCommand(incomeId, "", 100m, DateTime.Now);
         var handler = CreateHandler(db);
@@ -185,7 +185,7 @@ public class UpdateIncomeCommandHandlerTests
         await handler.Handle(command, CancellationToken.None);
 
         // Assert
-        var updated = await db.Incomes.FindAsync(incomeId);
+        var updated = await db.Incomes.FindAsync(new object?[] { incomeId }, TestContext.Current.CancellationToken);
         Assert.Equal("Original Description", updated!.Description);
     }
 
@@ -196,7 +196,7 @@ public class UpdateIncomeCommandHandlerTests
         using var db = CreateDbContext();
         var incomeId = Guid.NewGuid();
         db.Incomes.Add(new Income { Id = incomeId, Description = "Original Description", Amount = 50m, Date = DateTime.Now.AddDays(-10) });
-        await db.SaveChangesAsync();
+        await db.SaveChangesAsync(TestContext.Current.CancellationToken);
 
         var command = new UpdateIncomeCommand(incomeId, "   ", 100m, DateTime.Now);
         var handler = CreateHandler(db);
@@ -205,7 +205,7 @@ public class UpdateIncomeCommandHandlerTests
         await handler.Handle(command, CancellationToken.None);
 
         // Assert
-        var updated = await db.Incomes.FindAsync(incomeId);
+        var updated = await db.Incomes.FindAsync(new object?[] { incomeId }, TestContext.Current.CancellationToken);
         Assert.Equal("Original Description", updated!.Description);
     }
 
@@ -216,7 +216,7 @@ public class UpdateIncomeCommandHandlerTests
         using var db = CreateDbContext();
         var incomeId = Guid.NewGuid();
         db.Incomes.Add(new Income { Id = incomeId, Description = "Original Description", Amount = 50m, Date = DateTime.Now.AddDays(-10) });
-        await db.SaveChangesAsync();
+        await db.SaveChangesAsync(TestContext.Current.CancellationToken);
 
         var command = new UpdateIncomeCommand(incomeId, "  New Description  ", null, null);
         var handler = CreateHandler(db);
@@ -225,7 +225,7 @@ public class UpdateIncomeCommandHandlerTests
         await handler.Handle(command, CancellationToken.None);
 
         // Assert
-        var updated = await db.Incomes.FindAsync(incomeId);
+        var updated = await db.Incomes.FindAsync(new object?[] { incomeId }, TestContext.Current.CancellationToken);
         Assert.Equal("New Description", updated!.Description);
     }
 
@@ -236,7 +236,7 @@ public class UpdateIncomeCommandHandlerTests
         using var db = CreateDbContext();
         var incomeId = Guid.NewGuid();
         db.Incomes.Add(new Income { Id = incomeId, Description = "Description", Amount = 50m, Date = DateTime.Now });
-        await db.SaveChangesAsync();
+        await db.SaveChangesAsync(TestContext.Current.CancellationToken);
 
         var command = new UpdateIncomeCommand(incomeId, "Updated", 100m, DateTime.Now);
         var handler = CreateHandler(db);
@@ -245,7 +245,7 @@ public class UpdateIncomeCommandHandlerTests
         await handler.Handle(command, CancellationToken.None);
 
         // Assert
-        var updated = await db.Incomes.FindAsync(incomeId);
+        var updated = await db.Incomes.FindAsync(new object?[] { incomeId }, TestContext.Current.CancellationToken);
         Assert.Equal("Updated", updated!.Description);
     }
 
@@ -257,7 +257,7 @@ public class UpdateIncomeCommandHandlerTests
         var incomeId = Guid.NewGuid();
         var originalDate = DateTime.Now.AddDays(-10);
         db.Incomes.Add(new Income { Id = incomeId, Description = "Original Description", Amount = 50m, Date = originalDate });
-        await db.SaveChangesAsync();
+        await db.SaveChangesAsync(TestContext.Current.CancellationToken);
 
         var command = new UpdateIncomeCommand(incomeId, null, null, null);
         var handler = CreateHandler(db);
@@ -266,7 +266,7 @@ public class UpdateIncomeCommandHandlerTests
         await handler.Handle(command, CancellationToken.None);
 
         // Assert
-        var updated = await db.Incomes.FindAsync(incomeId);
+        var updated = await db.Incomes.FindAsync(new object?[] { incomeId }, TestContext.Current.CancellationToken);
         Assert.Equal("Original Description", updated!.Description);
         Assert.Equal(50m, updated.Amount);
         Assert.Equal(originalDate, updated.Date);

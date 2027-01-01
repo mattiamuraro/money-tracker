@@ -5,12 +5,14 @@ using MoneyTracker.BusinessLogic.Common.Handlers;
 using MoneyTracker.BusinessLogic.Features.Forecasts.Shared;
 using MoneyTracker.Data;
 using MoneyTracker.Data.EntityFramework;
+using MoneyTracker.BusinessLogic.Common.Localization;
 
 namespace MoneyTracker.BusinessLogic.Features.ForecastExpenses.CreateForecastExpenseDefinition;
 
 public class CreateForecastExpenseDefinitionCommandHandler(
     IValidator<CreateForecastExpenseDefinitionCommand> validator,
-    MoneyTrackerDbContext dbContext)
+    MoneyTrackerDbContext dbContext,
+    TimeProvider timeProvider)
     : IHandler<CreateForecastExpenseDefinitionCommand, Guid>
 {
     public async Task<Guid> Handle(CreateForecastExpenseDefinitionCommand command, CancellationToken cancellationToken)
@@ -21,7 +23,7 @@ public class CreateForecastExpenseDefinitionCommandHandler(
 
         var categoryExists = await dbContext.PaymentCategories.AnyAsync(x => x.Id == command.PaymentCategoryId, cancellationToken);
         if (!categoryExists)
-            throw new EntityNotFoundException("The requested payment category does not exist.");
+            throw new EntityNotFoundException(LocalizedMessage.Of("RequestedPaymentCategoryNotFound"));
 
         var forecastExpense = new ForecastExpense
         {
@@ -45,7 +47,7 @@ public class CreateForecastExpenseDefinitionCommandHandler(
 
     private async Task GenerateOccurrencesAsync(ForecastExpense forecastExpense, CancellationToken cancellationToken)
     {
-        var (startDate, endDate) = ForecastSynchronizationWindow.GetWindow();
+        var (startDate, endDate) = ForecastSynchronizationWindow.GetWindow(timeProvider);
 
         var ruleType = await dbContext.ForecastRecurrenceRuleTypes
             .FirstOrDefaultAsync(f => f.Id == forecastExpense.ForecastRecurrenceRuleTypeId, cancellationToken);

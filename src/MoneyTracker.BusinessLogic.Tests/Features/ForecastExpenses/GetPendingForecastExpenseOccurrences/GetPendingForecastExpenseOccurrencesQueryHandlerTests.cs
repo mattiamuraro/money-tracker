@@ -39,7 +39,7 @@ public class GetPendingForecastExpenseOccurrencesQueryHandlerTests
             .WithStatus(ForecastOccurrenceStatus.PendingId)
             .Build();
         db.ForecastOccurrences.Add(income);
-        await db.SaveChangesAsync();
+        await db.SaveChangesAsync(TestContext.Current.CancellationToken);
 
         var handler = new GetPendingForecastExpenseOccurrencesQueryHandler(db);
 
@@ -59,7 +59,7 @@ public class GetPendingForecastExpenseOccurrencesQueryHandlerTests
             .WithStatus(discardedStatusId)
             .Build();
         db.ForecastOccurrences.Add(occurrence);
-        await db.SaveChangesAsync();
+        await db.SaveChangesAsync(TestContext.Current.CancellationToken);
 
         var handler = new GetPendingForecastExpenseOccurrencesQueryHandler(db);
 
@@ -80,7 +80,7 @@ public class GetPendingForecastExpenseOccurrencesQueryHandlerTests
             .WithStatus(ForecastOccurrenceStatus.PendingId)
             .Build();
         db.ForecastOccurrences.Add(inMonth);
-        await db.SaveChangesAsync();
+        await db.SaveChangesAsync(TestContext.Current.CancellationToken);
 
         var handler = new GetPendingForecastExpenseOccurrencesQueryHandler(db);
 
@@ -99,7 +99,7 @@ public class GetPendingForecastExpenseOccurrencesQueryHandlerTests
             .WithStatus(ForecastOccurrenceStatus.PendingId)
             .Build();
         db.ForecastOccurrences.Add(firstDay);
-        await db.SaveChangesAsync();
+        await db.SaveChangesAsync(TestContext.Current.CancellationToken);
 
         var handler = new GetPendingForecastExpenseOccurrencesQueryHandler(db);
 
@@ -117,7 +117,7 @@ public class GetPendingForecastExpenseOccurrencesQueryHandlerTests
             .WithStatus(ForecastOccurrenceStatus.PendingId)
             .Build();
         db.ForecastOccurrences.Add(lastDay);
-        await db.SaveChangesAsync();
+        await db.SaveChangesAsync(TestContext.Current.CancellationToken);
 
         var handler = new GetPendingForecastExpenseOccurrencesQueryHandler(db);
 
@@ -135,7 +135,7 @@ public class GetPendingForecastExpenseOccurrencesQueryHandlerTests
             .WithStatus(ForecastOccurrenceStatus.PendingId)
             .Build();
         db.ForecastOccurrences.Add(previousMonth);
-        await db.SaveChangesAsync();
+        await db.SaveChangesAsync(TestContext.Current.CancellationToken);
 
         var handler = new GetPendingForecastExpenseOccurrencesQueryHandler(db);
 
@@ -153,7 +153,7 @@ public class GetPendingForecastExpenseOccurrencesQueryHandlerTests
             .WithStatus(ForecastOccurrenceStatus.PendingId)
             .Build();
         db.ForecastOccurrences.Add(nextMonth);
-        await db.SaveChangesAsync();
+        await db.SaveChangesAsync(TestContext.Current.CancellationToken);
 
         var handler = new GetPendingForecastExpenseOccurrencesQueryHandler(db);
 
@@ -173,7 +173,7 @@ public class GetPendingForecastExpenseOccurrencesQueryHandlerTests
             new ForecastOccurrenceBuilder().WithDescription("Apple").WithExpectedDate(new DateOnly(2024, 5, 10)).WithStatus(ForecastOccurrenceStatus.PendingId).Build(),
             new ForecastOccurrenceBuilder().WithDescription("Middle").WithExpectedDate(new DateOnly(2024, 5, 5)).WithStatus(ForecastOccurrenceStatus.PendingId).Build()
         );
-        await db.SaveChangesAsync();
+        await db.SaveChangesAsync(TestContext.Current.CancellationToken);
 
         var handler = new GetPendingForecastExpenseOccurrencesQueryHandler(db);
 
@@ -206,7 +206,7 @@ public class GetPendingForecastExpenseOccurrencesQueryHandlerTests
             .WithStatus(ForecastOccurrenceStatus.PendingId)
             .Build();
         db.ForecastOccurrences.Add(occurrence);
-        await db.SaveChangesAsync();
+        await db.SaveChangesAsync(TestContext.Current.CancellationToken);
 
         var handler = new GetPendingForecastExpenseOccurrencesQueryHandler(db);
 
@@ -233,7 +233,7 @@ public class GetPendingForecastExpenseOccurrencesQueryHandlerTests
             .WithStatus(ForecastOccurrenceStatus.PendingId)
             .Build();
         db.ForecastOccurrences.Add(occurrence);
-        await db.SaveChangesAsync();
+        await db.SaveChangesAsync(TestContext.Current.CancellationToken);
 
         var handler = new GetPendingForecastExpenseOccurrencesQueryHandler(db);
 

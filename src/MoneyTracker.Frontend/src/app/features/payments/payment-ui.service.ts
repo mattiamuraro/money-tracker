@@ -1,24 +1,30 @@
-import { Injectable, signal } from '@angular/core';
+import { Injectable, inject, signal } from '@angular/core';
+import {
+  NotificationAction,
+  NotificationService,
+} from '../../shared/services/notification.service';
 
 /**
- * Manages payment feature UI state using Angular signals.
- * Responsible for:
- * - Loading states for async operations
- * - Success/error messages
+ * Payment feature UI state: saving flags plus the last outcome message,
+ * which is also surfaced to the user as a toast.
  */
 @Injectable({ providedIn: 'root' })
 export class PaymentUIService {
+  private readonly notifications = inject(NotificationService);
+
   readonly isSavingPayment = signal(false);
   readonly isSavingCategory = signal(false);
   readonly successMessage = signal('');
   readonly errorMessage = signal('');
 
-  setSuccessMessage(message: string): void {
+  setSuccessMessage(message: string, action?: NotificationAction): void {
     this.successMessage.set(message);
+    this.notifications.success(message, undefined, action);
   }
 
   setErrorMessage(message: string): void {
     this.errorMessage.set(message);
+    this.notifications.error(message);
   }
 
   clearMessages(): void {

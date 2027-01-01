@@ -1,391 +1,861 @@
 <main class="content-stack">
-  <div class="page-tabs" role="tablist" aria-label="Forecasts page tabs">
+  <header class="page-header">
+    <div>
+      <p class="eyebrow">{{ 'forecasts.eyebrow' | t }}</p>
+      <h1 class="page-title">{{ 'forecasts.title' | t }}</h1>
+      <p class="muted-copy page-subtitle">
+        {{ 'forecasts.subtitle' | t }}
+      </p>
+    </div>
+  </header>
+
+  <div class="page-tabs" role="tablist" [attr.aria-label]="'forecasts.tabsAria' | t">
     <button
+      id="tab-forecast-expenses"
       class="page-tab"
       type="button"
       role="tab"
-      [class.page-tab-active]="activeTab === 'expenses'"
-      [attr.aria-selected]="activeTab === 'expenses'"
-      (click)="setActiveTab('expenses')">
-      Forecast Expenses
+      aria-controls="panel-forecast-expenses"
+      [class.page-tab-active]="activeTab() === 'expenses'"
+      [attr.aria-selected]="activeTab() === 'expenses'"
+      [attr.tabindex]="activeTab() === 'expenses' ? 0 : -1"
+      (click)="setActiveTab('expenses')"
+      (keydown)="onTabKeydown($event)"
+    >
+      {{ 'forecasts.tabExpenses' | t }}
+      <span class="tab-count">{{ forecastFacade.expenseDefinitions().length }}</span>
     </button>
     <button
+      id="tab-forecast-incomes"
       class="page-tab"
       type="button"
       role="tab"
-      [class.page-tab-active]="activeTab === 'incomes'"
-      [attr.aria-selected]="activeTab === 'incomes'"
-      (click)="setActiveTab('incomes')">
-      Forecast Incomes
+      aria-controls="panel-forecast-incomes"
+      [class.page-tab-active]="activeTab() === 'incomes'"
+      [attr.aria-selected]="activeTab() === 'incomes'"
+      [attr.tabindex]="activeTab() === 'incomes' ? 0 : -1"
+      (click)="setActiveTab('incomes')"
+      (keydown)="onTabKeydown($event)"
+    >
+      {{ 'forecasts.tabIncomes' | t }}
+      <span class="tab-count">{{ forecastFacade.incomeDefinitions().length }}</span>
+    </button>
+    <button
+      id="tab-forecast-budgets"
+      class="page-tab"
+      type="button"
+      role="tab"
+      aria-controls="panel-forecast-budgets"
+      [class.page-tab-active]="activeTab() === 'budgets'"
+      [attr.aria-selected]="activeTab() === 'budgets'"
+      [attr.tabindex]="activeTab() === 'budgets' ? 0 : -1"
+      (click)="setActiveTab('budgets')"
+      (keydown)="onTabKeydown($event)"
+    >
+      {{ 'forecasts.tabBudgets' | t }}
+      <span class="tab-count">{{ budgetFacade.budgets().length }}</span>
     </button>
   </div>
 
-  <section *ngIf="activeTab === 'expenses'" class="management-panel" id="forecast-expenses" role="tabpanel" aria-label="Forecast Expenses">
-    <div class="panel-heading">
-      <div>
-        <p class="eyebrow">Entity</p>
-        <h2>Forecast Expenses</h2>
-        <p>Manage recurring expenses and review upcoming pending expense occurrences.</p>
-      </div>
-      <span class="pill">{{ forecastFacade.expenseDefinitions().length }} definitions</span>
-    </div>
-
-    <div class="panel-grid">
-      <form class="editor-card" (ngSubmit)="forecastFacade.submitExpenseDefinition()">
-        <div class="card-heading">
-          <h3>{{ forecastFacade.isEditingExpense() ? 'Edit forecast expense' : 'Create forecast expense' }}</h3>
-          <button *ngIf="forecastFacade.isEditingExpense()" class="text-button" type="button" (click)="forecastFacade.cancelExpenseEdit()">
-            Cancel edit
-          </button>
-        </div>
-
-        <label class="field-label" for="forecast-expense-description">Description</label>
-        <input
-          id="forecast-expense-description"
-          class="field-input"
-          type="text"
-          name="forecastExpenseDescription"
-          [(ngModel)]="forecastFacade.expenseForm().description"
-          maxlength="100"
-          placeholder="Rent, subscriptions, utilities..."
-          required />
-
-        <div class="field-row">
-          <div>
-            <label class="field-label" for="forecast-expense-amount">Amount</label>
-            <input
-              id="forecast-expense-amount"
-              class="field-input"
-              type="number"
-              name="forecastExpenseAmount"
-              [(ngModel)]="forecastFacade.expenseForm().amount"
-              min="0.01"
-              step="0.01"
-              placeholder="0.00"
-              required />
+  @if (activeTab() === 'expenses') {
+    <section
+      id="panel-forecast-expenses"
+      class="tab-panel"
+      role="tabpanel"
+      aria-labelledby="tab-forecast-expenses"
+    >
+      <div class="panel-grid">
+        <form
+          class="editor-card"
+          [class.is-editing]="forecastFacade.isEditingExpense()"
+          ngNativeValidate
+          (ngSubmit)="forecastFacade.submitExpenseDefinition()"
+        >
+          <div class="card-heading">
+            <h2 class="card-title">
+              {{
+                (forecastFacade.isEditingExpense()
+                  ? 'forecasts.formEditExpense'
+                  : 'forecasts.formNewExpense'
+                ) | t
+              }}
+            </h2>
+            @if (forecastFacade.isEditingExpense()) {
+              <button
+                class="text-button"
+                type="button"
+                (click)="forecastFacade.cancelExpenseEdit()"
+              >
+                {{ 'common.cancel' | t }}
+              </button>
+            }
           </div>
 
-          <div>
-            <label class="field-label" for="forecast-expense-recurrence-rule-type-id">Recurrence type</label>
-            <select
-              id="forecast-expense-recurrence-rule-type-id"
-              class="field-input"
-              name="forecastExpenseRecurrenceRuleTypeId"
-              [(ngModel)]="forecastFacade.expenseForm().forecastRecurrenceRuleTypeId"
-              (ngModelChange)="forecastFacade.onExpenseRecurrenceTypeChanged()"
-              required>
-              <option value="" disabled>Select recurrence type</option>
-              <option *ngFor="let type of forecastFacade.recurrenceRuleTypes(); trackBy: trackById" [value]="type.id">
-                {{ type.name }} ({{ type.code }})
-              </option>
-            </select>
-          </div>
+          @if (!paymentFacade.hasCategories() && forecastFacade.hasLoaded()) {
+            <div class="callout callout-info compact-callout">
+              <p>{{ 'forecasts.needCategory' | t }}</p>
+              <a class="text-button" routerLink="/categories">{{
+                'common.createCategoryLink' | t
+              }}</a>
+            </div>
+          }
 
-          <div *ngIf="!forecastFacade.isOneTimeRecurrenceTypeSelected()">
-            <label class="field-label" for="forecast-expense-interval">Every</label>
-            <input
-              id="forecast-expense-interval"
-              class="field-input"
-              type="number"
-              name="forecastExpenseInterval"
-              [(ngModel)]="forecastFacade.expenseForm().interval"
-              min="1"
-              max="365"
-              required />
-          </div>
-        </div>
+          <label class="field-label" for="forecast-expense-description">{{
+            'common.description' | t
+          }}</label>
+          <input
+            id="forecast-expense-description"
+            class="field-input"
+            type="text"
+            name="forecastExpenseDescription"
+            autocomplete="off"
+            [(ngModel)]="forecastFacade.expenseForm().description"
+            maxlength="100"
+            [placeholder]="'forecasts.expensePlaceholder' | t"
+            required
+          />
 
-        <div class="field-row">
-          <div>
-            <label class="field-label" for="forecast-expense-start">Start</label>
-            <input
-              id="forecast-expense-start"
-              class="field-input"
-              type="date"
-              name="forecastExpenseStart"
-              [(ngModel)]="forecastFacade.expenseForm().recurrenceStart"
-              required />
-          </div>
+          <label class="field-label" for="forecast-expense-amount">{{ 'common.amount' | t }}</label>
+          <input
+            id="forecast-expense-amount"
+            class="field-input"
+            type="number"
+            inputmode="decimal"
+            name="forecastExpenseAmount"
+            [(ngModel)]="forecastFacade.expenseForm().amount"
+            min="0.01"
+            step="0.01"
+            placeholder="0.00"
+            required
+          />
 
-          <div>
-            <label class="field-label" for="forecast-expense-end">End</label>
-            <input
-              id="forecast-expense-end"
-              class="field-input"
-              type="date"
-              name="forecastExpenseEnd"
-              [(ngModel)]="forecastFacade.expenseForm().recurrenceEnd" />
-          </div>
-        </div>
+          <label class="field-label" for="forecast-expense-category">{{
+            'common.category' | t
+          }}</label>
+          <select
+            id="forecast-expense-category"
+            class="field-input"
+            name="forecastExpenseCategory"
+            [(ngModel)]="forecastFacade.expenseForm().paymentCategoryId"
+            [disabled]="!paymentFacade.hasCategories()"
+            required
+          >
+            <option value="" disabled>
+              {{
+                (paymentFacade.hasCategories() ? 'common.selectCategory' : 'common.noCategories')
+                  | t
+              }}
+            </option>
+            @for (category of paymentFacade.categories(); track category.id) {
+              <option [value]="category.id">{{ category.name }}</option>
+            }
+          </select>
 
-        <label class="field-label" for="forecast-expense-category">Category</label>
-        <select
-          id="forecast-expense-category"
-          class="field-input"
-          name="forecastExpenseCategory"
-          [(ngModel)]="forecastFacade.expenseForm().paymentCategoryId"
-          [disabled]="!paymentFacade.hasCategories()"
-          required>
-          <option value="">{{ paymentFacade.hasCategories() ? 'Select a category' : 'No categories available' }}</option>
-          <option *ngFor="let category of paymentFacade.categories(); trackBy: trackById" [value]="category.id">
-            {{ category.name }} · {{ category.code }}
-          </option>
-        </select>
+          <div class="field-row">
+            <div>
+              <label class="field-label" for="forecast-expense-recurrence-rule-type-id">{{
+                'forecasts.repeats' | t
+              }}</label>
+              <select
+                id="forecast-expense-recurrence-rule-type-id"
+                class="field-input"
+                name="forecastExpenseRecurrenceRuleTypeId"
+                [(ngModel)]="forecastFacade.expenseForm().forecastRecurrenceRuleTypeId"
+                (ngModelChange)="forecastFacade.onExpenseRecurrenceTypeChanged()"
+                required
+              >
+                <option value="" disabled>{{ 'forecasts.choose' | t }}</option>
+                @for (type of forecastFacade.recurrenceRuleTypes(); track type.id) {
+                  <option [value]="type.id">
+                    {{ forecastFacade.getRecurrenceTypeName(type.id) }}
+                  </option>
+                }
+              </select>
+            </div>
 
-        <div class="form-actions">
-          <button class="primary-button" type="submit" [disabled]="forecastFacade.isSavingExpense() || !paymentFacade.hasCategories()">
-            {{ forecastFacade.isSavingExpense() ? 'Saving...' : (forecastFacade.isEditingExpense() ? 'Update forecast expense' : 'Create forecast expense') }}
-          </button>
-          <button class="secondary-button" type="button" (click)="forecastFacade.resetExpenseForm()">Reset</button>
-        </div>
-      </form>
-
-      <article class="list-card">
-        <div class="card-heading">
-          <h3>Forecast expense schedule</h3>
-          <span class="muted-copy">Definitions and next occurrences</span>
-        </div>
-
-        <div *ngIf="forecastFacade.expenseDefinitions().length; else forecastExpensesEmpty" class="table-shell">
-          <table>
-            <thead>
-              <tr>
-                <th>Description</th>
-                <th>Category</th>
-                <th>Recurrence type</th>
-                <th>Starts</th>
-                <th>Recurrence</th>
-                <th class="align-right">Amount</th>
-                <th class="align-right">Actions</th>
-              </tr>
-            </thead>
-            <tbody>
-              <tr *ngFor="let definition of forecastFacade.expenseDefinitions(); trackBy: trackById">
-                <td><strong>{{ definition.description }}</strong></td>
-                <td>{{ definition.category || '—' }}</td>
-                <td>{{ forecastFacade.getRecurrenceTypeLabel(definition.forecastRecurrenceRuleTypeId) }}</td>
-                <td>{{ definition.recurrenceStart | date:'dd MMM yyyy' }}</td>
-                <td>{{ forecastFacade.getRecurrenceSummary(definition.forecastRecurrenceRuleTypeId, definition.interval) }}</td>
-                <td class="align-right">{{ definition.amount | currency:'EUR':'symbol':'1.2-2' }}</td>
-                <td class="align-right action-group">
-                  <button class="icon-button" type="button" (click)="forecastFacade.startExpenseEdit(definition)">Edit</button>
-                  <button class="icon-button danger" type="button" (click)="forecastFacade.deleteExpenseDefinition(definition)">Delete</button>
-                </td>
-              </tr>
-            </tbody>
-          </table>
-        </div>
-
-        <ng-template #forecastExpensesEmpty>
-          <div class="empty-state">
-            <h4>No forecast expenses yet</h4>
-            <p>Create a recurring expense to generate the next outlook.</p>
-          </div>
-        </ng-template>
-
-        <div class="subsection">
-          <div class="card-heading compact-heading">
-            <h4>Upcoming forecast expense items</h4>
-            <span class="muted-copy">{{ forecastFacade.rangeStart() | date:'dd MMM' }} - {{ forecastFacade.rangeEnd() | date:'dd MMM' }}</span>
-          </div>
-
-          <div *ngIf="forecastFacade.upcomingExpenses().length; else upcomingForecastExpensesEmpty" class="forecast-list">
-            <article class="forecast-item" *ngFor="let row of forecastFacade.upcomingExpenses(); trackBy: trackById">
+            @if (
+              forecastFacade.expenseForm().forecastRecurrenceRuleTypeId &&
+              !forecastFacade.isOneTimeRecurrenceTypeSelected()
+            ) {
               <div>
-                <strong>{{ row.description }}</strong>
-                <p>
-                  {{ row.date | date:'dd MMM yyyy' }}
-                  <span *ngIf="row.category"> · {{ row.category }}</span>
+                <label class="field-label" for="forecast-expense-interval">{{
+                  'forecasts.every' | t
+                }}</label>
+                <div class="input-with-suffix">
+                  <input
+                    id="forecast-expense-interval"
+                    class="field-input"
+                    type="number"
+                    name="forecastExpenseInterval"
+                    [(ngModel)]="forecastFacade.expenseForm().interval"
+                    min="1"
+                    max="365"
+                    required
+                  />
+                  <span class="input-suffix">{{
+                    forecastFacade.getRecurrenceUnit(
+                      forecastFacade.expenseForm().forecastRecurrenceRuleTypeId,
+                      forecastFacade.expenseForm().interval
+                    )
+                  }}</span>
+                </div>
+              </div>
+            }
+          </div>
+
+          <div class="field-row">
+            <div>
+              <label class="field-label" for="forecast-expense-start">{{
+                (forecastFacade.isOneTimeRecurrenceTypeSelected()
+                  ? 'common.date'
+                  : 'forecasts.startsOn'
+                ) | t
+              }}</label>
+              <input
+                id="forecast-expense-start"
+                class="field-input"
+                type="date"
+                name="forecastExpenseStart"
+                [(ngModel)]="forecastFacade.expenseForm().recurrenceStart"
+                required
+              />
+            </div>
+
+            @if (!forecastFacade.isOneTimeRecurrenceTypeSelected()) {
+              <div>
+                <label class="field-label" for="forecast-expense-end"
+                  >{{ 'forecasts.endsOn' | t }}
+                  <small class="field-hint-inline">{{ 'forecasts.optional' | t }}</small></label
+                >
+                <input
+                  id="forecast-expense-end"
+                  class="field-input"
+                  type="date"
+                  name="forecastExpenseEnd"
+                  [min]="forecastFacade.expenseForm().recurrenceStart"
+                  [(ngModel)]="forecastFacade.expenseForm().recurrenceEnd"
+                />
+              </div>
+            }
+          </div>
+
+          <div class="form-actions">
+            <button
+              class="primary-button"
+              type="submit"
+              [disabled]="forecastFacade.isSavingExpense() || !paymentFacade.hasCategories()"
+            >
+              {{
+                forecastFacade.isSavingExpense()
+                  ? ('common.saving' | t)
+                  : forecastFacade.isEditingExpense()
+                    ? ('common.saveChanges' | t)
+                    : ('forecasts.addExpense' | t)
+              }}
+            </button>
+            @if (!forecastFacade.isEditingExpense()) {
+              <button
+                class="secondary-button"
+                type="button"
+                (click)="forecastFacade.resetExpenseForm()"
+              >
+                {{ 'common.clear' | t }}
+              </button>
+            }
+          </div>
+        </form>
+
+        <div class="column-stack">
+          <article class="list-card">
+            <div class="card-heading">
+              <div>
+                <h2 class="card-title">{{ 'forecasts.listExpenses' | t }}</h2>
+                <p class="muted-copy">
+                  {{
+                    expenseSearch().trim()
+                      ? ('forecasts.searchResults'
+                        | t
+                          : {
+                              shown: filteredExpenseDefinitions().length,
+                              total: forecastFacade.expenseDefinitions().length,
+                            })
+                      : ('forecasts.listHint'
+                        | t: { count: forecastFacade.expenseDefinitions().length })
+                  }}
                 </p>
               </div>
-              <div class="forecast-item-value is-expense">
-                -{{ row.amount | currency:'EUR':'symbol':'1.2-2' }}
-              </div>
-            </article>
-          </div>
-
-          <ng-template #upcomingForecastExpensesEmpty>
-            <div class="empty-state compact-empty-state">
-              <p>No expense occurrences in the selected preview window.</p>
             </div>
-          </ng-template>
-        </div>
-      </article>
-    </div>
-  </section>
 
-  <section *ngIf="activeTab === 'incomes'" class="management-panel" id="forecast-incomes" role="tabpanel" aria-label="Forecast Incomes">
-    <div class="panel-heading">
-      <div>
-        <p class="eyebrow">Entity</p>
-        <h2>Forecast Incomes</h2>
-        <p>Manage recurring incomes and review upcoming pending income occurrences.</p>
-      </div>
-      <span class="pill">{{ forecastFacade.incomeDefinitions().length }} definitions</span>
-    </div>
+            @if (forecastFacade.expenseDefinitions().length) {
+              <div
+                class="filter-bar"
+                role="search"
+                [attr.aria-label]="'forecasts.searchExpenses' | t"
+              >
+                <input
+                  class="field-input filter-search"
+                  type="search"
+                  maxlength="100"
+                  [attr.aria-label]="'forecasts.searchExpenses' | t"
+                  [placeholder]="'forecasts.searchExpenses' | t"
+                  [ngModel]="expenseSearch()"
+                  (ngModelChange)="expenseSearch.set($event ?? '')"
+                />
+              </div>
+            }
 
-    <div class="panel-grid">
-      <form class="editor-card" (ngSubmit)="forecastFacade.submitIncomeDefinition()">
-        <div class="card-heading">
-          <h3>{{ forecastFacade.isEditingIncome() ? 'Edit forecast income' : 'Create forecast income' }}</h3>
-          <button *ngIf="forecastFacade.isEditingIncome()" class="text-button" type="button" (click)="forecastFacade.cancelIncomeEdit()">
-            Cancel edit
-          </button>
-        </div>
+            @if (showSkeleton()) {
+              <div class="skeleton-list" aria-hidden="true">
+                @for (i of [1, 2, 3]; track i) {
+                  <span class="skeleton-line row"></span>
+                }
+              </div>
+            } @else if (
+              forecastFacade.expenseDefinitions().length && !filteredExpenseDefinitions().length
+            ) {
+              <div class="empty-state compact-empty-state">
+                <p>{{ 'forecasts.searchEmpty' | t: { query: expenseSearch() } }}</p>
+                <button class="text-button" type="button" (click)="expenseSearch.set('')">
+                  {{ 'common.clearFilters' | t }}
+                </button>
+              </div>
+            } @else if (forecastFacade.expenseDefinitions().length) {
+              <div class="table-shell">
+                <table class="data-table definitions-table">
+                  <thead>
+                    <tr>
+                      <th scope="col">{{ 'columns.description' | t }}</th>
+                      <th scope="col">{{ 'columns.category' | t }}</th>
+                      <th scope="col">{{ 'columns.schedule' | t }}</th>
+                      <th scope="col" class="align-right">{{ 'columns.amount' | t }}</th>
+                      <th scope="col" class="align-right">
+                        <span class="sr-only">{{ 'common.actions' | t }}</span>
+                      </th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    @for (definition of filteredExpenseDefinitions(); track definition.id) {
+                      <tr [class.row-editing]="forecastFacade.editingExpenseId() === definition.id">
+                        <td class="cell-desc">
+                          <span class="row-title">{{ definition.description }}</span>
+                        </td>
+                        <td class="cell-cat">
+                          <span class="tag">{{ definition.category || '—' }}</span>
+                        </td>
+                        <td class="cell-schedule">
+                          <span>{{
+                            forecastFacade.getRecurrenceSummary(
+                              definition.forecastRecurrenceRuleTypeId,
+                              definition.interval
+                            )
+                          }}</span>
+                          <small class="muted-copy">{{
+                            periodLabel(
+                              definition.recurrenceStart,
+                              definition.recurrenceEnd,
+                              isOneTime(definition.forecastRecurrenceRuleTypeId)
+                            )
+                          }}</small>
+                        </td>
+                        <td class="cell-amount align-right">
+                          {{ definition.amount | currency: 'EUR' : 'symbol' : '1.2-2' }}
+                        </td>
+                        <td class="cell-actions">
+                          <div class="row-actions">
+                            <button
+                              class="icon-button"
+                              type="button"
+                              (click)="editExpense(definition)"
+                              [attr.aria-label]="
+                                'common.editAria' | t: { name: definition.description }
+                              "
+                            >
+                              {{ 'common.edit' | t }}
+                            </button>
+                            <button
+                              class="icon-button danger"
+                              type="button"
+                              (click)="forecastFacade.deleteExpenseDefinition(definition)"
+                              [attr.aria-label]="
+                                'common.deleteAria' | t: { name: definition.description }
+                              "
+                            >
+                              {{ 'common.delete' | t }}
+                            </button>
+                          </div>
+                        </td>
+                      </tr>
+                    }
+                  </tbody>
+                </table>
+              </div>
+            } @else {
+              <div class="empty-state">
+                <h3>{{ 'forecasts.emptyExpenses' | t }}</h3>
+                <p>{{ 'forecasts.emptyExpensesHint' | t }}</p>
+              </div>
+            }
+          </article>
 
-        <label class="field-label" for="forecast-income-description">Description</label>
-        <input
-          id="forecast-income-description"
-          class="field-input"
-          type="text"
-          name="forecastIncomeDescription"
-          [(ngModel)]="forecastFacade.incomeForm().description"
-          maxlength="100"
-          placeholder="Salary, freelance, refunds..."
-          required />
-
-        <div class="field-row">
-          <div>
-            <label class="field-label" for="forecast-income-amount">Amount</label>
-            <input
-              id="forecast-income-amount"
-              class="field-input"
-              type="number"
-              name="forecastIncomeAmount"
-              [(ngModel)]="forecastFacade.incomeForm().amount"
-              min="0.01"
-              step="0.01"
-              placeholder="0.00"
-              required />
-          </div>
-
-          <div>
-            <label class="field-label" for="forecast-income-recurrence-rule-type-id">Recurrence type</label>
-            <select
-              id="forecast-income-recurrence-rule-type-id"
-              class="field-input"
-              name="forecastIncomeRecurrenceRuleTypeId"
-              [(ngModel)]="forecastFacade.incomeForm().forecastRecurrenceRuleTypeId"
-              (ngModelChange)="forecastFacade.onIncomeRecurrenceTypeChanged()"
-              required>
-              <option value="" disabled>Select recurrence type</option>
-              <option *ngFor="let type of forecastFacade.recurrenceRuleTypes(); trackBy: trackById" [value]="type.id">
-                {{ type.name }} ({{ type.code }})
-              </option>
-            </select>
-          </div>
-
-          <div *ngIf="!forecastFacade.isOneTimeForecastIncomeRecurrenceTypeSelected()">
-            <label class="field-label" for="forecast-income-interval">Every</label>
-            <input
-              id="forecast-income-interval"
-              class="field-input"
-              type="number"
-              name="forecastIncomeInterval"
-              [(ngModel)]="forecastFacade.incomeForm().interval"
-              min="1"
-              max="365"
-              required />
-          </div>
-        </div>
-
-        <div class="field-row">
-          <div>
-            <label class="field-label" for="forecast-income-start">Start</label>
-            <input
-              id="forecast-income-start"
-              class="field-input"
-              type="date"
-              name="forecastIncomeStart"
-              [(ngModel)]="forecastFacade.incomeForm().recurrenceStart"
-              required />
-          </div>
-
-          <div>
-            <label class="field-label" for="forecast-income-end">End</label>
-            <input
-              id="forecast-income-end"
-              class="field-input"
-              type="date"
-              name="forecastIncomeEnd"
-              [(ngModel)]="forecastFacade.incomeForm().recurrenceEnd" />
-          </div>
-        </div>
-
-        <div class="form-actions">
-          <button class="primary-button" type="submit" [disabled]="forecastFacade.isSavingIncome()">
-            {{ forecastFacade.isSavingIncome() ? 'Saving...' : (forecastFacade.isEditingIncome() ? 'Update forecast income' : 'Create forecast income') }}
-          </button>
-          <button class="secondary-button" type="button" (click)="forecastFacade.resetIncomeForm()">Reset</button>
-        </div>
-      </form>
-
-      <article class="list-card">
-        <div class="card-heading">
-          <h3>Forecast income schedule</h3>
-          <span class="muted-copy">Definitions and next occurrences</span>
-        </div>
-
-        <div *ngIf="forecastFacade.incomeDefinitions().length; else forecastIncomesEmpty" class="table-shell">
-          <table>
-            <thead>
-              <tr>
-                <th>Description</th>
-                <th>Recurrence type</th>
-                <th>Starts</th>
-                <th>Recurrence</th>
-                <th class="align-right">Amount</th>
-                <th class="align-right">Actions</th>
-              </tr>
-            </thead>
-            <tbody>
-              <tr *ngFor="let definition of forecastFacade.incomeDefinitions(); trackBy: trackById">
-                <td><strong>{{ definition.description }}</strong></td>
-                <td>{{ forecastFacade.getRecurrenceTypeLabel(definition.forecastRecurrenceRuleTypeId) }}</td>
-                <td>{{ definition.recurrenceStart | date:'dd MMM yyyy' }}</td>
-                <td>{{ forecastFacade.getRecurrenceSummary(definition.forecastRecurrenceRuleTypeId, definition.interval) }}</td>
-                <td class="align-right">{{ definition.amount | currency:'EUR':'symbol':'1.2-2' }}</td>
-                <td class="align-right action-group">
-                  <button class="icon-button" type="button" (click)="forecastFacade.startIncomeEdit(definition)">Edit</button>
-                  <button class="icon-button danger" type="button" (click)="forecastFacade.deleteIncomeDefinition(definition)">Delete</button>
-                </td>
-              </tr>
-            </tbody>
-          </table>
-        </div>
-
-        <ng-template #forecastIncomesEmpty>
-          <div class="empty-state">
-            <h4>No forecast incomes yet</h4>
-            <p>Create a recurring income to generate the next outlook.</p>
-          </div>
-        </ng-template>
-
-        <div class="subsection">
-          <div class="card-heading compact-heading">
-            <h4>Upcoming forecast income items</h4>
-            <span class="muted-copy">{{ forecastFacade.rangeStart() | date:'dd MMM' }} - {{ forecastFacade.rangeEnd() | date:'dd MMM' }}</span>
-          </div>
-
-          <div *ngIf="forecastFacade.upcomingIncomes().length; else upcomingForecastIncomesEmpty" class="forecast-list">
-            <article class="forecast-item" *ngFor="let row of forecastFacade.upcomingIncomes(); trackBy: trackById">
+          <article class="list-card">
+            <div class="card-heading">
               <div>
-                <strong>{{ row.description }}</strong>
-                <p>{{ row.date | date:'dd MMM yyyy' }}</p>
+                <h2 class="card-title">{{ 'forecasts.comingUp' | t }}</h2>
+                <p class="muted-copy">
+                  {{
+                    'forecasts.comingUpSummary'
+                      | t
+                        : {
+                            count: upcomingRows().length,
+                            amount: (upcomingTotal() | currency: 'EUR' : 'symbol' : '1.2-2'),
+                          }
+                  }}
+                </p>
               </div>
-              <div class="forecast-item-value is-income">
-                +{{ row.amount | currency:'EUR':'symbol':'1.2-2' }}
+              <select
+                class="field-input compact-select"
+                [attr.aria-label]="'forecasts.windowAria' | t"
+                [ngModel]="forecastFacade.rangeDays()"
+                (ngModelChange)="onWindowChanged($event)"
+              >
+                @for (option of windowOptions; track option.days) {
+                  <option [ngValue]="option.days">{{ option.label | t }}</option>
+                }
+              </select>
+            </div>
+
+            @if (visibleUpcomingRows().length) {
+              <ul class="timeline-list">
+                @for (row of visibleUpcomingRows(); track row.id + row.date) {
+                  <li class="timeline-item">
+                    <span class="timeline-date">
+                      <strong>{{ row.date | date: 'dd' }}</strong>
+                      <small>{{ row.date | date: 'MMM' }}</small>
+                    </span>
+                    <span class="timeline-body">
+                      <span class="timeline-title">{{ row.description }}</span>
+                      <small class="muted-copy">{{ row.date | date: 'EEEE, d MMMM y' }}</small>
+                    </span>
+                    <span
+                      class="amount"
+                      [class.is-income]="activeTab() === 'incomes'"
+                      [class.is-expense]="activeTab() === 'expenses'"
+                    >
+                      {{ activeTab() === 'incomes' ? '+' : '−'
+                      }}{{ row.amount | currency: 'EUR' : 'symbol' : '1.2-2' }}
+                    </span>
+                  </li>
+                }
+              </ul>
+              @if (upcomingRows().length > visibleUpcomingRows().length || showAllUpcoming()) {
+                <button
+                  class="text-button list-toggle"
+                  type="button"
+                  (click)="showAllUpcoming.set(!showAllUpcoming())"
+                >
+                  {{
+                    showAllUpcoming()
+                      ? ('common.showLess' | t)
+                      : ('common.showAll' | t: { count: upcomingRows().length })
+                  }}
+                </button>
+              }
+            } @else {
+              <div class="empty-state compact-empty-state">
+                <p>{{ 'forecasts.nothingInWindow' | t }}</p>
               </div>
-            </article>
+            }
+          </article>
+        </div>
+      </div>
+    </section>
+  }
+
+  @if (activeTab() === 'incomes') {
+    <section
+      id="panel-forecast-incomes"
+      class="tab-panel"
+      role="tabpanel"
+      aria-labelledby="tab-forecast-incomes"
+    >
+      <div class="panel-grid">
+        <form
+          class="editor-card"
+          [class.is-editing]="forecastFacade.isEditingIncome()"
+          ngNativeValidate
+          (ngSubmit)="forecastFacade.submitIncomeDefinition()"
+        >
+          <div class="card-heading">
+            <h2 class="card-title">
+              {{
+                (forecastFacade.isEditingIncome()
+                  ? 'forecasts.formEditIncome'
+                  : 'forecasts.formNewIncome'
+                ) | t
+              }}
+            </h2>
+            @if (forecastFacade.isEditingIncome()) {
+              <button class="text-button" type="button" (click)="forecastFacade.cancelIncomeEdit()">
+                {{ 'common.cancel' | t }}
+              </button>
+            }
           </div>
 
-          <ng-template #upcomingForecastIncomesEmpty>
-            <div class="empty-state compact-empty-state">
-              <p>No income occurrences in the selected preview window.</p>
+          <label class="field-label" for="forecast-income-description">{{
+            'common.description' | t
+          }}</label>
+          <input
+            id="forecast-income-description"
+            class="field-input"
+            type="text"
+            name="forecastIncomeDescription"
+            autocomplete="off"
+            [(ngModel)]="forecastFacade.incomeForm().description"
+            maxlength="100"
+            [placeholder]="'forecasts.incomePlaceholder' | t"
+            required
+          />
+
+          <label class="field-label" for="forecast-income-amount">{{ 'common.amount' | t }}</label>
+          <input
+            id="forecast-income-amount"
+            class="field-input"
+            type="number"
+            inputmode="decimal"
+            name="forecastIncomeAmount"
+            [(ngModel)]="forecastFacade.incomeForm().amount"
+            min="0.01"
+            step="0.01"
+            placeholder="0.00"
+            required
+          />
+
+          <div class="field-row">
+            <div>
+              <label class="field-label" for="forecast-income-recurrence-rule-type-id">{{
+                'forecasts.repeats' | t
+              }}</label>
+              <select
+                id="forecast-income-recurrence-rule-type-id"
+                class="field-input"
+                name="forecastIncomeRecurrenceRuleTypeId"
+                [(ngModel)]="forecastFacade.incomeForm().forecastRecurrenceRuleTypeId"
+                (ngModelChange)="forecastFacade.onIncomeRecurrenceTypeChanged()"
+                required
+              >
+                <option value="" disabled>{{ 'forecasts.choose' | t }}</option>
+                @for (type of forecastFacade.recurrenceRuleTypes(); track type.id) {
+                  <option [value]="type.id">
+                    {{ forecastFacade.getRecurrenceTypeName(type.id) }}
+                  </option>
+                }
+              </select>
             </div>
-          </ng-template>
+
+            @if (
+              forecastFacade.incomeForm().forecastRecurrenceRuleTypeId &&
+              !forecastFacade.isOneTimeForecastIncomeRecurrenceTypeSelected()
+            ) {
+              <div>
+                <label class="field-label" for="forecast-income-interval">{{
+                  'forecasts.every' | t
+                }}</label>
+                <div class="input-with-suffix">
+                  <input
+                    id="forecast-income-interval"
+                    class="field-input"
+                    type="number"
+                    name="forecastIncomeInterval"
+                    [(ngModel)]="forecastFacade.incomeForm().interval"
+                    min="1"
+                    max="365"
+                    required
+                  />
+                  <span class="input-suffix">{{
+                    forecastFacade.getRecurrenceUnit(
+                      forecastFacade.incomeForm().forecastRecurrenceRuleTypeId,
+                      forecastFacade.incomeForm().interval
+                    )
+                  }}</span>
+                </div>
+              </div>
+            }
+          </div>
+
+          <div class="field-row">
+            <div>
+              <label class="field-label" for="forecast-income-start">{{
+                (forecastFacade.isOneTimeForecastIncomeRecurrenceTypeSelected()
+                  ? 'common.date'
+                  : 'forecasts.startsOn'
+                ) | t
+              }}</label>
+              <input
+                id="forecast-income-start"
+                class="field-input"
+                type="date"
+                name="forecastIncomeStart"
+                [(ngModel)]="forecastFacade.incomeForm().recurrenceStart"
+                required
+              />
+            </div>
+
+            @if (!forecastFacade.isOneTimeForecastIncomeRecurrenceTypeSelected()) {
+              <div>
+                <label class="field-label" for="forecast-income-end"
+                  >{{ 'forecasts.endsOn' | t }}
+                  <small class="field-hint-inline">{{ 'forecasts.optional' | t }}</small></label
+                >
+                <input
+                  id="forecast-income-end"
+                  class="field-input"
+                  type="date"
+                  name="forecastIncomeEnd"
+                  [min]="forecastFacade.incomeForm().recurrenceStart"
+                  [(ngModel)]="forecastFacade.incomeForm().recurrenceEnd"
+                />
+              </div>
+            }
+          </div>
+
+          <div class="form-actions">
+            <button
+              class="primary-button"
+              type="submit"
+              [disabled]="forecastFacade.isSavingIncome()"
+            >
+              {{
+                forecastFacade.isSavingIncome()
+                  ? ('common.saving' | t)
+                  : forecastFacade.isEditingIncome()
+                    ? ('common.saveChanges' | t)
+                    : ('forecasts.addIncome' | t)
+              }}
+            </button>
+            @if (!forecastFacade.isEditingIncome()) {
+              <button
+                class="secondary-button"
+                type="button"
+                (click)="forecastFacade.resetIncomeForm()"
+              >
+                {{ 'common.clear' | t }}
+              </button>
+            }
+          </div>
+        </form>
+
+        <div class="column-stack">
+          <article class="list-card">
+            <div class="card-heading">
+              <div>
+                <h2 class="card-title">{{ 'forecasts.listIncomes' | t }}</h2>
+                <p class="muted-copy">
+                  {{
+                    incomeSearch().trim()
+                      ? ('forecasts.searchResults'
+                        | t
+                          : {
+                              shown: filteredIncomeDefinitions().length,
+                              total: forecastFacade.incomeDefinitions().length,
+                            })
+                      : ('forecasts.listHint'
+                        | t: { count: forecastFacade.incomeDefinitions().length })
+                  }}
+                </p>
+              </div>
+            </div>
+
+            @if (forecastFacade.incomeDefinitions().length) {
+              <div
+                class="filter-bar"
+                role="search"
+                [attr.aria-label]="'forecasts.searchIncomes' | t"
+              >
+                <input
+                  class="field-input filter-search"
+                  type="search"
+                  maxlength="100"
+                  [attr.aria-label]="'forecasts.searchIncomes' | t"
+                  [placeholder]="'forecasts.searchIncomes' | t"
+                  [ngModel]="incomeSearch()"
+                  (ngModelChange)="incomeSearch.set($event ?? '')"
+                />
+              </div>
+            }
+
+            @if (showSkeleton()) {
+              <div class="skeleton-list" aria-hidden="true">
+                @for (i of [1, 2, 3]; track i) {
+                  <span class="skeleton-line row"></span>
+                }
+              </div>
+            } @else if (
+              forecastFacade.incomeDefinitions().length && !filteredIncomeDefinitions().length
+            ) {
+              <div class="empty-state compact-empty-state">
+                <p>{{ 'forecasts.searchEmpty' | t: { query: incomeSearch() } }}</p>
+                <button class="text-button" type="button" (click)="incomeSearch.set('')">
+                  {{ 'common.clearFilters' | t }}
+                </button>
+              </div>
+            } @else if (forecastFacade.incomeDefinitions().length) {
+              <div class="table-shell">
+                <table class="data-table definitions-table no-category">
+                  <thead>
+                    <tr>
+                      <th scope="col">{{ 'columns.description' | t }}</th>
+
+                      <th scope="col">{{ 'columns.schedule' | t }}</th>
+                      <th scope="col" class="align-right">{{ 'columns.amount' | t }}</th>
+                      <th scope="col" class="align-right">
+                        <span class="sr-only">{{ 'common.actions' | t }}</span>
+                      </th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    @for (definition of filteredIncomeDefinitions(); track definition.id) {
+                      <tr [class.row-editing]="forecastFacade.editingIncomeId() === definition.id">
+                        <td class="cell-desc">
+                          <span class="row-title">{{ definition.description }}</span>
+                        </td>
+
+                        <td class="cell-schedule">
+                          <span>{{
+                            forecastFacade.getRecurrenceSummary(
+                              definition.forecastRecurrenceRuleTypeId,
+                              definition.interval
+                            )
+                          }}</span>
+                          <small class="muted-copy">{{
+                            periodLabel(
+                              definition.recurrenceStart,
+                              definition.recurrenceEnd,
+                              isOneTime(definition.forecastRecurrenceRuleTypeId)
+                            )
+                          }}</small>
+                        </td>
+                        <td class="cell-amount align-right">
+                          {{ definition.amount | currency: 'EUR' : 'symbol' : '1.2-2' }}
+                        </td>
+                        <td class="cell-actions">
+                          <div class="row-actions">
+                            <button
+                              class="icon-button"
+                              type="button"
+                              (click)="editIncome(definition)"
+                              [attr.aria-label]="
+                                'common.editAria' | t: { name: definition.description }
+                              "
+                            >
+                              {{ 'common.edit' | t }}
+                            </button>
+                            <button
+                              class="icon-button danger"
+                              type="button"
+                              (click)="forecastFacade.deleteIncomeDefinition(definition)"
+                              [attr.aria-label]="
+                                'common.deleteAria' | t: { name: definition.description }
+                              "
+                            >
+                              {{ 'common.delete' | t }}
+                            </button>
+                          </div>
+                        </td>
+                      </tr>
+                    }
+                  </tbody>
+                </table>
+              </div>
+            } @else {
+              <div class="empty-state">
+                <h3>{{ 'forecasts.emptyIncomes' | t }}</h3>
+                <p>{{ 'forecasts.emptyIncomesHint' | t }}</p>
+              </div>
+            }
+          </article>
+
+          <article class="list-card">
+            <div class="card-heading">
+              <div>
+                <h2 class="card-title">{{ 'forecasts.comingUp' | t }}</h2>
+                <p class="muted-copy">
+                  {{
+                    'forecasts.comingUpSummary'
+                      | t
+                        : {
+                            count: upcomingRows().length,
+                            amount: (upcomingTotal() | currency: 'EUR' : 'symbol' : '1.2-2'),
+                          }
+                  }}
+                </p>
+              </div>
+              <select
+                class="field-input compact-select"
+                [attr.aria-label]="'forecasts.windowAria' | t"
+                [ngModel]="forecastFacade.rangeDays()"
+                (ngModelChange)="onWindowChanged($event)"
+              >
+                @for (option of windowOptions; track option.days) {
+                  <option [ngValue]="option.days">{{ option.label | t }}</option>
+                }
+              </select>
+            </div>
+
+            @if (visibleUpcomingRows().length) {
+              <ul class="timeline-list">
+                @for (row of visibleUpcomingRows(); track row.id + row.date) {
+                  <li class="timeline-item">
+                    <span class="timeline-date">
+                      <strong>{{ row.date | date: 'dd' }}</strong>
+                      <small>{{ row.date | date: 'MMM' }}</small>
+                    </span>
+                    <span class="timeline-body">
+                      <span class="timeline-title">{{ row.description }}</span>
+                      <small class="muted-copy">{{ row.date | date: 'EEEE, d MMMM y' }}</small>
+                    </span>
+                    <span
+                      class="amount"
+                      [class.is-income]="activeTab() === 'incomes'"
+                      [class.is-expense]="activeTab() === 'expenses'"
+                    >
+                      {{ activeTab() === 'incomes' ? '+' : '−'
+                      }}{{ row.amount | currency: 'EUR' : 'symbol' : '1.2-2' }}
+                    </span>
+                  </li>
+                }
+              </ul>
+              @if (upcomingRows().length > visibleUpcomingRows().length || showAllUpcoming()) {
+                <button
+                  class="text-button list-toggle"
+                  type="button"
+                  (click)="showAllUpcoming.set(!showAllUpcoming())"
+                >
+                  {{
+                    showAllUpcoming()
+                      ? ('common.showLess' | t)
+                      : ('common.showAll' | t: { count: upcomingRows().length })
+                  }}
+                </button>
+              }
+            } @else {
+              <div class="empty-state compact-empty-state">
+                <p>{{ 'forecasts.nothingInWindow' | t }}</p>
+              </div>
+            }
+          </article>
         </div>
-      </article>
-    </div>
-  </section>
+      </div>
+    </section>
+  }
+
+  @if (activeTab() === 'budgets') {
+    <section
+      id="panel-forecast-budgets"
+      class="tab-panel"
+      role="tabpanel"
+      aria-labelledby="tab-forecast-budgets"
+    >
+      <app-forecast-budgets-panel />
+    </section>
+  }
 </main>

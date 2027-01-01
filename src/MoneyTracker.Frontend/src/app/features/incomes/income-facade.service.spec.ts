@@ -54,6 +54,7 @@ describe('IncomeFacadeService', () => {
 
   const confirmationDialogStub = {
     show: vi.fn(async () => true),
+    choose: vi.fn(async (): Promise<string | null> => 'Reopen'),
   };
 
   const dateUtilStub = {
@@ -106,7 +107,7 @@ describe('IncomeFacadeService', () => {
 
   it('passes Reopen action when deleting a past linked occurrence', async () => {
     dateUtilStub.isPastDate.mockReturnValue(true);
-    confirmationDialogStub.show.mockResolvedValueOnce(true).mockResolvedValueOnce(true);
+    confirmationDialogStub.choose.mockResolvedValueOnce('Reopen');
 
     await service.deleteIncome({
       id: 'i-1',
@@ -118,6 +119,56 @@ describe('IncomeFacadeService', () => {
     });
 
     expect(dataStub.deleteIncome).toHaveBeenCalledWith('i-1', 'Reopen');
+  });
+
+  it('passes Skip action when the user chooses to skip the past occurrence', async () => {
+    dateUtilStub.isPastDate.mockReturnValue(true);
+    confirmationDialogStub.choose.mockResolvedValueOnce('Skip');
+
+    await service.deleteIncome({
+      id: 'i-1',
+      description: 'Bonus',
+      amount: 500,
+      date: '2026-01-12',
+      forecastOccurrenceId: 'occ-2',
+      forecastExpectedDate: '2026-01-08',
+    });
+
+    expect(dataStub.deleteIncome).toHaveBeenCalledWith('i-1', 'Skip');
+  });
+
+  it('does not delete when the occurrence dialog is cancelled', async () => {
+    dateUtilStub.isPastDate.mockReturnValue(true);
+    confirmationDialogStub.choose.mockResolvedValueOnce(null);
+
+    await service.deleteIncome({
+      id: 'i-1',
+      description: 'Bonus',
+      amount: 500,
+      date: '2026-01-12',
+      forecastOccurrenceId: 'occ-2',
+      forecastExpectedDate: '2026-01-08',
+    });
+
+    expect(dataStub.deleteIncome).not.toHaveBeenCalled();
+    expect(confirmationDialogStub.show).not.toHaveBeenCalled();
+  });
+
+  it('asks a simple confirmation when the income is not linked to a past occurrence', async () => {
+    dateUtilStub.isPastDate.mockReturnValue(false);
+
+    await service.deleteIncome({
+      id: 'i-1',
+      description: 'Bonus',
+      amount: 500,
+      date: '2026-01-12',
+      forecastOccurrenceId: 'occ-2',
+      forecastExpectedDate: '2026-01-08',
+    });
+
+    expect(confirmationDialogStub.show).toHaveBeenCalledTimes(1);
+    expect(confirmationDialogStub.choose).not.toHaveBeenCalled();
+    expect(dataStub.deleteIncome).toHaveBeenCalledWith('i-1', undefined);
   });
 
   it('delegates income filter operations to data service', () => {

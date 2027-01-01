@@ -2,7 +2,7 @@ using System.Diagnostics.Metrics;
 using System.Net;
 using System.Text;
 using System.Threading.RateLimiting;
-using AspNetIPNetwork = Microsoft.AspNetCore.HttpOverrides.IPNetwork;
+using SystemIPNetwork = System.Net.IPNetwork;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.HttpLogging;
 using Microsoft.AspNetCore.HttpOverrides;
@@ -73,7 +73,7 @@ internal static class ApiServiceCollectionExtensions
             .Validate(options => options.ForwardLimit > 0, "ReverseProxy:ForwardLimit must be greater than 0.")
             .Validate(options => options.KnownProxies.All(value => IPAddress.TryParse(value, out _)),
                 "ReverseProxy:KnownProxies must contain valid IP addresses.")
-            .Validate(options => options.KnownNetworks.All(value => AspNetIPNetwork.TryParse(value, out _)),
+            .Validate(options => options.KnownNetworks.All(value => SystemIPNetwork.TryParse(value, out _)),
                 "ReverseProxy:KnownNetworks must contain valid CIDR values.")
             .ValidateOnStart();
 
@@ -91,7 +91,7 @@ internal static class ApiServiceCollectionExtensions
         builder.Services.AddOptions<JwtOptions>()
             .Bind(builder.Configuration.GetSection(JwtOptions.SectionName))
             .Validate(options => !string.IsNullOrWhiteSpace(options.Key), "Jwt:Key is required.")
-            .Validate(options => Encoding.UTF8.GetByteCount(options.Key) >= 32, "Jwt:Key must be at least 32 bytes.")
+            .Validate(options => Encoding.UTF8.GetByteCount(options.Key ?? string.Empty) >= 32, "Jwt:Key must be at least 32 bytes.")
             .Validate(options => !string.IsNullOrWhiteSpace(options.Issuer), "Jwt:Issuer is required.")
             .Validate(options => !string.IsNullOrWhiteSpace(options.Audience), "Jwt:Audience is required.")
             .Validate(options => options.ExpiryMinutes > 0, "Jwt:ExpiryMinutes must be greater than 0.")
@@ -100,6 +100,7 @@ internal static class ApiServiceCollectionExtensions
         builder.Services.AddOptions<RefreshTokenOptions>()
             .Bind(builder.Configuration.GetSection(RefreshTokenOptions.SectionName))
             .Validate(options => options.ExpiryDays >= 1, "Auth:RefreshToken:ExpiryDays must be at least 1.")
+            .Validate(options => options.SessionExpiryHours >= 1, "Auth:RefreshToken:SessionExpiryHours must be at least 1.")
             .ValidateOnStart();
 
         builder.Services.AddOptions<PasswordPolicyOptions>()
@@ -166,7 +167,7 @@ internal static class ApiServiceCollectionExtensions
 
                 options.Events = new JwtBearerEvents
                 {
-                    OnTokenValidated = context =>
+                    OnTokenValidated = async context =>
                     {
                         var algorithm = context.SecurityToken switch
                         {
@@ -177,9 +178,16 @@ internal static class ApiServiceCollectionExtensions
 
                         var error = JwtAlgorithmValidator.Validate(algorithm);
                         if (error is not null)
+                        {
                             context.Fail(error);
+                            return;
+                        }
 
-                        return Task.CompletedTask;
+                        var dbContext = context.HttpContext.RequestServices.GetRequiredService<MoneyTrackerDbContext>();
+                        var stampError = await SecurityStampValidator.ValidateAsync(
+                            context.Principal, dbContext, context.HttpContext.RequestAborted);
+                        if (stampError is not null)
+                            context.Fail(stampError);
                     }
                 };
             });
@@ -210,11 +218,11 @@ internal static class ApiServiceCollectionExtensions
             options.ForwardedHeaders = ForwardedHeaders.XForwardedFor | ForwardedHeaders.XForwardedProto;
             options.ForwardLimit = reverseProxyOptions.ForwardLimit;
 
-            options.KnownNetworks.Clear();
+            options.KnownIPNetworks.Clear();
             foreach (var network in reverseProxyOptions.KnownNetworks)
             {
-                if (AspNetIPNetwork.TryParse(network, out var ipNetwork))
-                    options.KnownNetworks.Add(ipNetwork);
+                if (SystemIPNetwork.TryParse(network, out var ipNetwork))
+                    options.KnownIPNetworks.Add(ipNetwork);
             }
 
             options.KnownProxies.Clear();

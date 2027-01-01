@@ -1,4 +1,6 @@
-import { Injectable, computed } from '@angular/core';
+import { Injectable, computed, inject } from '@angular/core';
+import { I18nService } from '../../i18n/i18n.service';
+import { getApiErrorMessage } from '../../shared/utils/api-error';
 import { MoneyTrackerApiService } from '../../money-tracker-api.service';
 import { ConfirmationDialogService } from '../../shared/services/confirmation-dialog.service';
 import { DateUtilService } from '../../shared/services/date-util.service';
@@ -7,18 +9,50 @@ import { PaymentDataService } from './payment-data.service';
 import { PaymentFormService } from './payment-form.service';
 import { CategoryFormService } from './category-form.service';
 import { PaymentUIService } from './payment-ui.service';
-import { PaymentCategory, PaymentCategoryFormModel, PaymentFormModel, PaymentRow } from './payment.models';
+import {
+  PaymentCategory,
+  PaymentCategoryFormModel,
+  PaymentFormModel,
+  PaymentRow,
+} from './payment.models';
 
 @Injectable({ providedIn: 'root' })
 export class PaymentFacadeService {
-  get categories() { return this.data.categories; }
-  get payments() { return this.data.payments; }
-  get paymentOccurrences() { return this.data.paymentOccurrences; }
-  get filteredPayments() { return this.data.filteredPayments; }
-  get filteredOccurrences() { return this.data.filteredOccurrences; }
-  get paymentTotal() { return this.data.paymentTotal; }
-  get combinedTotal() { return this.data.combinedTotal; }
-  get selectedMonth() { return this.data.selectedMonth; }
+  private readonly i18n = inject(I18nService);
+
+  get categories() {
+    return this.data.categories;
+  }
+  get payments() {
+    return this.data.payments;
+  }
+  get paymentOccurrences() {
+    return this.data.paymentOccurrences;
+  }
+  get filteredPayments() {
+    return this.data.filteredPayments;
+  }
+  get filteredOccurrences() {
+    return this.data.filteredOccurrences;
+  }
+  get paymentTotal() {
+    return this.data.paymentTotal;
+  }
+  get combinedTotal() {
+    return this.data.combinedTotal;
+  }
+  get selectedMonth() {
+    return this.data.selectedMonth;
+  }
+  get isLoading() {
+    return this.data.isLoading;
+  }
+  get hasLoaded() {
+    return this.data.hasLoaded;
+  }
+  get occurrenceTotal() {
+    return this.data.occurrenceTotal;
+  }
 
   readonly hasCategories = computed(() => this.data.categories().length > 0);
 
@@ -29,15 +63,47 @@ export class PaymentFacadeService {
     maxAmount: this.data.maxAmount(),
   }));
 
-  get paymentForm() { return this.form.form; }
-  get isEditingPayment() { return this.form.isEditing; }
-  get categoryForm() { return this.categoryFormService.form; }
-  get isEditingCategory() { return this.categoryFormService.isEditing; }
+  readonly hasActiveFilters = computed(() => {
+    const filters = this.paymentFilters();
+    return (
+      !!filters.categoryId ||
+      !!filters.descriptionFilter.trim() ||
+      filters.minAmount !== null ||
+      filters.maxAmount !== null
+    );
+  });
 
-  get isSavingPayment() { return this.ui.isSavingPayment; }
-  get isSavingCategory() { return this.ui.isSavingCategory; }
-  get successMessage() { return this.ui.successMessage; }
-  get errorMessage() { return this.ui.errorMessage; }
+  get paymentForm() {
+    return this.form.form;
+  }
+  get isEditingPayment() {
+    return this.form.isEditing;
+  }
+  get editingPaymentId() {
+    return this.form.editingId;
+  }
+  get categoryForm() {
+    return this.categoryFormService.form;
+  }
+  get isEditingCategory() {
+    return this.categoryFormService.isEditing;
+  }
+  get editingCategoryId() {
+    return this.categoryFormService.editingId;
+  }
+
+  get isSavingPayment() {
+    return this.ui.isSavingPayment;
+  }
+  get isSavingCategory() {
+    return this.ui.isSavingCategory;
+  }
+  get successMessage() {
+    return this.ui.successMessage;
+  }
+  get errorMessage() {
+    return this.ui.errorMessage;
+  }
 
   constructor(
     private readonly apiService: MoneyTrackerApiService,
@@ -46,14 +112,19 @@ export class PaymentFacadeService {
     private readonly data: PaymentDataService,
     private readonly form: PaymentFormService,
     private readonly categoryFormService: CategoryFormService,
-    private readonly ui: PaymentUIService
+    private readonly ui: PaymentUIService,
   ) {}
 
   async submitPayment(): Promise<void> {
     const formValue = this.form.form();
 
-    if (!formValue.description.trim() || !formValue.paymentCategoryId || !formValue.amount || !formValue.date) {
-      this.ui.setErrorMessage('Complete all required payment fields before saving.');
+    if (
+      !formValue.description.trim() ||
+      !formValue.paymentCategoryId ||
+      !formValue.amount ||
+      !formValue.date
+    ) {
+      this.ui.setErrorMessage(this.i18n.t('payments.validation'));
       return;
     }
 
@@ -69,47 +140,49 @@ export class PaymentFacadeService {
 
       if (this.form.isEditing()) {
         await this.data.updatePayment(this.form.editingId()!, model);
-        this.ui.setSuccessMessage('Payment updated successfully.');
+        this.ui.setSuccessMessage(this.i18n.t('payments.updated'));
       } else {
         await this.data.createPayment(model);
-        this.ui.setSuccessMessage('Payment created successfully.');
+        this.ui.setSuccessMessage(this.i18n.t('payments.created'));
       }
 
       this.form.reset();
     } catch (error) {
-      this.ui.setErrorMessage(this.getErrorMessage(error, 'Unable to save the payment.'));
+      this.ui.setErrorMessage(getApiErrorMessage(error, this.i18n.t('payments.saveFailed')));
     } finally {
       this.ui.setSavingPayment(false);
     }
   }
 
   async deletePayment(payment: PaymentRow): Promise<void> {
-    const confirmed = await this.confirmationDialogService.show({
-      title: 'Delete Payment',
-      message: `Delete payment "${payment.description}"?`,
-      confirmButtonText: 'Delete',
-      cancelButtonText: 'Cancel',
-      isDangerous: true,
-    });
-
-    if (!confirmed) return;
+    const occurrenceAction = await this.confirmPaymentDeletion(payment);
+    if (occurrenceAction === null) return;
 
     this.ui.clearMessages();
 
     try {
-      const occurrenceAction = await this.resolveOccurrenceDeleteAction(
-        payment.description,
-        payment.forecastOccurrenceId,
-        payment.forecastExpectedDate
-      );
       await this.data.deletePayment(payment.id, occurrenceAction);
-      this.ui.setSuccessMessage('Payment deleted successfully.');
+      this.ui.setSuccessMessage(this.i18n.t('payments.deleted'), {
+        label: this.i18n.t('common.undo'),
+        run: () => this.restorePayment(payment),
+      });
 
       if (this.form.editingId() === payment.id) {
         this.form.reset();
       }
     } catch (error) {
-      this.ui.setErrorMessage(this.getErrorMessage(error, 'Unable to delete the payment.'));
+      this.ui.setErrorMessage(getApiErrorMessage(error, this.i18n.t('payments.deleteFailed')));
+    }
+  }
+
+  /** Undo of a delete: brings the payment back (and its forecast back to recorded). */
+  async restorePayment(payment: PaymentRow): Promise<void> {
+    try {
+      await this.apiService.restorePayment(payment.id);
+      await Promise.all([this.data.loadPayments(), this.data.loadPaymentOccurrences()]);
+      this.ui.setSuccessMessage(this.i18n.t('payments.restored'));
+    } catch (error) {
+      this.ui.setErrorMessage(getApiErrorMessage(error, this.i18n.t('payments.restoreFailed')));
     }
   }
 
@@ -146,7 +219,7 @@ export class PaymentFacadeService {
     const code = formValue.code.trim().toUpperCase();
 
     if (!name || !code) {
-      this.ui.setErrorMessage('Complete all required category fields before saving.');
+      this.ui.setErrorMessage(this.i18n.t('categories.validation'));
       return;
     }
 
@@ -158,16 +231,16 @@ export class PaymentFacadeService {
 
       if (this.categoryFormService.isEditing()) {
         await this.apiService.updateCategory(this.categoryFormService.editingId()!, model);
-        this.ui.setSuccessMessage('Category updated successfully.');
+        this.ui.setSuccessMessage(this.i18n.t('categories.updated'));
       } else {
         await this.apiService.createCategory(model);
-        this.ui.setSuccessMessage('Category created successfully.');
+        this.ui.setSuccessMessage(this.i18n.t('categories.created'));
       }
 
-      await this.data.loadCategories();
+      await this.data.loadCategories(true);
       this.categoryFormService.reset();
     } catch (error) {
-      this.ui.setErrorMessage(this.getErrorMessage(error, 'Unable to save the category.'));
+      this.ui.setErrorMessage(getApiErrorMessage(error, this.i18n.t('categories.saveFailed')));
     } finally {
       this.ui.setSavingCategory(false);
     }
@@ -175,10 +248,10 @@ export class PaymentFacadeService {
 
   async deleteCategory(category: PaymentCategory): Promise<void> {
     const confirmed = await this.confirmationDialogService.show({
-      title: 'Delete Category',
-      message: `Delete category "${category.name}"?`,
-      confirmButtonText: 'Delete',
-      cancelButtonText: 'Cancel',
+      title: this.i18n.t('categories.deleteTitle'),
+      message: this.i18n.t('categories.deleteMessage', { name: category.name }),
+      details: this.i18n.t('categories.deleteDetails'),
+      confirmButtonText: this.i18n.t('common.delete'),
       isDangerous: true,
     });
 
@@ -188,8 +261,11 @@ export class PaymentFacadeService {
 
     try {
       await this.apiService.deleteCategory(category.id);
-      await this.data.loadCategories();
-      this.ui.setSuccessMessage('Category deleted successfully.');
+      await this.data.loadCategories(true);
+      this.ui.setSuccessMessage(this.i18n.t('categories.deleted'), {
+        label: this.i18n.t('common.undo'),
+        run: () => this.restoreCategory(category),
+      });
 
       if (this.categoryFormService.editingId() === category.id) {
         this.categoryFormService.reset();
@@ -199,7 +275,18 @@ export class PaymentFacadeService {
         this.form.updateForm({ paymentCategoryId: '' });
       }
     } catch (error) {
-      this.ui.setErrorMessage(this.getErrorMessage(error, 'Unable to delete the category.'));
+      this.ui.setErrorMessage(getApiErrorMessage(error, this.i18n.t('categories.deleteFailed')));
+    }
+  }
+
+  /** Undo of a category delete: an unused category can simply be created again. */
+  async restoreCategory(category: PaymentCategory): Promise<void> {
+    try {
+      await this.apiService.createCategory({ name: category.name, code: category.code });
+      await this.data.loadCategories(true);
+      this.ui.setSuccessMessage(this.i18n.t('categories.restored'));
+    } catch (error) {
+      this.ui.setErrorMessage(getApiErrorMessage(error, this.i18n.t('categories.restoreFailed')));
     }
   }
 
@@ -265,7 +352,12 @@ export class PaymentFacadeService {
     await this.data.loadCategories(force);
   }
 
-  updatePaymentFilters(filters: { categoryId?: string; descriptionFilter?: string; minAmount?: number | null; maxAmount?: number | null }): void {
+  updatePaymentFilters(filters: {
+    categoryId?: string;
+    descriptionFilter?: string;
+    minAmount?: number | null;
+    maxAmount?: number | null;
+  }): void {
     if (filters.categoryId !== undefined) {
       this.setCategoryFilter(filters.categoryId);
     }
@@ -273,33 +365,53 @@ export class PaymentFacadeService {
       this.setDescriptionFilter(filters.descriptionFilter);
     }
 
-    const minAmount = filters.minAmount !== undefined ? filters.minAmount : this.data.minAmount();
-    const maxAmount = filters.maxAmount !== undefined ? filters.maxAmount : this.data.maxAmount();
+    const minAmount =
+      filters.minAmount !== undefined ? toAmountOrNull(filters.minAmount) : this.data.minAmount();
+    const maxAmount =
+      filters.maxAmount !== undefined ? toAmountOrNull(filters.maxAmount) : this.data.maxAmount();
     this.setAmountRange(minAmount, maxAmount);
   }
 
-  private async resolveOccurrenceDeleteAction(
-    description: string,
-    forecastOccurrenceId?: string | null,
-    forecastExpectedDate?: string | null
-  ): Promise<OccurrenceDeleteAction | undefined> {
-    if (!forecastOccurrenceId || !forecastExpectedDate || !this.dateUtil.isPastDate(forecastExpectedDate)) {
-      return undefined;
+  /**
+   * Asks for confirmation. When the payment fulfilled a forecast occurrence whose date has passed,
+   * a single dialog also asks what should happen to that occurrence.
+   * Resolves to `null` when the user cancels.
+   */
+  private async confirmPaymentDeletion(
+    payment: PaymentRow,
+  ): Promise<OccurrenceDeleteAction | undefined | null> {
+    const isLinkedToPastOccurrence =
+      !!payment.forecastOccurrenceId &&
+      !!payment.forecastExpectedDate &&
+      this.dateUtil.isPastDate(payment.forecastExpectedDate);
+
+    if (!isLinkedToPastOccurrence) {
+      const confirmed = await this.confirmationDialogService.show({
+        title: this.i18n.t('payments.deleteTitle'),
+        message: this.i18n.t('delete.simpleMessage', { name: payment.description }),
+        details: this.i18n.t('delete.simpleDetails'),
+        confirmButtonText: this.i18n.t('common.delete'),
+        isDangerous: true,
+      });
+      return confirmed ? undefined : null;
     }
 
-    const reopen = await this.confirmationDialogService.show({
-      title: 'Forecast Occurrence Handling',
-      message: `"${description}" is linked to a past forecast occurrence scheduled on ${this.dateUtil.toDisplayDate(forecastExpectedDate)}. Move it back to pending?`,
-      confirmButtonText: 'Move to pending',
-      cancelButtonText: 'Skip occurrence',
-      isDangerous: false,
+    return this.confirmationDialogService.choose<OccurrenceDeleteAction>({
+      title: this.i18n.t('payments.deleteTitle'),
+      message: this.i18n.t('delete.linkedMessage', { name: payment.description }),
+      details: this.i18n.t('delete.linkedDetails', {
+        date: this.dateUtil.toDisplayDate(payment.forecastExpectedDate!),
+      }),
+      choices: [
+        { value: 'Skip', label: this.i18n.t('delete.skipForecast'), variant: 'danger' },
+        { value: 'Reopen', label: this.i18n.t('delete.keepForecast'), variant: 'primary' },
+      ],
     });
-
-    return reopen ? 'Reopen' : 'Skip';
   }
+}
 
-  private getErrorMessage(error: unknown, fallbackMessage: string): string {
-    if (error instanceof Error && error.message) return error.message;
-    return fallbackMessage;
-  }
+function toAmountOrNull(value: number | string | null): number | null {
+  if (value === null || value === '') return null;
+  const parsed = Number(value);
+  return Number.isFinite(parsed) ? parsed : null;
 }

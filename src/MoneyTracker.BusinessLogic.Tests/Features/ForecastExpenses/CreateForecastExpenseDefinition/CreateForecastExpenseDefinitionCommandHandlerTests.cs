@@ -15,7 +15,7 @@ public class CreateForecastExpenseDefinitionCommandHandlerTests
             .Options, null);
 
     private static CreateForecastExpenseDefinitionCommandHandler CreateHandler(MoneyTrackerDbContext db) =>
-        new(new CreateForecastExpenseDefinitionCommandValidator(), db);
+        new(new CreateForecastExpenseDefinitionCommandValidator(), db, TimeProvider.System);
 
     private static async Task<(Guid RuleTypeId, Guid CategoryId)> SeedCoreDataAsync(MoneyTrackerDbContext db)
     {
@@ -49,7 +49,7 @@ public class CreateForecastExpenseDefinitionCommandHandlerTests
 
         // Assert
         Assert.NotEqual(Guid.Empty, result);
-        var expense = await db.ForecastExpenses.FirstOrDefaultAsync(x => x.Id == result);
+        var expense = await db.ForecastExpenses.FirstOrDefaultAsync(x => x.Id == result, cancellationToken: TestContext.Current.CancellationToken);
         Assert.NotNull(expense);
         Assert.Equal("Rent", expense.Description);
         Assert.Equal(800m, expense.Amount);
@@ -80,7 +80,7 @@ public class CreateForecastExpenseDefinitionCommandHandlerTests
         // Assert
         var occurrences = await db.ForecastOccurrences
             .Where(x => x.ForecastDefinitionId == result)
-            .ToListAsync();
+            .ToListAsync(cancellationToken: TestContext.Current.CancellationToken);
         Assert.All(occurrences, o =>
         {
             Assert.False(o.IsIncome);

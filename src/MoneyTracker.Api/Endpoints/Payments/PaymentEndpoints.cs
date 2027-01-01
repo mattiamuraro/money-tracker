@@ -9,6 +9,7 @@ using MoneyTracker.BusinessLogic.Features.Payments.GetPayment;
 using MoneyTracker.BusinessLogic.Features.Payments.GetPaymentById;
 using MoneyTracker.BusinessLogic.Features.Payments.UpdatePayment;
 
+using MoneyTracker.BusinessLogic.Features.Payments.RestorePayment;
 namespace MoneyTracker.Api.Endpoints.Payments
 {
     public static class PaymentEndpoints
@@ -157,6 +158,19 @@ namespace MoneyTracker.Api.Endpoints.Payments
                 .Produces(StatusCodes.Status204NoContent)
                 .ProducesProblem(StatusCodes.Status400BadRequest)
                 .ProducesProblem(StatusCodes.Status404NotFound)
+                .ProducesProblem(StatusCodes.Status500InternalServerError);
+
+            group.MapPost("/{id:guid}/restore", static async ([FromServices] IHandler<RestorePaymentCommand> handler, Guid id, CancellationToken cancellationToken) =>
+                {
+                    await handler.Handle(new RestorePaymentCommand(id), cancellationToken);
+                    return Results.NoContent();
+                })
+                .RequireWriteAccess()
+                .WithName("RestorePayment")
+                .WithDescription("Restores a deleted payment (undo)")
+                .Produces(StatusCodes.Status204NoContent)
+                .ProducesProblem(StatusCodes.Status404NotFound)
+                .ProducesProblem(StatusCodes.Status409Conflict)
                 .ProducesProblem(StatusCodes.Status500InternalServerError);
 
             return app;

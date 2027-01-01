@@ -38,7 +38,7 @@ public class CreateCategoryCommandHandlerTests
 
         // Assert
         Assert.NotEqual(Guid.Empty, result);
-        var category = await db.PaymentCategories.FindAsync(result);
+        var category = await db.PaymentCategories.FindAsync(new object?[] { result }, TestContext.Current.CancellationToken);
         Assert.NotNull(category);
         Assert.Equal("Test Category", category.Name);
         Assert.Equal("TST", category.Code);
@@ -62,7 +62,7 @@ public class CreateCategoryCommandHandlerTests
         // Arrange
         using var db = CreateDbContext();
         db.PaymentCategories.Add(new PaymentCategory { Id = Guid.NewGuid(), Name = "Existing Category", Code = "EXIST" });
-        await db.SaveChangesAsync();
+        await db.SaveChangesAsync(TestContext.Current.CancellationToken);
 
         var command = new CreateCategoryCommand { Name = "New Category", Code = "EXIST" };
         var handler = CreateHandler(db);
@@ -84,9 +84,9 @@ public class CreateCategoryCommandHandlerTests
         var result = await handler.Handle(command, CancellationToken.None);
 
         // Assert
-        var categoriesCount = await db.PaymentCategories.CountAsync();
+        var categoriesCount = await db.PaymentCategories.CountAsync(cancellationToken: TestContext.Current.CancellationToken);
         Assert.True(categoriesCount > 0);
-        var savedCategory = await db.PaymentCategories.FirstOrDefaultAsync(c => c.Code == "SAVE");
+        var savedCategory = await db.PaymentCategories.FirstOrDefaultAsync(c => c.Code == "SAVE", cancellationToken: TestContext.Current.CancellationToken);
         Assert.NotNull(savedCategory);
         Assert.Equal(result, savedCategory.Id);
     }
@@ -132,7 +132,7 @@ public class CreateCategoryCommandHandlerTests
         var result = await handler.Handle(command, CancellationToken.None);
 
         // Assert
-        var createdCategory = await db.PaymentCategories.FirstOrDefaultAsync(c => c.Id == result);
+        var createdCategory = await db.PaymentCategories.FirstOrDefaultAsync(c => c.Id == result, cancellationToken: TestContext.Current.CancellationToken);
         Assert.NotNull(createdCategory);
         Assert.Equal(result, createdCategory.Id);
     }
@@ -175,13 +175,13 @@ public class CreateCategoryCommandHandlerTests
         using var db = CreateDbContext();
         var command = new CreateCategoryCommand { Name = "Add Test", Code = "ADD" };
         var handler = CreateHandler(db);
-        var initialCount = await db.PaymentCategories.CountAsync();
+        var initialCount = await db.PaymentCategories.CountAsync(cancellationToken: TestContext.Current.CancellationToken);
 
         // Act
         await handler.Handle(command, CancellationToken.None);
 
         // Assert
-        var finalCount = await db.PaymentCategories.CountAsync();
+        var finalCount = await db.PaymentCategories.CountAsync(cancellationToken: TestContext.Current.CancellationToken);
         Assert.Equal(initialCount + 1, finalCount);
     }
 
@@ -203,8 +203,8 @@ public class CreateCategoryCommandHandlerTests
         Assert.NotEqual(Guid.Empty, result1);
         Assert.NotEqual(Guid.Empty, result2);
 
-        var category1 = await db.PaymentCategories.FindAsync(result1);
-        var category2 = await db.PaymentCategories.FindAsync(result2);
+        var category1 = await db.PaymentCategories.FindAsync(new object?[] { result1 }, TestContext.Current.CancellationToken);
+        var category2 = await db.PaymentCategories.FindAsync(new object?[] { result2 }, TestContext.Current.CancellationToken);
         Assert.NotNull(category1);
         Assert.NotNull(category2);
         Assert.Equal("CAT1", category1.Code);
@@ -223,7 +223,7 @@ public class CreateCategoryCommandHandlerTests
         var result = await handler.Handle(command, CancellationToken.None);
 
         // Assert
-        var category = await db.PaymentCategories.FindAsync(result);
+        var category = await db.PaymentCategories.FindAsync(new object?[] { result }, TestContext.Current.CancellationToken);
         Assert.NotNull(category);
         Assert.Equal(command.Name, category.Name);
         Assert.Equal(command.Code, category.Code);
@@ -253,7 +253,7 @@ public class CreateCategoryCommandHandlerTests
         using var db = CreateDbContext();
         var existingCode = "EXST";
         db.PaymentCategories.Add(new PaymentCategory { Id = Guid.NewGuid(), Name = "Pre-existing Category", Code = existingCode });
-        await db.SaveChangesAsync();
+        await db.SaveChangesAsync(TestContext.Current.CancellationToken);
 
         var command = new CreateCategoryCommand { Name = "Duplicate Attempt", Code = existingCode };
         var handler = CreateHandler(db);

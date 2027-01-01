@@ -1,0 +1,315 @@
+<main class="content-stack">
+  <header class="page-header">
+    <div>
+      <p class="eyebrow">{{ 'receivables.eyebrow' | t }}</p>
+      <h1 class="page-title">{{ 'receivables.title' | t }}</h1>
+      <p class="muted-copy page-subtitle">{{ 'receivables.subtitle' | t }}</p>
+    </div>
+  </header>
+
+  @if (facade.loadError(); as error) {
+    <p class="inline-error" role="alert">{{ error }}</p>
+  }
+
+  <section
+    class="kpi-grid kpi-grid-3"
+    [attr.aria-label]="'receivables.totalsAria' | t"
+    [attr.aria-busy]="facade.isLoading()"
+  >
+    <article class="widget-card kpi-card kpi-income">
+      <span class="widget-label">{{ 'receivables.openTotal' | t }}</span>
+      <strong class="widget-value">{{
+        facade.openTotal() | currency: 'EUR' : 'symbol' : '1.2-2'
+      }}</strong>
+      <span class="widget-footnote">{{ 'receivables.openCount' | tp: facade.open().length }}</span>
+    </article>
+
+    <article class="widget-card kpi-card kpi-projection">
+      <span class="widget-label">{{ 'receivables.dueThisMonth' | t }}</span>
+      <strong class="widget-value">{{
+        facade.dueThisMonthTotal() | currency: 'EUR' : 'symbol' : '1.2-2'
+      }}</strong>
+      <span class="widget-footnote">{{ 'receivables.dueThisMonthHint' | t }}</span>
+    </article>
+
+    <article class="widget-card kpi-card kpi-expense">
+      <span class="widget-label">{{ 'receivables.overdue' | t }}</span>
+      <strong class="widget-value" [class.is-negative]="facade.overdueTotal() > 0">{{
+        facade.overdueTotal() | currency: 'EUR' : 'symbol' : '1.2-2'
+      }}</strong>
+      <span class="widget-footnote">{{ 'receivables.overdueHint' | t }}</span>
+    </article>
+  </section>
+
+  <div class="panel-grid">
+    <form
+      class="editor-card"
+      [class.is-editing]="facade.isEditing()"
+      ngNativeValidate
+      (ngSubmit)="facade.submit()"
+    >
+      <div class="card-heading">
+        <h2 class="card-title">
+          {{ (facade.isEditing() ? 'receivables.formEdit' : 'receivables.formNew') | t }}
+        </h2>
+        @if (facade.isEditing()) {
+          <button class="text-button" type="button" (click)="facade.resetForm()">
+            {{ 'common.cancel' | t }}
+          </button>
+        }
+      </div>
+
+      <label class="field-label" for="receivable-description">{{
+        'receivables.description' | t
+      }}</label>
+      <input
+        id="receivable-description"
+        class="field-input"
+        type="text"
+        name="receivableDescription"
+        autocomplete="off"
+        maxlength="100"
+        [placeholder]="'receivables.descriptionPlaceholder' | t"
+        [ngModel]="facade.form().description"
+        (ngModelChange)="facade.updateForm({ description: $event })"
+        required
+      />
+
+      <label class="field-label" for="receivable-counterparty">{{
+        'receivables.counterparty' | t
+      }}</label>
+      <input
+        id="receivable-counterparty"
+        class="field-input"
+        type="text"
+        name="receivableCounterparty"
+        autocomplete="off"
+        maxlength="100"
+        [placeholder]="'receivables.counterpartyPlaceholder' | t"
+        [ngModel]="facade.form().counterparty"
+        (ngModelChange)="facade.updateForm({ counterparty: $event })"
+        required
+      />
+
+      <label class="field-label" for="receivable-amount">{{ 'receivables.amount' | t }}</label>
+      <input
+        id="receivable-amount"
+        class="field-input"
+        type="number"
+        name="receivableAmount"
+        step="0.01"
+        min="0.01"
+        [ngModel]="facade.form().amount"
+        (ngModelChange)="facade.updateForm({ amount: $event })"
+        required
+      />
+
+      <div class="field-row">
+        <div>
+          <label class="field-label" for="receivable-start">{{
+            'receivables.startDate' | t
+          }}</label>
+          <input
+            id="receivable-start"
+            class="field-input"
+            type="date"
+            name="receivableStart"
+            [ngModel]="facade.form().startDate"
+            (ngModelChange)="facade.updateForm({ startDate: $event })"
+            required
+          />
+        </div>
+        <div>
+          <label class="field-label" for="receivable-close">{{
+            'receivables.expectedCloseDate' | t
+          }}</label>
+          <input
+            id="receivable-close"
+            class="field-input"
+            type="date"
+            name="receivableClose"
+            [min]="facade.form().startDate"
+            [ngModel]="facade.form().expectedCloseDate"
+            (ngModelChange)="facade.updateForm({ expectedCloseDate: $event })"
+          />
+        </div>
+      </div>
+      <p class="field-hint">{{ 'receivables.expectedCloseHint' | t }}</p>
+
+      <div class="form-actions">
+        <button class="primary-button" type="submit" [disabled]="facade.isSaving()">
+          {{
+            facade.isSaving()
+              ? ('common.saving' | t)
+              : facade.isEditing()
+                ? ('common.saveChanges' | t)
+                : ('receivables.add' | t)
+          }}
+        </button>
+        @if (!facade.isEditing()) {
+          <button class="secondary-button" type="button" (click)="facade.resetForm()">
+            {{ 'common.clear' | t }}
+          </button>
+        }
+      </div>
+    </form>
+
+    <article class="list-card">
+      <div class="card-heading">
+        <div>
+          <h2 class="card-title">{{ 'receivables.listTitle' | t }}</h2>
+          <p class="muted-copy">{{ 'receivables.listHint' | t }}</p>
+        </div>
+        <a class="text-button" routerLink="/net-worth">{{ 'receivables.toNetWorth' | t }}</a>
+      </div>
+
+      @if (facade.open().length) {
+        <div class="table-shell">
+          <table class="data-table receivables-table">
+            <thead>
+              <tr>
+                <th scope="col">{{ 'receivables.description' | t }}</th>
+                <th scope="col">{{ 'receivables.startDateShort' | t }}</th>
+                <th scope="col">{{ 'receivables.expectedShort' | t }}</th>
+                <th scope="col" class="align-right">{{ 'columns.amount' | t }}</th>
+                <th scope="col" class="align-right">
+                  <span class="sr-only">{{ 'common.actions' | t }}</span>
+                </th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (receivable of facade.open(); track receivable.id) {
+                <tr [class.row-editing]="facade.editingId() === receivable.id">
+                  <td class="cell-desc">
+                    <span class="row-title">{{ receivable.description }}</span>
+                    <span class="row-subtitle">{{ receivable.counterparty }}</span>
+                  </td>
+                  <td class="cell-date">{{ receivable.startDate | date: 'dd MMM yyyy' }}</td>
+                  <td class="cell-date">
+                    @if (receivable.expectedCloseDate) {
+                      {{ receivable.expectedCloseDate | date: 'dd MMM yyyy' }}
+                      @if (facade.isOverdue(receivable)) {
+                        <span class="status-badge status-overdue">{{ 'status.overdue' | t }}</span>
+                      }
+                    } @else {
+                      <span class="muted-copy">{{ 'receivables.noCloseDate' | t }}</span>
+                    }
+                  </td>
+                  <td class="align-right cell-amount">
+                    {{ receivable.amount | currency: 'EUR' : 'symbol' : '1.2-2' }}
+                  </td>
+                  <td class="cell-actions">
+                    <div class="row-actions">
+                      <button
+                        class="icon-button"
+                        type="button"
+                        (click)="facade.close(receivable)"
+                        [attr.aria-label]="
+                          'receivables.closeAria' | t: { name: receivable.description }
+                        "
+                      >
+                        {{ 'receivables.close' | t }}
+                      </button>
+                      <button
+                        class="icon-button"
+                        type="button"
+                        (click)="edit(receivable)"
+                        [attr.aria-label]="'common.editAria' | t: { name: receivable.description }"
+                      >
+                        {{ 'common.edit' | t }}
+                      </button>
+                      <button
+                        class="icon-button danger"
+                        type="button"
+                        (click)="facade.delete(receivable)"
+                        [attr.aria-label]="
+                          'common.deleteAria' | t: { name: receivable.description }
+                        "
+                      >
+                        {{ 'common.delete' | t }}
+                      </button>
+                    </div>
+                  </td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      } @else if (facade.hasLoaded()) {
+        <div class="empty-state">
+          <h3>{{ 'receivables.empty' | t }}</h3>
+          <p>{{ 'receivables.emptyHint' | t }}</p>
+        </div>
+      }
+
+      @if (facade.closed().length) {
+        <button
+          class="text-button list-toggle"
+          type="button"
+          [attr.aria-expanded]="showClosed()"
+          (click)="showClosed.set(!showClosed())"
+        >
+          {{
+            (showClosed() ? 'receivables.hideClosed' : 'receivables.showClosed')
+              | t: { count: facade.closed().length }
+          }}
+        </button>
+
+        @if (showClosed()) {
+          <div class="table-shell">
+            <table class="data-table receivables-table is-closed">
+              <thead>
+                <tr>
+                  <th scope="col">{{ 'receivables.description' | t }}</th>
+                  <th scope="col">{{ 'receivables.closedDate' | t }}</th>
+                  <th scope="col" class="align-right">{{ 'columns.amount' | t }}</th>
+                  <th scope="col" class="align-right">
+                    <span class="sr-only">{{ 'common.actions' | t }}</span>
+                  </th>
+                </tr>
+              </thead>
+              <tbody>
+                @for (receivable of facade.closed(); track receivable.id) {
+                  <tr>
+                    <td class="cell-desc">
+                      <span class="row-title">{{ receivable.description }}</span>
+                      <span class="row-subtitle">{{ receivable.counterparty }}</span>
+                    </td>
+                    <td class="cell-date">{{ receivable.closedDate | date: 'dd MMM yyyy' }}</td>
+                    <td class="align-right cell-amount">
+                      {{ receivable.amount | currency: 'EUR' : 'symbol' : '1.2-2' }}
+                    </td>
+                    <td class="cell-actions">
+                      <div class="row-actions">
+                        <button
+                          class="icon-button"
+                          type="button"
+                          (click)="facade.reopen(receivable)"
+                          [attr.aria-label]="
+                            'receivables.reopenAria' | t: { name: receivable.description }
+                          "
+                        >
+                          {{ 'receivables.reopen' | t }}
+                        </button>
+                        <button
+                          class="icon-button danger"
+                          type="button"
+                          (click)="facade.delete(receivable)"
+                          [attr.aria-label]="
+                            'common.deleteAria' | t: { name: receivable.description }
+                          "
+                        >
+                          {{ 'common.delete' | t }}
+                        </button>
+                      </div>
+                    </td>
+                  </tr>
+                }
+              </tbody>
+            </table>
+          </div>
+        }
+      }
+    </article>
+  </div>
+</main>

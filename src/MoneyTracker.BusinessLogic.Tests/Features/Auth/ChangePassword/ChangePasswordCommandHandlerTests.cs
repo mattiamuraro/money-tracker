@@ -51,7 +51,7 @@ public class ChangePasswordCommandHandlerTests
             PasswordHash = user.PasswordHash,
             CreatedAt = DateTime.UtcNow.AddDays(-1)
         });
-        await db.SaveChangesAsync();
+        await db.SaveChangesAsync(TestContext.Current.CancellationToken);
 
         var oldHash = user.PasswordHash;
         var handler = CreateHandler(db);
@@ -65,9 +65,9 @@ public class ChangePasswordCommandHandlerTests
 
         Assert.True(result);
 
-        var savedUser = await db.Users.SingleAsync();
+        var savedUser = await db.Users.SingleAsync(cancellationToken: TestContext.Current.CancellationToken);
         Assert.NotEqual(oldHash, savedUser.PasswordHash);
-        Assert.Equal(2, await db.UserPasswordHistories.CountAsync());
+        Assert.Equal(2, await db.UserPasswordHistories.CountAsync(cancellationToken: TestContext.Current.CancellationToken));
     }
 
     [Fact]
@@ -83,7 +83,7 @@ public class ChangePasswordCommandHandlerTests
         user.PasswordHash = passwordHasher.HashPassword(user, "Current#Password1");
 
         db.Users.Add(user);
-        await db.SaveChangesAsync();
+        await db.SaveChangesAsync(TestContext.Current.CancellationToken);
 
         var handler = CreateHandler(db);
 
@@ -127,7 +127,7 @@ public class ChangePasswordCommandHandlerTests
             CreatedAt = DateTime.UtcNow.AddDays(-1)
         });
 
-        await db.SaveChangesAsync();
+        await db.SaveChangesAsync(TestContext.Current.CancellationToken);
 
         var handler = CreateHandler(db);
 
@@ -138,5 +138,51 @@ public class ChangePasswordCommandHandlerTests
                 CurrentPassword = "Current#Password1",
                 NewPassword = "Reused#Password1"
             }, CancellationToken.None));
+    }
+
+    [Fact]
+    public async Task Handle_WithValidRequest_RevokesAllActiveRefreshTokens()
+    {
+        using var db = CreateDbContext();
+        var passwordHasher = new PasswordHasher<User>();
+        var user = new User { Id = Guid.NewGuid(), Username = "user1" };
+        user.PasswordHash = passwordHasher.HashPassword(user, "Current#Password1");
+        db.Users.Add(user);
+        db.UserRefreshTokens.AddRange(
+            new UserRefreshToken { Id = Guid.NewGuid(), UserId = user.Id, TokenHash = "A", CreatedAt = DateTime.UtcNow, ExpiresAt = DateTime.UtcNow.AddDays(1) },
+            new UserRefreshToken { Id = Guid.NewGuid(), UserId = user.Id, TokenHash = "B", CreatedAt = DateTime.UtcNow, ExpiresAt = DateTime.UtcNow.AddDays(1) });
+        await db.SaveChangesAsync(TestContext.Current.CancellationToken);
+
+        var result = await CreateHandler(db).Handle(new ChangePasswordCommand
+        {
+            UserId = user.Id,
+            CurrentPassword = "Current#Password1",
+            NewPassword = "Brand#New#Password2"
+        }, CancellationToken.None);
+
+        Assert.True(result);
+        Assert.False(await db.UserRefreshTokens.AnyAsync(x => x.UserId == user.Id && x.RevokedAt == null, cancellationToken: TestContext.Current.CancellationToken));
+    }
+
+    [Fact]
+    public async Task Handle_WithValidRequest_RotatesSecurityStamp()
+    {
+        using var db = CreateDbContext();
+        var passwordHasher = new PasswordHasher<User>();
+        var user = new User { Id = Guid.NewGuid(), Username = "user2" };
+        user.PasswordHash = passwordHasher.HashPassword(user, "Current#Password1");
+        db.Users.Add(user);
+        await db.SaveChangesAsync(TestContext.Current.CancellationToken);
+        var stampBefore = user.SecurityStamp;
+
+        await CreateHandler(db).Handle(new ChangePasswordCommand
+        {
+            UserId = user.Id,
+            CurrentPassword = "Current#Password1",
+            NewPassword = "Brand#New#Password2"
+        }, CancellationToken.None);
+
+        var reloaded = await db.Users.AsNoTracking().SingleAsync(x => x.Id == user.Id, cancellationToken: TestContext.Current.CancellationToken);
+        Assert.NotEqual(stampBefore, reloaded.SecurityStamp);
     }
 }

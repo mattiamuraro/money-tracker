@@ -1,0 +1,438 @@
+<main class="content-stack">
+  <header class="page-header">
+    <div>
+      <p class="eyebrow">{{ 'accounts.eyebrow' | t }}</p>
+      <h1 class="page-title">{{ 'accounts.title' | t }}</h1>
+      <p class="muted-copy page-subtitle">{{ 'accounts.subtitle' | t }}</p>
+    </div>
+  </header>
+
+  @if (facade.loadError(); as error) {
+    <p class="inline-error" role="alert">{{ error }}</p>
+  }
+
+  <section
+    class="kpi-grid"
+    [attr.aria-label]="'accounts.totalsAria' | t"
+    [attr.aria-busy]="facade.isLoading()"
+  >
+    <article class="widget-card kpi-card kpi-net">
+      <span class="widget-label">{{ 'accounts.netWorth' | t }}</span>
+      <strong
+        class="widget-value"
+        [class.is-negative]="facade.netWorth() < 0"
+        [class.is-positive]="facade.netWorth() > 0"
+      >
+        {{ facade.netWorth() | currency: 'EUR' : 'symbol' : '1.2-2' }}
+      </strong>
+      <span class="widget-footnote">{{
+        (facade.valuation() === 'invested'
+          ? 'accounts.netWorthInvested'
+          : 'accounts.netWorthMarket'
+        ) | t
+      }}</span>
+    </article>
+
+    <article class="widget-card kpi-card kpi-income">
+      <span class="widget-label">{{ 'accounts.liquidity' | t }}</span>
+      <strong class="widget-value">{{
+        facade.liquidity() - facade.cardDebt() | currency: 'EUR' : 'symbol' : '1.2-2'
+      }}</strong>
+      <span class="widget-footnote">{{
+        'accounts.liquidityHint'
+          | t
+            : {
+                cash: (facade.liquidity() | currency: 'EUR' : 'symbol' : '1.2-2') ?? '',
+                cards: (facade.cardDebt() | currency: 'EUR' : 'symbol' : '1.2-2') ?? '',
+              }
+      }}</span>
+    </article>
+
+    <article class="widget-card kpi-card">
+      <span class="widget-label">{{ 'accounts.receivables' | t }}</span>
+      <strong class="widget-value">{{
+        facade.receivables() | currency: 'EUR' : 'symbol' : '1.2-2'
+      }}</strong>
+      <span class="widget-footnote">{{
+        'receivables.openCount' | tp: receivables.open().length
+      }}</span>
+      <a class="text-button" routerLink="/receivables">{{ 'accounts.receivablesLink' | t }}</a>
+    </article>
+
+    <article class="widget-card kpi-card kpi-projection">
+      <span class="widget-label">{{ 'accounts.investments' | t }}</span>
+      <strong class="widget-value">{{
+        facade.investments() | currency: 'EUR' : 'symbol' : '1.2-2'
+      }}</strong>
+      <div
+        class="segmented segmented-compact"
+        role="group"
+        [attr.aria-label]="'accounts.valuationAria' | t"
+      >
+        <button
+          type="button"
+          class="segmented-option"
+          [class.is-active]="facade.valuation() === 'market'"
+          [attr.aria-pressed]="facade.valuation() === 'market'"
+          (click)="setValuation('market')"
+        >
+          {{ 'accounts.valuationMarket' | t }}
+        </button>
+        <button
+          type="button"
+          class="segmented-option"
+          [class.is-active]="facade.valuation() === 'invested'"
+          [attr.aria-pressed]="facade.valuation() === 'invested'"
+          (click)="setValuation('invested')"
+        >
+          {{ 'accounts.valuationInvested' | t }}
+        </button>
+      </div>
+      @if (facade.investmentAccounts().length) {
+        <span class="widget-footnote">
+          {{
+            'accounts.investmentGain'
+              | t
+                : { amount: (facade.investmentGain() | currency: 'EUR' : 'symbol' : '1.2-2') ?? '' }
+          }}
+        </span>
+      }
+      <a class="text-button" routerLink="/investments">{{ 'accounts.investmentsLink' | t }}</a>
+    </article>
+  </section>
+
+  <section class="projection-section" [attr.aria-label]="'projection.sectionTitle' | t">
+    <div class="card-heading">
+      <div>
+        <h2 class="card-title">{{ 'projection.sectionTitle' | t }}</h2>
+        <p class="muted-copy">{{ 'projection.sectionHint' | t }}</p>
+      </div>
+    </div>
+
+    <div class="projection-benchmarks">
+      @if (benchmarks.currentTarget(); as target) {
+        <p class="muted-copy">
+          {{
+            'benchmark.current'
+              | t
+                : {
+                    year: target.year,
+                    amount: (target.projectedBalance | currency: 'EUR' : 'symbol' : '1.2-2') ?? '',
+                    date: (target.savedOn | date: 'd MMM yyyy') ?? '',
+                  }
+          }}
+        </p>
+      } @else {
+        <p class="muted-copy">{{ 'benchmark.hint' | t: { year: benchmarks.targetYear() } }}</p>
+      }
+      <div class="projection-benchmarks-actions">
+        @if (benchmarks.currentTarget(); as target) {
+          @if (benchmarks.horizonBenchmark()?.year !== target.year) {
+            <button type="button" class="text-button" (click)="benchmarks.compare(target)">
+              {{ 'benchmark.compare' | t }}
+            </button>
+          }
+          <button type="button" class="text-button" (click)="benchmarks.delete(target)">
+            {{ 'common.delete' | t }}
+          </button>
+        }
+        <button
+          type="button"
+          class="secondary-button"
+          [disabled]="benchmarks.isSaving() || !facade.accounts().length"
+          (click)="benchmarks.save()"
+        >
+          {{
+            (benchmarks.currentTarget() ? 'benchmark.update' : 'benchmark.save')
+              | t: { year: benchmarks.targetYear() }
+          }}
+        </button>
+      </div>
+    </div>
+
+    <div class="projection-pair">
+      <div class="projection-column">
+        <div class="projection-control">
+          <span class="field-label">{{ 'projection.monthEnd' | t }}</span>
+          <app-month-navigator [month]="month()" (monthChange)="onMonthChange($event)" />
+        </div>
+        <app-balance-projection-card
+          [projection]="facade.projection()"
+          [loading]="facade.projectionLoading()"
+          [error]="facade.projectionError()"
+        />
+      </div>
+
+      <div class="projection-column">
+        <div class="projection-control">
+          <label class="field-label" for="projection-horizon">{{
+            'projection.horizonLabel' | t
+          }}</label>
+          <div class="projection-horizon-inputs">
+            <select
+              id="projection-horizon"
+              class="field-input compact-select"
+              [ngModel]="facade.horizon().preset"
+              (ngModelChange)="onHorizonPresetChange($event)"
+            >
+              @for (preset of horizonPresets; track preset) {
+                <option [value]="preset">{{ horizonLabelKey(preset) | t }}</option>
+              }
+            </select>
+            @if (facade.horizon().preset === 'custom') {
+              <input
+                class="field-input"
+                type="date"
+                [attr.aria-label]="'projection.horizonDateAria' | t"
+                [ngModel]="facade.horizonDate()"
+                (ngModelChange)="onCustomHorizonChange($event)"
+              />
+            }
+          </div>
+        </div>
+        <app-balance-projection-card
+          titleKey="projection.horizonTitle"
+          [projection]="facade.horizonProjection()"
+          [benchmark]="benchmarks.horizonBenchmark()"
+          [loading]="facade.horizonLoading()"
+          [error]="facade.horizonError()"
+        />
+      </div>
+    </div>
+  </section>
+
+  @if (facade.staleAccounts().length) {
+    <section class="callout callout-warning" role="status">
+      <div>
+        <strong>{{ 'accounts.staleTitle' | t: { count: facade.staleAccounts().length } }}</strong>
+        <p>{{ 'accounts.staleText' | t }}</p>
+      </div>
+    </section>
+  }
+
+  <div class="panel-grid">
+    <form
+      class="editor-card"
+      [class.is-editing]="facade.isEditing()"
+      ngNativeValidate
+      (ngSubmit)="facade.submit()"
+    >
+      <div class="card-heading">
+        <h2 class="card-title">
+          {{ (facade.isEditing() ? 'accounts.formEdit' : 'accounts.formNew') | t }}
+        </h2>
+        @if (facade.isEditing()) {
+          <button class="text-button" type="button" (click)="facade.cancelEdit()">
+            {{ 'common.cancel' | t }}
+          </button>
+        }
+      </div>
+
+      <label class="field-label" for="account-type">{{ 'accounts.type' | t }}</label>
+      <select
+        id="account-type"
+        class="field-input"
+        name="accountType"
+        [ngModel]="facade.form().accountTypeId"
+        (ngModelChange)="onTypeChange($event)"
+        required
+      >
+        @for (type of facade.types(); track type.id) {
+          <option [value]="type.id">{{ typeLabel(type.code) | t }}</option>
+        }
+      </select>
+
+      <label class="field-label" for="account-name">{{ 'accounts.name' | t }}</label>
+      <input
+        id="account-name"
+        class="field-input"
+        type="text"
+        name="accountName"
+        autocomplete="off"
+        maxlength="100"
+        [placeholder]="'accounts.namePlaceholder' | t"
+        [ngModel]="facade.form().name"
+        (ngModelChange)="facade.updateForm({ name: $event })"
+        required
+      />
+
+      <div class="field-row">
+        <div>
+          <label class="field-label" for="account-balance">{{
+            (facade.selectedType()?.isLiability
+              ? 'accounts.balanceOwed'
+              : facade.selectedType()?.isInvestment
+                ? 'accounts.balanceMarket'
+                : 'accounts.balance'
+            ) | t
+          }}</label>
+          <input
+            id="account-balance"
+            class="field-input"
+            type="number"
+            name="accountBalance"
+            step="0.01"
+            [attr.min]="facade.selectedType()?.allowsNegativeBalance ? null : 0"
+            [ngModel]="facade.form().balance"
+            (ngModelChange)="facade.updateForm({ balance: $event })"
+            required
+          />
+        </div>
+        <div>
+          <label class="field-label" for="account-date">{{ 'accounts.balanceDate' | t }}</label>
+          <input
+            id="account-date"
+            class="field-input"
+            type="date"
+            name="accountDate"
+            [ngModel]="facade.form().balanceDate"
+            (ngModelChange)="facade.updateForm({ balanceDate: $event })"
+            required
+          />
+        </div>
+      </div>
+
+      @if (facade.selectedType()?.isInvestment) {
+        <label class="field-label" for="account-invested">{{
+          'accounts.investedAmount' | t
+        }}</label>
+        <input
+          id="account-invested"
+          class="field-input"
+          type="number"
+          name="accountInvested"
+          step="0.01"
+          min="0"
+          [ngModel]="facade.form().investedAmount"
+          (ngModelChange)="facade.updateForm({ investedAmount: $event })"
+        />
+        <p class="field-hint">{{ 'accounts.investmentHint' | t }}</p>
+      } @else if (facade.selectedType()?.isLiability) {
+        <p class="field-hint">{{ 'accounts.cardHint' | t }}</p>
+      }
+
+      <div class="form-actions">
+        <button class="primary-button" type="submit" [disabled]="facade.isSaving()">
+          {{
+            facade.isSaving()
+              ? ('common.saving' | t)
+              : facade.isEditing()
+                ? ('common.saveChanges' | t)
+                : ('accounts.add' | t)
+          }}
+        </button>
+        @if (!facade.isEditing()) {
+          <button class="secondary-button" type="button" (click)="facade.resetForm()">
+            {{ 'common.clear' | t }}
+          </button>
+        }
+      </div>
+    </form>
+
+    <article class="list-card">
+      <div class="card-heading">
+        <div>
+          <h2 class="card-title">{{ 'accounts.listTitle' | t }}</h2>
+          <p class="muted-copy">{{ 'accounts.listHint' | t }}</p>
+        </div>
+      </div>
+
+      @if (groups().length) {
+        <div class="table-shell">
+          <table class="data-table accounts-table">
+            <thead>
+              <tr>
+                <th scope="col">{{ 'columns.name' | t }}</th>
+                <th scope="col">{{ 'accounts.balanceDateShort' | t }}</th>
+                <th scope="col" class="align-right">{{ 'columns.amount' | t }}</th>
+                <th scope="col" class="align-right">
+                  <span class="sr-only">{{ 'common.actions' | t }}</span>
+                </th>
+              </tr>
+            </thead>
+            @for (group of groups(); track group.code) {
+              <tbody>
+                <tr class="group-row">
+                  <th scope="rowgroup" colspan="2">{{ typeLabel(group.code) | t }}</th>
+                  <td class="align-right cell-amount">
+                    {{ group.code === 'CARD' ? '−' : '' }}
+                    {{ group.total | currency: 'EUR' : 'symbol' : '1.2-2' }}
+                  </td>
+                  <td></td>
+                </tr>
+                @for (account of group.accounts; track account.id) {
+                  <tr [class.row-editing]="facade.editingId() === account.id">
+                    <td class="cell-desc">
+                      <span class="row-title">{{ account.name }}</span>
+                    </td>
+                    <td class="cell-date">
+                      {{ account.balanceDate | date: 'dd MMM yyyy' }}
+                      @if (staleIds().has(account.id)) {
+                        <span class="status-badge status-overdue">{{ 'accounts.stale' | t }}</span>
+                      }
+                    </td>
+                    <td
+                      class="align-right cell-amount"
+                      [class.is-negative]="account.isLiability || account.balance < 0"
+                    >
+                      {{ account.isLiability ? '−' : '' }}
+                      {{ account.balance | currency: 'EUR' : 'symbol' : '1.2-2' }}
+                      @if (account.accountTypeCode === 'INV' && account.investedAmount != null) {
+                        <small class="muted-copy">
+                          {{
+                            'accounts.investedShort'
+                              | t
+                                : {
+                                    amount:
+                                      (account.investedAmount
+                                        | currency: 'EUR' : 'symbol' : '1.0-0') ?? '',
+                                  }
+                          }}
+                        </small>
+                      }
+                    </td>
+                    <td class="cell-actions">
+                      <div class="row-actions">
+                        <button
+                          class="icon-button"
+                          type="button"
+                          (click)="edit(account, true)"
+                          [attr.aria-label]="
+                            'accounts.updateBalanceAria' | t: { name: account.name }
+                          "
+                        >
+                          {{ 'accounts.updateBalance' | t }}
+                        </button>
+                        <button
+                          class="icon-button"
+                          type="button"
+                          (click)="edit(account)"
+                          [attr.aria-label]="'common.editAria' | t: { name: account.name }"
+                        >
+                          {{ 'common.edit' | t }}
+                        </button>
+                        <button
+                          class="icon-button danger"
+                          type="button"
+                          (click)="facade.delete(account)"
+                          [attr.aria-label]="'common.deleteAria' | t: { name: account.name }"
+                        >
+                          {{ 'common.delete' | t }}
+                        </button>
+                      </div>
+                    </td>
+                  </tr>
+                }
+              </tbody>
+            }
+          </table>
+        </div>
+      } @else if (facade.hasLoaded()) {
+        <div class="empty-state">
+          <h3>{{ 'accounts.empty' | t }}</h3>
+          <p>{{ 'accounts.emptyHint' | t }}</p>
+        </div>
+      }
+    </article>
+  </div>
+</main>

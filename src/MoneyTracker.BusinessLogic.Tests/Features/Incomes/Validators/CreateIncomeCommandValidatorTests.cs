@@ -130,10 +130,11 @@ public class CreateIncomeCommandValidatorTests
         result.ShouldNotHaveAnyValidationErrors();
     }
 
+    public static TheoryData<decimal> ValidAmounts => new() { 0.01m, 999.99m, 10000m };
+
+    // decimal values: since .NET 11 a double InlineData converts to decimal exactly (0.01 -> 0.0100000000000000002...).
     [Theory]
-    [InlineData(0.01)]
-    [InlineData(999.99)]
-    [InlineData(10000)]
+    [MemberData(nameof(ValidAmounts))]
     public void Should_Accept_Valid_Amounts(decimal amount)
     {
         var command = new CreateIncomeCommand

@@ -70,7 +70,7 @@ public class UpdatePaymentCommandHandlerTests
             IsOneShot = false
         };
         db.Payments.Add(existingPayment);
-        await db.SaveChangesAsync();
+        await db.SaveChangesAsync(TestContext.Current.CancellationToken);
 
         var command = new UpdatePaymentCommand(paymentId, paymentCategoryId: categoryId);
         var handler = CreateHandler(db);
@@ -101,7 +101,7 @@ public class UpdatePaymentCommandHandlerTests
             IsOneShot = false
         };
         db.Payments.Add(existingPayment);
-        await db.SaveChangesAsync();
+        await db.SaveChangesAsync(TestContext.Current.CancellationToken);
 
         var newDescription = "New Description";
         var newAmount = 100m;
@@ -113,7 +113,7 @@ public class UpdatePaymentCommandHandlerTests
         await handler.Handle(command, CancellationToken.None);
 
         // Assert
-        var updated = await db.Payments.FindAsync(paymentId);
+        var updated = await db.Payments.FindAsync(new object?[] { paymentId }, TestContext.Current.CancellationToken);
         Assert.Equal(newDescription, updated!.Description);
         Assert.Equal(categoryId, updated.PaymentCategoryId);
         Assert.Equal(newAmount, updated.Amount);
@@ -138,7 +138,7 @@ public class UpdatePaymentCommandHandlerTests
             IsOneShot = false
         };
         db.Payments.Add(existingPayment);
-        await db.SaveChangesAsync();
+        await db.SaveChangesAsync(TestContext.Current.CancellationToken);
 
         var originalAmount = existingPayment.Amount;
         var originalDate = existingPayment.Date;
@@ -151,7 +151,7 @@ public class UpdatePaymentCommandHandlerTests
         await handler.Handle(command, CancellationToken.None);
 
         // Assert
-        var updated = await db.Payments.FindAsync(paymentId);
+        var updated = await db.Payments.FindAsync(new object?[] { paymentId }, TestContext.Current.CancellationToken);
         Assert.Equal("New Description", updated!.Description);
         Assert.Equal(originalAmount, updated.Amount);
         Assert.Equal(originalDate, updated.Date);
@@ -179,7 +179,7 @@ public class UpdatePaymentCommandHandlerTests
             IsOneShot = false
         };
         db.Payments.Add(existingPayment);
-        await db.SaveChangesAsync();
+        await db.SaveChangesAsync(TestContext.Current.CancellationToken);
 
         var originalDescription = existingPayment.Description;
         var originalAmount = existingPayment.Amount;
@@ -192,7 +192,7 @@ public class UpdatePaymentCommandHandlerTests
         await handler.Handle(command, CancellationToken.None);
 
         // Assert
-        var updated = await db.Payments.FindAsync(paymentId);
+        var updated = await db.Payments.FindAsync(new object?[] { paymentId }, TestContext.Current.CancellationToken);
         Assert.Equal(originalDescription, updated!.Description);
         Assert.Equal(categoryId, updated.PaymentCategoryId);
         Assert.Equal(originalAmount, updated.Amount);
@@ -216,7 +216,7 @@ public class UpdatePaymentCommandHandlerTests
             IsOneShot = false
         };
         db.Payments.Add(existingPayment);
-        await db.SaveChangesAsync();
+        await db.SaveChangesAsync(TestContext.Current.CancellationToken);
 
         var originalDescription = existingPayment.Description;
         var originalDate = existingPayment.Date;
@@ -230,7 +230,7 @@ public class UpdatePaymentCommandHandlerTests
         await handler.Handle(command, CancellationToken.None);
 
         // Assert
-        var updated = await db.Payments.FindAsync(paymentId);
+        var updated = await db.Payments.FindAsync(new object?[] { paymentId }, TestContext.Current.CancellationToken);
         Assert.Equal(originalDescription, updated!.Description);
         Assert.Equal(originalCategoryId, updated.PaymentCategoryId);
         Assert.Equal(newAmount, updated.Amount);
@@ -254,7 +254,7 @@ public class UpdatePaymentCommandHandlerTests
             IsOneShot = false
         };
         db.Payments.Add(existingPayment);
-        await db.SaveChangesAsync();
+        await db.SaveChangesAsync(TestContext.Current.CancellationToken);
 
         var originalDescription = existingPayment.Description;
         var originalAmount = existingPayment.Amount;
@@ -268,7 +268,7 @@ public class UpdatePaymentCommandHandlerTests
         await handler.Handle(command, CancellationToken.None);
 
         // Assert
-        var updated = await db.Payments.FindAsync(paymentId);
+        var updated = await db.Payments.FindAsync(new object?[] { paymentId }, TestContext.Current.CancellationToken);
         Assert.Equal(originalDescription, updated!.Description);
         Assert.Equal(originalCategoryId, updated.PaymentCategoryId);
         Assert.Equal(originalAmount, updated.Amount);
@@ -292,7 +292,7 @@ public class UpdatePaymentCommandHandlerTests
             IsOneShot = false
         };
         db.Payments.Add(existingPayment);
-        await db.SaveChangesAsync();
+        await db.SaveChangesAsync(TestContext.Current.CancellationToken);
 
         var originalDescription = existingPayment.Description;
         var originalAmount = existingPayment.Amount;
@@ -305,7 +305,7 @@ public class UpdatePaymentCommandHandlerTests
         await handler.Handle(command, CancellationToken.None);
 
         // Assert
-        var updated = await db.Payments.FindAsync(paymentId);
+        var updated = await db.Payments.FindAsync(new object?[] { paymentId }, TestContext.Current.CancellationToken);
         Assert.Equal(originalDescription, updated!.Description);
         Assert.Equal(originalCategoryId, updated.PaymentCategoryId);
         Assert.Equal(originalAmount, updated.Amount);
@@ -329,7 +329,7 @@ public class UpdatePaymentCommandHandlerTests
             IsOneShot = false
         };
         db.Payments.Add(existingPayment);
-        await db.SaveChangesAsync();
+        await db.SaveChangesAsync(TestContext.Current.CancellationToken);
 
         var command = new UpdatePaymentCommand(paymentId, null, null, 100m, DateTime.UtcNow);
         var handler = CreateHandler(db);
@@ -338,7 +338,7 @@ public class UpdatePaymentCommandHandlerTests
         await handler.Handle(command, CancellationToken.None);
 
         // Assert
-        var updated = await db.Payments.FindAsync(paymentId);
+        var updated = await db.Payments.FindAsync(new object?[] { paymentId }, TestContext.Current.CancellationToken);
         Assert.Equal("Original Description", updated!.Description);
     }
 
@@ -358,7 +358,7 @@ public class UpdatePaymentCommandHandlerTests
             IsOneShot = false
         };
         db.Payments.Add(existingPayment);
-        await db.SaveChangesAsync();
+        await db.SaveChangesAsync(TestContext.Current.CancellationToken);
 
         var command = new UpdatePaymentCommand(paymentId, "", null, 100m, DateTime.UtcNow);
         var handler = CreateHandler(db);
@@ -367,7 +367,7 @@ public class UpdatePaymentCommandHandlerTests
         await handler.Handle(command, CancellationToken.None);
 
         // Assert
-        var updated = await db.Payments.FindAsync(paymentId);
+        var updated = await db.Payments.FindAsync(new object?[] { paymentId }, TestContext.Current.CancellationToken);
         Assert.Equal("Original Description", updated!.Description);
     }
 
@@ -387,7 +387,7 @@ public class UpdatePaymentCommandHandlerTests
             IsOneShot = false
         };
         db.Payments.Add(existingPayment);
-        await db.SaveChangesAsync();
+        await db.SaveChangesAsync(TestContext.Current.CancellationToken);
 
         var command = new UpdatePaymentCommand(paymentId, "   ", null, 100m, DateTime.UtcNow);
         var handler = CreateHandler(db);
@@ -396,7 +396,7 @@ public class UpdatePaymentCommandHandlerTests
         await handler.Handle(command, CancellationToken.None);
 
         // Assert
-        var updated = await db.Payments.FindAsync(paymentId);
+        var updated = await db.Payments.FindAsync(new object?[] { paymentId }, TestContext.Current.CancellationToken);
         Assert.Equal("Original Description", updated!.Description);
     }
 
@@ -416,7 +416,7 @@ public class UpdatePaymentCommandHandlerTests
             IsOneShot = false
         };
         db.Payments.Add(existingPayment);
-        await db.SaveChangesAsync();
+        await db.SaveChangesAsync(TestContext.Current.CancellationToken);
 
         var command = new UpdatePaymentCommand(paymentId, "Updated", null, 100m, DateTime.UtcNow);
         var handler = CreateHandler(db);
@@ -425,7 +425,7 @@ public class UpdatePaymentCommandHandlerTests
         await handler.Handle(command, CancellationToken.None);
 
         // Assert
-        var result = await db.Payments.FindAsync(paymentId);
+        var result = await db.Payments.FindAsync(new object?[] { paymentId }, TestContext.Current.CancellationToken);
         Assert.Equal("Updated", result!.Description);
     }
 
@@ -445,7 +445,7 @@ public class UpdatePaymentCommandHandlerTests
             IsOneShot = false
         };
         db.Payments.Add(existingPayment);
-        await db.SaveChangesAsync();
+        await db.SaveChangesAsync(TestContext.Current.CancellationToken);
 
         var originalDescription = existingPayment.Description;
         var originalAmount = existingPayment.Amount;
@@ -459,7 +459,7 @@ public class UpdatePaymentCommandHandlerTests
         await handler.Handle(command, CancellationToken.None);
 
         // Assert
-        var updated = await db.Payments.FindAsync(paymentId);
+        var updated = await db.Payments.FindAsync(new object?[] { paymentId }, TestContext.Current.CancellationToken);
         Assert.Equal(originalDescription, updated!.Description);
         Assert.Equal(originalAmount, updated.Amount);
         Assert.Equal(originalDate, updated.Date);

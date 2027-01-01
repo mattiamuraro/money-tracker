@@ -44,7 +44,7 @@ public class DeleteForecastIncomeDefinitionCommandHandlerTests
         await handler.Handle(new DeleteForecastIncomeDefinitionCommand(income.Id), CancellationToken.None);
 
         // Assert
-        var result = await db.ForecastIncomes.FindAsync(income.Id);
+        var result = await db.ForecastIncomes.FindAsync(new object?[] { income.Id }, TestContext.Current.CancellationToken);
         Assert.False(result!.IsActive);
     }
 
@@ -64,7 +64,7 @@ public class DeleteForecastIncomeDefinitionCommandHandlerTests
             ExpectedDate = DateOnly.FromDateTime(DateTime.Today.AddDays(5)),
             ForecastOccurrenceStatusId = ForecastOccurrenceStatus.PendingId
         });
-        await db.SaveChangesAsync();
+        await db.SaveChangesAsync(TestContext.Current.CancellationToken);
         var handler = CreateHandler(db);
 
         // Act
@@ -73,7 +73,7 @@ public class DeleteForecastIncomeDefinitionCommandHandlerTests
         // Assert
         var occurrences = await db.ForecastOccurrences
             .Where(x => x.ForecastDefinitionId == income.Id)
-            .ToListAsync();
+            .ToListAsync(cancellationToken: TestContext.Current.CancellationToken);
         Assert.All(occurrences, o => Assert.Equal(ForecastOccurrenceStatus.CancelledId, o.ForecastOccurrenceStatusId));
     }
 

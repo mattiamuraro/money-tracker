@@ -67,7 +67,7 @@ public class GetForecastRecurrenceRuleTypesQueryHandlerTests
                 Code = "M",
                 OrderIndex = 3
             });
-        await dbContext.SaveChangesAsync();
+        await dbContext.SaveChangesAsync(TestContext.Current.CancellationToken);
 
         var handler = new GetForecastRecurrenceRuleTypesQueryHandler(dbContext);
         var query = new GetForecastRecurrenceRuleTypesQuery();
@@ -105,7 +105,7 @@ public class GetForecastRecurrenceRuleTypesQueryHandlerTests
             Code = "O",
             OrderIndex = 0
         });
-        await dbContext.SaveChangesAsync();
+        await dbContext.SaveChangesAsync(TestContext.Current.CancellationToken);
 
         var handler = new GetForecastRecurrenceRuleTypesQueryHandler(dbContext);
         var query = new GetForecastRecurrenceRuleTypesQuery();
@@ -144,7 +144,7 @@ public class GetForecastRecurrenceRuleTypesQueryHandlerTests
                 Code = "T2",
                 OrderIndex = null
             });
-        await dbContext.SaveChangesAsync();
+        await dbContext.SaveChangesAsync(TestContext.Current.CancellationToken);
 
         var handler = new GetForecastRecurrenceRuleTypesQueryHandler(dbContext);
         var query = new GetForecastRecurrenceRuleTypesQuery();

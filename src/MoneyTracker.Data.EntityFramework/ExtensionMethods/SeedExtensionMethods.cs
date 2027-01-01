@@ -15,6 +15,7 @@ namespace MoneyTracker.Data.EntityFramework.ExtensionMethods
             await db.SeedAdminUserAsync(logger, adminCredentials, cancellationToken);
             await db.SeedDefaultDataAsync(forecastRecurrenceRuleTypes, logger, cancellationToken);
             await db.SeedDefaultDataAsync(forecastOccurrenceStatuses, logger, cancellationToken);
+            await db.SeedDefaultDataAsync(accountTypes, logger, cancellationToken);
         }
 
         private static async Task SeedSystemUserAsync(this MoneyTrackerDbContext db, ILogger logger, CancellationToken cancellationToken)
@@ -154,6 +155,14 @@ namespace MoneyTracker.Data.EntityFramework.ExtensionMethods
                 new ForecastOccurrenceStatus { Id = ForecastOccurrenceStatus.ConfirmedId, Name = "Confirmed", Code = ForecastOccurrenceStatus.Confirmed, OrderIndex = 2 },
                 new ForecastOccurrenceStatus { Id = ForecastOccurrenceStatus.SkippedId, Name = "Skipped", Code = ForecastOccurrenceStatus.Skipped, OrderIndex = 3 },
                 new ForecastOccurrenceStatus { Id = ForecastOccurrenceStatus.CancelledId, Name = "Cancelled", Code = ForecastOccurrenceStatus.Cancelled, OrderIndex = 4 }
+        };
+
+        private static AccountType[] accountTypes =
+        {
+                new AccountType { Id = AccountType.CheckingId, Name = "Checking account", Code = AccountType.Checking, OrderIndex = 1 },
+                new AccountType { Id = AccountType.CreditCardId, Name = "Credit card", Code = AccountType.CreditCard, OrderIndex = 2 },
+                new AccountType { Id = AccountType.CashId, Name = "Cash", Code = AccountType.Cash, OrderIndex = 3 },
+                new AccountType { Id = AccountType.InvestmentId, Name = "Investments", Code = AccountType.Investment, OrderIndex = 5 }
         };
     }
 }

@@ -57,6 +57,10 @@ public class ApiConsistencyArchitectureTests
     [InlineData("Endpoints/ForecastRecurrenceRuleTypes/ForecastRecurrenceRuleTypeEndpoints.cs")]
     [InlineData("Endpoints/ForecastIncomes/ForecastIncomeEndpoints.cs")]
     [InlineData("Endpoints/ForecastExpenses/ForecastExpenseEndpoints.cs")]
+    [InlineData("Endpoints/Accounts/AccountEndpoints.cs")]
+    [InlineData("Endpoints/Receivables/ReceivableEndpoints.cs")]
+    [InlineData("Endpoints/Budgets/BudgetEndpoints.cs")]
+    [InlineData("Endpoints/Amazon/AmazonEndpoints.cs")]
     [InlineData("Endpoints/Auth/AuthEndpoints.cs")]
     public void EndpointSlices_Should_Use_Shared_MapApiGroup_Convention(string relativePath)
     {
@@ -72,6 +76,10 @@ public class ApiConsistencyArchitectureTests
     [InlineData("Endpoints/ForecastRecurrenceRuleTypes/ForecastRecurrenceRuleTypeEndpoints.cs")]
     [InlineData("Endpoints/ForecastIncomes/ForecastIncomeEndpoints.cs")]
     [InlineData("Endpoints/ForecastExpenses/ForecastExpenseEndpoints.cs")]
+    [InlineData("Endpoints/Accounts/AccountEndpoints.cs")]
+    [InlineData("Endpoints/Receivables/ReceivableEndpoints.cs")]
+    [InlineData("Endpoints/Budgets/BudgetEndpoints.cs")]
+    [InlineData("Endpoints/Amazon/AmazonEndpoints.cs")]
     public void Protected_EndpointSlices_Should_Use_Shared_ReadAccess_Convention(string relativePath)
     {
         var content = ReadApiFile(relativePath);
@@ -85,6 +93,10 @@ public class ApiConsistencyArchitectureTests
     [InlineData("Endpoints/Incomes/IncomeEndpoints.cs")]
     [InlineData("Endpoints/ForecastIncomes/ForecastIncomeEndpoints.cs")]
     [InlineData("Endpoints/ForecastExpenses/ForecastExpenseEndpoints.cs")]
+    [InlineData("Endpoints/Accounts/AccountEndpoints.cs")]
+    [InlineData("Endpoints/Receivables/ReceivableEndpoints.cs")]
+    [InlineData("Endpoints/Budgets/BudgetEndpoints.cs")]
+    [InlineData("Endpoints/Amazon/AmazonEndpoints.cs")]
     public void Mutable_EndpointSlices_Should_Use_Shared_WriteAccess_Convention(string relativePath)
     {
         var content = ReadApiFile(relativePath);
@@ -98,6 +110,7 @@ public class ApiConsistencyArchitectureTests
     [InlineData("Endpoints/ForecastIncomes/Contracts/ForecastIncomeOccurrencesQuery.cs")]
     [InlineData("Endpoints/Incomes/Contracts/IncomeFilterQuery.cs")]
     [InlineData("Endpoints/Payments/Contracts/PaymentFilterQuery.cs")]
+    [InlineData("Endpoints/Accounts/Contracts/BalanceProjectionQuery.cs")]
     public void MonthQueryContracts_Should_Use_Shared_Month_Parser(string relativePath)
     {
         var content = ReadApiFile(relativePath);

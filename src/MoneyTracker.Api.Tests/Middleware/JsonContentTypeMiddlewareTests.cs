@@ -137,4 +137,34 @@ public class JsonContentTypeMiddlewareTests
 
         Assert.True(called);
     }
+
+    [Theory]
+    [InlineData("/api/v1/imports/transactions", "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", true)]
+    [InlineData("/api/v1/imports/transactions/preview", "application/octet-stream", true)]
+    [InlineData("/api/v1/imports/transactions/preview", "multipart/form-data; boundary=x", true)]
+    [InlineData("/api/v1/payments", "multipart/form-data; boundary=x", false)]
+    [InlineData("/api/v1/imports/transactions", "text/plain", false)]
+    [InlineData("/api/v1/payments", "application/octet-stream", false)]
+    [InlineData("/api/v1/payments", "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", false)]
+    public async Task InvokeAsync_FileUpload_IsAllowedOnlyOnImportEndpoints(string path, string contentType, bool allowed)
+    {
+        var context = new DefaultHttpContext();
+        context.Request.Method = HttpMethods.Post;
+        context.Request.Path = path;
+        context.Request.ContentType = contentType;
+        context.Response.Body = new MemoryStream();
+
+        var called = false;
+        var middleware = new JsonContentTypeMiddleware(_ =>
+        {
+            called = true;
+            return Task.CompletedTask;
+        });
+
+        await middleware.InvokeAsync(context);
+
+        Assert.Equal(allowed, called);
+        if (!allowed)
+            Assert.Equal(StatusCodes.Status415UnsupportedMediaType, context.Response.StatusCode);
+    }
 }

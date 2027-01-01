@@ -1,4 +1,6 @@
-import { Injectable, signal, computed } from '@angular/core';
+import { Injectable, signal, computed, inject } from '@angular/core';
+import { I18nService } from '../../i18n/i18n.service';
+import { TranslationKey } from '../../i18n/translations/en';
 import { MoneyTrackerApiService } from '../../money-tracker-api.service';
 import { DateUtilService } from '../../shared/services/date-util.service';
 import {
@@ -17,24 +19,30 @@ import {
  */
 @Injectable({ providedIn: 'root' })
 export class ForecastDataService {
+  private readonly i18n = inject(I18nService);
   readonly recurrenceRuleTypes = signal<ForecastRecurrenceRuleTypeOption[]>([]);
   readonly incomeDefinitions = signal<ForecastIncomeDefinition[]>([]);
   readonly expenseDefinitions = signal<ForecastExpenseDefinition[]>([]);
   readonly incomeRows = signal<ForecastIncomeRow[]>([]);
   readonly expenseRows = signal<ForecastExpenseRow[]>([]);
 
+  readonly rangeDays = signal<number>(30);
   readonly rangeStart = signal<string>(this.getInputDate(new Date()));
   readonly rangeEnd = signal<string>(this.getInputDate(this.addDays(new Date(), 30)));
 
+  readonly isLoading = computed(() => this.pendingLoads() > 0);
+  readonly hasLoaded = signal(false);
+  private readonly pendingLoads = signal(0);
+
   readonly incomeTotal = computed(() =>
-    this.incomeRows().reduce((total, row) => total + Number(row.amount ?? 0), 0)
+    this.incomeRows().reduce((total, row) => total + Number(row.amount ?? 0), 0),
   );
   readonly expenseTotal = computed(() =>
-    this.expenseRows().reduce((total, row) => total + Number(row.amount ?? 0), 0)
+    this.expenseRows().reduce((total, row) => total + Number(row.amount ?? 0), 0),
   );
   readonly balance = computed(() => this.incomeTotal() - this.expenseTotal());
-  readonly upcomingIncomes = computed(() => this.incomeRows().slice(0, 5));
-  readonly upcomingExpenses = computed(() => this.expenseRows().slice(0, 5));
+  readonly upcomingIncomes = computed(() => this.incomeRows());
+  readonly upcomingExpenses = computed(() => this.expenseRows());
 
   private rangeReloadTimer: ReturnType<typeof setTimeout> | null = null;
   private readonly rangeReloadDelayMs = 250;
@@ -42,7 +50,7 @@ export class ForecastDataService {
 
   constructor(
     private readonly apiService: MoneyTrackerApiService,
-    private readonly dateUtil: DateUtilService
+    private readonly dateUtil: DateUtilService,
   ) {}
 
   async loadRecurrenceRuleTypes(force = false): Promise<void> {
@@ -52,7 +60,11 @@ export class ForecastDataService {
 
     try {
       const types = await this.apiService.getForecastRecurrenceRuleTypes();
-      this.recurrenceRuleTypes.set([...types].sort((a, b) => a.name.localeCompare(b.name)));
+      const order = ['O', 'D', 'W', 'M', 'Y'];
+      const rank = (code: string) => (order.includes(code) ? order.indexOf(code) : order.length);
+      this.recurrenceRuleTypes.set(
+        [...types].sort((a, b) => rank(a.code) - rank(b.code) || a.name.localeCompare(b.name)),
+      );
       this.hasLoadedRecurrenceRuleTypes = true;
     } catch (error) {
       console.error('Failed to load recurrence rule types:', error);
@@ -61,24 +73,32 @@ export class ForecastDataService {
   }
 
   async loadDefinitions(): Promise<void> {
+    this.pendingLoads.update((n) => n + 1);
     try {
       const [incomes, expenses] = await Promise.all([
         this.apiService.getForecastIncomeDefinitions(),
         this.apiService.getForecastExpenseDefinitions(),
       ]);
 
-      this.incomeDefinitions.set([...incomes].sort((a, b) => {
-        const dateComparison = a.recurrenceStart.localeCompare(b.recurrenceStart);
-        return dateComparison !== 0 ? dateComparison : a.description.localeCompare(b.description);
-      }));
+      this.incomeDefinitions.set(
+        [...incomes].sort((a, b) => {
+          const dateComparison = a.recurrenceStart.localeCompare(b.recurrenceStart);
+          return dateComparison !== 0 ? dateComparison : a.description.localeCompare(b.description);
+        }),
+      );
 
-      this.expenseDefinitions.set([...expenses].sort((a, b) => {
-        const dateComparison = a.recurrenceStart.localeCompare(b.recurrenceStart);
-        return dateComparison !== 0 ? dateComparison : a.description.localeCompare(b.description);
-      }));
+      this.expenseDefinitions.set(
+        [...expenses].sort((a, b) => {
+          const dateComparison = a.recurrenceStart.localeCompare(b.recurrenceStart);
+          return dateComparison !== 0 ? dateComparison : a.description.localeCompare(b.description);
+        }),
+      );
+      this.hasLoaded.set(true);
     } catch (error) {
       console.error('Failed to load forecast definitions:', error);
       throw error;
+    } finally {
+      this.pendingLoads.update((n) => n - 1);
     }
   }
 
@@ -129,12 +149,30 @@ export class ForecastDataService {
     await Promise.all([this.loadDefinitions(), this.loadRows()]);
   }
 
+  async restoreIncomeDefinition(id: string): Promise<void> {
+    await this.apiService.restoreForecastIncomeDefinition(id);
+    await Promise.all([this.loadDefinitions(), this.loadRows()]);
+  }
+
+  async restoreExpenseDefinition(id: string): Promise<void> {
+    await this.apiService.restoreForecastExpenseDefinition(id);
+    await Promise.all([this.loadDefinitions(), this.loadRows()]);
+  }
+
   async discardIncomeOccurrence(id: string): Promise<void> {
     await this.apiService.discardForecastIncomeOccurrence(id);
   }
 
   async discardExpenseOccurrence(id: string): Promise<void> {
     await this.apiService.discardForecastExpenseOccurrence(id);
+  }
+
+  async reopenIncomeOccurrence(id: string): Promise<void> {
+    await this.apiService.reopenForecastIncomeOccurrence(id);
+  }
+
+  async reopenExpenseOccurrence(id: string): Promise<void> {
+    await this.apiService.reopenForecastExpenseOccurrence(id);
   }
 
   setDateRange(start: string, end: string): void {
@@ -151,6 +189,27 @@ export class ForecastDataService {
     }, this.rangeReloadDelayMs);
   }
 
+  /** Changes the "upcoming" preview window to the next `days` days, starting today. */
+  setUpcomingWindow(days: number): void {
+    this.rangeDays.set(days);
+    const today = new Date();
+    this.setDateRange(this.getInputDate(today), this.getInputDate(this.addDays(today, days)));
+  }
+
+  /** Friendly name for a recurrence type, e.g. "Monthly". */
+  getRecurrenceTypeName(typeId: string): string {
+    const type = this.recurrenceRuleTypes().find((t) => t.id === typeId);
+    if (!type) return '';
+    return isKnownCode(type.code) ? this.i18n.t(`recurrence.${type.code}`) : type.name;
+  }
+
+  /** Unit shown next to the interval input, e.g. "months". */
+  getRecurrenceUnit(typeId: string, interval: number): string {
+    const type = this.recurrenceRuleTypes().find((t) => t.id === typeId);
+    if (!type || !isKnownCode(type.code) || type.code === 'O') return '';
+    return this.i18n.plural(`unit.${type.code}`, Number(interval) || 0);
+  }
+
   getRecurrenceTypeLabel(typeId: string): string {
     const type = this.recurrenceRuleTypes().find((t) => t.id === typeId);
     return type ? `${type.name} (${type.code})` : typeId;
@@ -163,24 +222,11 @@ export class ForecastDataService {
 
   getRecurrenceSummary(typeId: string, interval: number): string {
     const type = this.recurrenceRuleTypes().find((t) => t.id === typeId);
-    if (!type) {
-      return interval === 1 ? 'Every 1 occurrence' : `Every ${interval} occurrences`;
+    if (!type || !isKnownCode(type.code)) {
+      return this.i18n.t('recurrence.every', { count: interval });
     }
-
-    switch (type.code) {
-      case 'O':
-        return 'One time';
-      case 'D':
-        return `Every ${interval} day${interval > 1 ? 's' : ''}`;
-      case 'W':
-        return `Every ${interval} week${interval > 1 ? 's' : ''}`;
-      case 'M':
-        return `Every ${interval} month${interval > 1 ? 's' : ''}`;
-      case 'Y':
-        return `Every ${interval} year${interval > 1 ? 's' : ''}`;
-      default:
-        return `Every ${interval}`;
-    }
+    if (type.code === 'O' || interval <= 1) return this.i18n.t(`recurrence.${type.code}`);
+    return this.i18n.t(`recurrence.every${type.code}` as TranslationKey, { count: interval });
   }
 
   private getInputDate(value: Date): string {
@@ -193,4 +239,9 @@ export class ForecastDataService {
     result.setDate(result.getDate() + days);
     return result;
   }
+}
+
+type RecurrenceCode = 'O' | 'D' | 'W' | 'M' | 'Y';
+function isKnownCode(code: string): code is RecurrenceCode {
+  return ['O', 'D', 'W', 'M', 'Y'].includes(code);
 }

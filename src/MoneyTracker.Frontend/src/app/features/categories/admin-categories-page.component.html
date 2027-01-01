@@ -1,90 +1,154 @@
 <main class="content-stack">
-  <section class="management-panel" id="admin-categories">
-    <div class="panel-heading">
-      <div>
-        <p class="eyebrow">Admin</p>
-        <h2>Payment categories</h2>
-        <p>Create, update, and remove categories used by payment entries.</p>
-      </div>
-      <span class="pill">{{ paymentFacade.categories().length }} categories</span>
+  <header class="page-header">
+    <div>
+      <p class="eyebrow">{{ 'categories.eyebrow' | t }}</p>
+      <h1 class="page-title">{{ 'categories.title' | t }}</h1>
+      <p class="muted-copy page-subtitle">
+        {{ 'categories.subtitle' | t }}
+      </p>
     </div>
+  </header>
 
-    <div class="panel-grid">
-      <form class="editor-card" (ngSubmit)="paymentFacade.submitCategory()">
-        <div class="card-heading">
-          <h3>{{ paymentFacade.isEditingCategory() ? 'Edit category' : 'Create category' }}</h3>
-          <button *ngIf="paymentFacade.isEditingCategory()" class="text-button" type="button" (click)="paymentFacade.cancelCategoryEdit()">
-            Cancel edit
+  <div class="panel-grid">
+    <form
+      class="editor-card"
+      [class.is-editing]="paymentFacade.isEditingCategory()"
+      ngNativeValidate
+      (ngSubmit)="paymentFacade.submitCategory()"
+    >
+      <div class="card-heading">
+        <h2 class="card-title">
+          {{
+            (paymentFacade.isEditingCategory() ? 'categories.formEdit' : 'categories.formNew') | t
+          }}
+        </h2>
+        @if (paymentFacade.isEditingCategory()) {
+          <button class="text-button" type="button" (click)="paymentFacade.cancelCategoryEdit()">
+            {{ 'common.cancel' | t }}
           </button>
-        </div>
+        }
+      </div>
 
-        <label class="field-label" for="category-name">Name</label>
-        <input
-          id="category-name"
-          class="field-input"
-          type="text"
-          name="categoryName"
-          [(ngModel)]="paymentFacade.categoryForm().name"
-          maxlength="50"
-          placeholder="Housing, Utilities, Groceries..."
-          required />
+      <label class="field-label" for="category-name">{{ 'categories.name' | t }}</label>
+      <input
+        id="category-name"
+        class="field-input"
+        type="text"
+        name="categoryName"
+        autocomplete="off"
+        [ngModel]="paymentFacade.categoryForm().name"
+        (ngModelChange)="onNameChanged($event)"
+        maxlength="50"
+        [placeholder]="'categories.namePlaceholder' | t"
+        required
+      />
 
-        <label class="field-label" for="category-code">Code</label>
-        <input
-          id="category-code"
-          class="field-input"
-          type="text"
-          name="categoryCode"
-          [(ngModel)]="paymentFacade.categoryForm().code"
-          maxlength="5"
-          placeholder="HOU"
-          required />
+      <label class="field-label" for="category-code">{{ 'categories.code' | t }}</label>
+      <input
+        id="category-code"
+        class="field-input code-input"
+        type="text"
+        name="categoryCode"
+        autocomplete="off"
+        aria-describedby="category-code-hint"
+        [ngModel]="paymentFacade.categoryForm().code"
+        (ngModelChange)="onCodeChanged($event)"
+        maxlength="5"
+        [placeholder]="suggestedCode()"
+        required
+      />
+      <p id="category-code-hint" class="field-hint">
+        {{ 'categories.codeHint' | t }}
+      </p>
 
-        <div class="form-actions">
-          <button class="primary-button" type="submit" [disabled]="paymentFacade.isSavingCategory()">
-            {{ paymentFacade.isSavingCategory() ? 'Saving...' : (paymentFacade.isEditingCategory() ? 'Update category' : 'Create category') }}
+      <div class="form-actions">
+        <button class="primary-button" type="submit" [disabled]="paymentFacade.isSavingCategory()">
+          {{
+            paymentFacade.isSavingCategory()
+              ? ('common.saving' | t)
+              : paymentFacade.isEditingCategory()
+                ? ('common.saveChanges' | t)
+                : ('categories.add' | t)
+          }}
+        </button>
+        @if (!paymentFacade.isEditingCategory()) {
+          <button
+            class="secondary-button"
+            type="button"
+            (click)="paymentFacade.resetCategoryForm()"
+          >
+            {{ 'common.clear' | t }}
           </button>
-          <button class="secondary-button" type="button" (click)="paymentFacade.resetCategoryForm()">Reset</button>
-        </div>
-      </form>
+        }
+      </div>
+    </form>
 
-      <article class="list-card">
-        <div class="card-heading">
-          <h3>Available categories</h3>
-          <span class="muted-copy">Used in payment management</span>
+    <article class="list-card">
+      <div class="card-heading">
+        <div>
+          <h2 class="card-title">{{ 'categories.listTitle' | t }}</h2>
+          <p class="muted-copy">
+            {{ 'categories.listHint' | t: { count: paymentFacade.categories().length } }}
+          </p>
         </div>
+      </div>
 
-        <div *ngIf="paymentFacade.categories().length; else categoriesEmpty" class="table-shell">
-          <table>
+      @if (paymentFacade.categories().length) {
+        <div class="table-shell">
+          <table class="data-table categories-table">
             <thead>
               <tr>
-                <th>Name</th>
-                <th>Code</th>
-                <th>Updated</th>
-                <th class="align-right">Actions</th>
+                <th scope="col">{{ 'columns.name' | t }}</th>
+                <th scope="col">{{ 'columns.code' | t }}</th>
+                <th scope="col">{{ 'columns.updated' | t }}</th>
+                <th scope="col" class="align-right">
+                  <span class="sr-only">{{ 'common.actions' | t }}</span>
+                </th>
               </tr>
             </thead>
             <tbody>
-              <tr *ngFor="let category of paymentFacade.categories(); trackBy: trackById">
-                <td><strong>{{ category.name }}</strong></td>
-                <td><span class="tag">{{ category.code }}</span></td>
-                <td>{{ (category.modifiedAt || category.createdAt) | date:'dd MMM yyyy' }}</td>
-                <td class="align-right action-group">
-                  <button class="icon-button" type="button" (click)="paymentFacade.startCategoryEdit(category)">Edit</button>
-                  <button class="icon-button danger" type="button" (click)="paymentFacade.deleteCategory(category)">Delete</button>
-                </td>
-              </tr>
+              @for (category of paymentFacade.categories(); track category.id) {
+                <tr [class.row-editing]="paymentFacade.editingCategoryId() === category.id">
+                  <td class="cell-desc">
+                    <span class="row-title">{{ category.name }}</span>
+                  </td>
+                  <td class="cell-cat">
+                    <span class="tag">{{ category.code }}</span>
+                  </td>
+                  <td class="cell-date">
+                    {{ category.modifiedAt || category.createdAt | date: 'dd MMM yyyy' }}
+                  </td>
+                  <td class="cell-actions">
+                    <div class="row-actions">
+                      <button
+                        class="icon-button"
+                        type="button"
+                        (click)="edit(category)"
+                        [attr.aria-label]="'common.editAria' | t: { name: category.name }"
+                      >
+                        {{ 'common.edit' | t }}
+                      </button>
+                      <button
+                        class="icon-button danger"
+                        type="button"
+                        (click)="paymentFacade.deleteCategory(category)"
+                        [attr.aria-label]="'common.deleteAria' | t: { name: category.name }"
+                      >
+                        {{ 'common.delete' | t }}
+                      </button>
+                    </div>
+                  </td>
+                </tr>
+              }
             </tbody>
           </table>
         </div>
-
-        <ng-template #categoriesEmpty>
-          <div class="empty-state">
-            <h4>No categories yet</h4>
-            <p>Create a category to enable payment tracking.</p>
-          </div>
-        </ng-template>
-      </article>
-    </div>
-  </section>
+      } @else {
+        <div class="empty-state">
+          <h3>{{ 'categories.empty' | t }}</h3>
+          <p>{{ 'categories.emptyHint' | t }}</p>
+        </div>
+      }
+    </article>
+  </div>
 </main>

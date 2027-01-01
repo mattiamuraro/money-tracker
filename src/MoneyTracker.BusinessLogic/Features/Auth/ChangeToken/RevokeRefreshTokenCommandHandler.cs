@@ -26,10 +26,20 @@ public class RevokeRefreshTokenCommandHandler(
         if (refreshToken is null)
             return true;
 
-        if (!refreshToken.RevokedAt.HasValue)
-            refreshToken.RevokedAt = now;
+        if (refreshToken.RevokedAt.HasValue)
+            return true;
 
-        await dbContext.SaveChangesAsync(cancellationToken);
+        refreshToken.RevokedAt = now;
+
+        try
+        {
+            await dbContext.SaveChangesAsync(cancellationToken);
+        }
+        catch (DbUpdateConcurrencyException)
+        {
+            // Revoked (or rotated) concurrently by another request: the token is no longer usable either way.
+        }
+
         return true;
     }
 }

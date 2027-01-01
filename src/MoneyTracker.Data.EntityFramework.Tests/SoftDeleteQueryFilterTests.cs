@@ -55,7 +55,7 @@ public class SoftDeleteQueryFilterTests : IDisposable
         dbContext.PaymentCategories.Add(category);
         dbContext.Payments.Add(activePayment);
         dbContext.Payments.Add(deletedPayment);
-        await dbContext.SaveChangesAsync();
+        await dbContext.SaveChangesAsync(TestContext.Current.CancellationToken);
 
         var visiblePayments = dbContext.Payments.ToList();
         var allPayments = dbContext.Payments.IgnoreQueryFilters().ToList();
@@ -89,7 +89,7 @@ public class SoftDeleteQueryFilterTests : IDisposable
 
         dbContext.Incomes.Add(activeIncome);
         dbContext.Incomes.Add(deletedIncome);
-        await dbContext.SaveChangesAsync();
+        await dbContext.SaveChangesAsync(TestContext.Current.CancellationToken);
 
         var visibleIncomes = dbContext.Incomes.ToList();
         var allIncomes = dbContext.Incomes.IgnoreQueryFilters().ToList();
@@ -123,12 +123,12 @@ public class SoftDeleteQueryFilterTests : IDisposable
 
         dbContext.PaymentCategories.Add(category);
         dbContext.Payments.Add(payment);
-        await dbContext.SaveChangesAsync();
+        await dbContext.SaveChangesAsync(TestContext.Current.CancellationToken);
 
         payment.IsDeleted = true;
-        await dbContext.SaveChangesAsync();
+        await dbContext.SaveChangesAsync(TestContext.Current.CancellationToken);
 
-        var deletedPayment = await dbContext.Payments.IgnoreQueryFilters().SingleAsync(p => p.Id == payment.Id);
+        var deletedPayment = await dbContext.Payments.IgnoreQueryFilters().SingleAsync(p => p.Id == payment.Id, cancellationToken: TestContext.Current.CancellationToken);
 
         Assert.NotNull(deletedPayment.DeletedAt);
         Assert.Equal(SystemUsers.SystemUserId, deletedPayment.DeletedBy);

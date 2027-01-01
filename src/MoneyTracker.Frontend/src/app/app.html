@@ -1,57 +1,128 @@
-<ng-container *ngIf="isLoginRoute; else mainLayout">
+@if (isLoginRoute()) {
   <router-outlet></router-outlet>
-</ng-container>
-
-<ng-template #mainLayout>
+} @else {
+  <a class="skip-link" href="#main-content">{{ 'nav.skip' | t }}</a>
   <div class="app-shell">
-
-    <nav class="app-nav">
-      <a class="nav-brand" routerLink="/">
-        <span class="nav-brand-icon">MT</span>
+    <nav class="app-nav" [attr.aria-label]="'nav.main' | t">
+      <a class="nav-brand" routerLink="/" [attr.aria-label]="'nav.home' | t">
+        <img class="nav-brand-icon" src="logo-mark.svg" alt="" width="32" height="32" />
         <span class="nav-brand-name">Money Tracker</span>
       </a>
 
       <div class="nav-links">
-        <a class="nav-link" routerLink="/" routerLinkActive="nav-link-active" [routerLinkActiveOptions]="{ exact: true }">Home</a>
-        <a class="nav-link" routerLink="/payments" routerLinkActive="nav-link-active">Payments</a>
-        <a class="nav-link" routerLink="/forecasts" routerLinkActive="nav-link-active">Forecasts</a>
-        <a class="nav-link" routerLink="/admin/categories" routerLinkActive="nav-link-active">Admin</a>
+        <a
+          class="nav-link"
+          routerLink="/"
+          routerLinkActive="nav-link-active"
+          ariaCurrentWhenActive="page"
+          [routerLinkActiveOptions]="{ exact: true }"
+          >{{ 'nav.overview' | t }}</a
+        >
+        <a
+          class="nav-link"
+          routerLink="/transactions"
+          routerLinkActive="nav-link-active"
+          ariaCurrentWhenActive="page"
+          >{{ 'nav.transactions' | t }}</a
+        >
+        <a
+          class="nav-link"
+          routerLink="/forecasts"
+          routerLinkActive="nav-link-active"
+          ariaCurrentWhenActive="page"
+          >{{ 'nav.forecasts' | t }}</a
+        >
+        <a
+          class="nav-link"
+          routerLink="/net-worth"
+          routerLinkActive="nav-link-active"
+          ariaCurrentWhenActive="page"
+          >{{ 'nav.netWorth' | t }}</a
+        >
+        <a
+          class="nav-link"
+          routerLink="/receivables"
+          routerLinkActive="nav-link-active"
+          ariaCurrentWhenActive="page"
+          >{{ 'nav.receivables' | t }}</a
+        >
+        <a
+          class="nav-link"
+          routerLink="/investments"
+          routerLinkActive="nav-link-active"
+          ariaCurrentWhenActive="page"
+          >{{ 'nav.investments' | t }}</a
+        >
+        <a
+          class="nav-link"
+          routerLink="/categories"
+          routerLinkActive="nav-link-active"
+          ariaCurrentWhenActive="page"
+          >{{ 'nav.categories' | t }}</a
+        >
       </div>
 
       <div class="nav-actions">
         <button
-          class="nav-theme-btn"
+          class="nav-icon-btn"
           type="button"
           (click)="toggleTheme()"
-          [title]="isDarkTheme ? 'Switch to light mode' : 'Switch to dark mode'"
-          [attr.aria-label]="isDarkTheme ? 'Switch to light mode' : 'Switch to dark mode'"
-        >{{ isDarkTheme ? '☀️' : '🌙' }}</button>
+          [title]="(isDarkTheme ? 'nav.toLight' : 'nav.toDark') | t"
+          [attr.aria-label]="(isDarkTheme ? 'nav.toLight' : 'nav.toDark') | t"
+        >
+          @if (isDarkTheme) {
+            <svg class="nav-icon" viewBox="0 0 24 24" aria-hidden="true">
+              <circle cx="12" cy="12" r="4" />
+              <path
+                d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41"
+              />
+            </svg>
+          } @else {
+            <svg class="nav-icon" viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M20.5 14.5A8.5 8.5 0 0 1 9.5 3.5a8.5 8.5 0 1 0 11 11Z" />
+            </svg>
+          }
+        </button>
 
         <button
-          class="nav-refresh-btn"
+          class="nav-icon-btn nav-refresh-btn"
           type="button"
           (click)="reloadDashboard()"
-          title="Refresh data"
-        >&#x21BB;</button>
+          [disabled]="isLoading()"
+          [class.is-spinning]="isLoading()"
+          [attr.aria-busy]="isLoading()"
+          [title]="'nav.refresh' | t"
+          [attr.aria-label]="'nav.refresh' | t"
+        >
+          <svg class="nav-icon" viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M20 12a8 8 0 1 1-2.34-5.66" />
+            <path d="M20 4v5h-5" />
+          </svg>
+        </button>
 
-        <button class="nav-signout-btn" type="button" (click)="logout()">
-          Sign out
+        <app-language-switcher />
+
+        <button
+          class="nav-signout-btn"
+          type="button"
+          (click)="logout()"
+          [title]="'nav.signOut' | t"
+        >
+          <svg class="nav-icon" viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M9 4H6a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h3" />
+            <path d="M14 7l5 5-5 5M19 12H9" />
+          </svg>
+          <span class="nav-signout-label">{{ 'nav.signOut' | t }}</span>
         </button>
       </div>
     </nav>
 
-    <router-outlet></router-outlet>
-
+    <div id="main-content" tabindex="-1">
+      <router-outlet></router-outlet>
+    </div>
   </div>
 
-  <app-confirmation-dialog
-    [title]="dialogState.options.title || 'Confirm Action'"
-    [message]="dialogState.options.message"
-    [confirmButtonText]="dialogState.options.confirmButtonText || 'Confirm'"
-    [cancelButtonText]="dialogState.options.cancelButtonText || 'Cancel'"
-    [isDangerous]="dialogState.options.isDangerous || false"
-    [isVisible]="dialogState.isVisible"
-    (confirmed)="onDialogConfirmed()"
-    (cancelled)="onDialogCancelled()">
-  </app-confirmation-dialog>
-</ng-template>
+  <app-confirmation-dialog />
+}
+
+<app-toast-host />

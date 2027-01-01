@@ -32,8 +32,7 @@ public sealed class SecurityHardeningIntegrationTests : IDisposable
     public async Task FailedLoginResponse_DoesNotContainJwtTokens()
     {
         // Act – attempt login with wrong credentials.
-        var response = await _client.PostAsync("/api/v1/auth/login",
-            JsonContent.Create(new { username = "nonexistent@test.com", password = "WrongPassword123" }));
+        var response = await _client.PostAsync("/api/v1/auth/login", JsonContent.Create(new { username = "nonexistent@test.com", password = "WrongPassword123" }), TestContext.Current.CancellationToken);
 
         // Assert – expect 401 or 400 (invalid credentials).
         Assert.True(response.StatusCode == HttpStatusCode.Unauthorized || 
@@ -41,7 +40,7 @@ public sealed class SecurityHardeningIntegrationTests : IDisposable
                    $"Expected auth error, got {response.StatusCode}");
 
         // Verify the response body does not contain JWT-like tokens.
-        var responseBody = await response.Content.ReadAsStringAsync();
+        var responseBody = await response.Content.ReadAsStringAsync(TestContext.Current.CancellationToken);
 
         // Check for common JWT/token patterns.
         Assert.DoesNotContain("eyJ", responseBody); // JWT header pattern
@@ -60,22 +59,20 @@ public sealed class SecurityHardeningIntegrationTests : IDisposable
         var userId = await _factory.SeedTestUserAsync(_client);
 
         // First, login to get a token.
-        var loginResponse = await _client.PostAsync("/api/v1/auth/login",
-            JsonContent.Create(new { username = "testuser@example.com", password = "TestPass#123" }));
+        var loginResponse = await _client.PostAsync("/api/v1/auth/login", JsonContent.Create(new { username = "testuser@example.com", password = "TestPass#123" }), TestContext.Current.CancellationToken);
 
         Assert.Equal(HttpStatusCode.OK, loginResponse.StatusCode);
-        var loginBody = await loginResponse.Content.ReadFromJsonAsync<LoginResponse>();
+        var loginBody = await loginResponse.Content.ReadFromJsonAsync<LoginResponse>(cancellationToken: TestContext.Current.CancellationToken);
         Assert.NotNull(loginBody?.Token);
 
         // Now try to change password with wrong current password.
         _client.DefaultRequestHeaders.Authorization = new System.Net.Http.Headers.AuthenticationHeaderValue("Bearer", loginBody.Token);
-        var response = await _client.PostAsync("/api/v1/auth/change-password",
-            JsonContent.Create(new { currentPassword = "WrongPassword", newPassword = "NewPassword#123" }));
+        var response = await _client.PostAsync("/api/v1/auth/change-password", JsonContent.Create(new { currentPassword = "WrongPassword", newPassword = "NewPassword#123" }), TestContext.Current.CancellationToken);
 
         // Assert – expect 401 (wrong current password).
         Assert.Equal(HttpStatusCode.Unauthorized, response.StatusCode);
 
-        var responseBody = await response.Content.ReadAsStringAsync();
+        var responseBody = await response.Content.ReadAsStringAsync(TestContext.Current.CancellationToken);
 
         // Verify no internal system paths or stack traces leak.
         Assert.DoesNotContain("Stack", responseBody, StringComparison.OrdinalIgnoreCase);
@@ -91,12 +88,12 @@ public sealed class SecurityHardeningIntegrationTests : IDisposable
     public async Task NotFoundResponse_DoesNotLeakDetailedPathInfo()
     {
         // Act – request a non-existent endpoint.
-        var response = await _client.GetAsync("/api/v1/auth/nonexistent-endpoint-12345");
+        var response = await _client.GetAsync("/api/v1/auth/nonexistent-endpoint-12345", TestContext.Current.CancellationToken);
 
         // Assert – expect 404.
         Assert.Equal(HttpStatusCode.NotFound, response.StatusCode);
 
-        var responseBody = await response.Content.ReadAsStringAsync();
+        var responseBody = await response.Content.ReadAsStringAsync(TestContext.Current.CancellationToken);
 
         // Verify no internal routing details leak.
         Assert.DoesNotContain("/bin/", responseBody);
@@ -111,8 +108,7 @@ public sealed class SecurityHardeningIntegrationTests : IDisposable
     {
         // Act – send a very long username.
         var longUsername = new string('a', 10000);
-        var response = await _client.PostAsync("/api/v1/auth/login",
-            JsonContent.Create(new { username = longUsername, password = "Password123" }));
+        var response = await _client.PostAsync("/api/v1/auth/login", JsonContent.Create(new { username = longUsername, password = "Password123" }), TestContext.Current.CancellationToken);
 
         // Assert – expect a valid error response, not a 500 crash.
         Assert.True(response.StatusCode == HttpStatusCode.BadRequest || 
@@ -120,7 +116,7 @@ public sealed class SecurityHardeningIntegrationTests : IDisposable
                    response.StatusCode == HttpStatusCode.RequestEntityTooLarge,
                    $"Expected valid error response, got {response.StatusCode}");
 
-        var responseBody = await response.Content.ReadAsStringAsync();
+        var responseBody = await response.Content.ReadAsStringAsync(TestContext.Current.CancellationToken);
         Assert.False(string.IsNullOrEmpty(responseBody));
     }
 
@@ -131,14 +127,13 @@ public sealed class SecurityHardeningIntegrationTests : IDisposable
     public async Task MalformedJsonErrorResponse_DoesNotLeakParserDetails()
     {
         // Act – send invalid JSON.
-        var response = await _client.PostAsync("/api/v1/auth/login",
-            new StringContent("{invalid json}", System.Text.Encoding.UTF8, "application/json"));
+        var response = await _client.PostAsync("/api/v1/auth/login", new StringContent("{invalid json}", System.Text.Encoding.UTF8, "application/json"), TestContext.Current.CancellationToken);
 
         // Assert – expect 400 or 500; if 500, verify no parser details leak.
         Assert.True(response.StatusCode == HttpStatusCode.BadRequest || response.StatusCode == HttpStatusCode.InternalServerError,
             $"Expected 400 or 500, got {response.StatusCode}");
 
-        var responseBody = await response.Content.ReadAsStringAsync();
+        var responseBody = await response.Content.ReadAsStringAsync(TestContext.Current.CancellationToken);
 
         // Verify no JsonReader/parser exceptions leak details.
         Assert.DoesNotContain("JsonReader", responseBody, StringComparison.OrdinalIgnoreCase);
@@ -154,7 +149,7 @@ public sealed class SecurityHardeningIntegrationTests : IDisposable
     public async Task HstsHeader_IsNotPresentInDevelopment()
     {
         // Note: Our factory runs in Development mode, so HSTS should NOT be present.
-        var response = await _client.GetAsync("/api/v1/auth/config");
+        var response = await _client.GetAsync("/api/v1/auth/config", TestContext.Current.CancellationToken);
 
         // Assert – development should skip HSTS per middleware.
         // (HSTS is skipped in Development to allow local HTTP testing.)
@@ -174,8 +169,7 @@ public sealed class SecurityHardeningIntegrationTests : IDisposable
         var isolatedClient = _factory.CreateClient();
 
         // Act – call the protected endpoint without any auth header.
-        var response = await isolatedClient.PostAsync("/api/v1/auth/change-password",
-            JsonContent.Create(new { currentPassword = "pass1", newPassword = "pass2" }));
+        var response = await isolatedClient.PostAsync("/api/v1/auth/change-password", JsonContent.Create(new { currentPassword = "pass1", newPassword = "pass2" }), TestContext.Current.CancellationToken);
 
         // Assert – expect 401 Unauthorized and not a 500 crash.
         Assert.Equal(HttpStatusCode.Unauthorized, response.StatusCode);
@@ -190,15 +184,14 @@ public sealed class SecurityHardeningIntegrationTests : IDisposable
     public async Task NullByteInInput_IsHandledSafely()
     {
         // Act – send username with embedded null byte.
-        var response = await _client.PostAsync("/api/v1/auth/login",
-            JsonContent.Create(new { username = "user\0name@test.com", password = "Password123" }));
+        var response = await _client.PostAsync("/api/v1/auth/login", JsonContent.Create(new { username = "user\0name@test.com", password = "Password123" }), TestContext.Current.CancellationToken);
 
         // Assert – expect a valid error response.
         Assert.True(response.StatusCode == HttpStatusCode.BadRequest ||
                    response.StatusCode == HttpStatusCode.Unauthorized,
                    $"Expected valid error, got {response.StatusCode}");
 
-        var responseBody = await response.Content.ReadAsStringAsync();
+        var responseBody = await response.Content.ReadAsStringAsync(TestContext.Current.CancellationToken);
         Assert.False(string.IsNullOrEmpty(responseBody));
     }
 
@@ -209,15 +202,14 @@ public sealed class SecurityHardeningIntegrationTests : IDisposable
     public async Task UnicodeCharactersInInput_AreHandledCorrectly()
     {
         // Act – send username with emoji.
-        var response = await _client.PostAsync("/api/v1/auth/login",
-            JsonContent.Create(new { username = "user😀@test.com", password = "Password123" }));
+        var response = await _client.PostAsync("/api/v1/auth/login", JsonContent.Create(new { username = "user😀@test.com", password = "Password123" }), TestContext.Current.CancellationToken);
 
         // Assert – expect valid error, not encoding crash.
         Assert.True(response.StatusCode == HttpStatusCode.BadRequest ||
                    response.StatusCode == HttpStatusCode.Unauthorized,
                    $"Expected valid error, got {response.StatusCode}");
 
-        var responseBody = await response.Content.ReadAsStringAsync();
+        var responseBody = await response.Content.ReadAsStringAsync(TestContext.Current.CancellationToken);
         Assert.False(string.IsNullOrEmpty(responseBody));
     }
 

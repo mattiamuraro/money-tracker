@@ -1,21 +1,25 @@
-<Project Sdk="Aspire.AppHost.Sdk/13.2.0">
+<Project Sdk="Microsoft.NET.Sdk">
 
   <PropertyGroup>
     <OutputType>Exe</OutputType>
-    <TargetFramework>net10.0</TargetFramework>
+    <TargetFramework>net11.0</TargetFramework>
     <ImplicitUsings>enable</ImplicitUsings>
     <Nullable>enable</Nullable>
     <UserSecretsId>b3f09247-3ead-42f4-9338-4a84c3c12549</UserSecretsId>
   </PropertyGroup>
 
   <ItemGroup>
-    <PackageReference Include="Aspire.Hosting.SqlServer" Version="13.2.4" />
+    <PackageReference Include="Aspire.Hosting.AppHost" Version="17.0.2" />
+    <PackageReference Include="Aspire.Hosting.Dotnet" Version="17.0.2" />
+    <PackageReference Include="Aspire.Hosting.SqlServer" Version="17.0.2" />
   </ItemGroup>
 
+  <!-- Security pins: override vulnerable transitive dependencies (checked with dotnet list package, vulnerable and transitive). -->
   <ItemGroup>
-    <ProjectReference Include="..\MoneyTracker.Api\MoneyTracker.Api.csproj" />
-    <ProjectReference Include="..\MoneyTracker.Data.MigrationService\MoneyTracker.Data.MigrationService.csproj" />
-    <ProjectReference Include="..\MoneyTracker.ReconciliationWorker\MoneyTracker.ReconciliationWorker.csproj" />
+    <PackageReference Include="MessagePack" Version="2.5.315" />
+    <PackageReference Include="Microsoft.Bcl.Cryptography" Version="11.0.1" />
+    <PackageReference Include="YamlDotNet" Version="18.1.2" />
+    <PackageReference Include="System.Security.Cryptography.Pkcs" Version="11.0.1" />
   </ItemGroup>
 
 </Project>

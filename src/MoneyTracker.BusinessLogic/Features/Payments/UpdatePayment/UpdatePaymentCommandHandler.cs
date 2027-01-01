@@ -4,6 +4,7 @@ using MoneyTracker.BusinessLogic.Common.Exceptions;
 using MoneyTracker.BusinessLogic.Common.Handlers;
 using MoneyTracker.Data;
 using MoneyTracker.Data.EntityFramework;
+using MoneyTracker.BusinessLogic.Common.Localization;
 
 namespace MoneyTracker.BusinessLogic.Features.Payments.UpdatePayment;
 
@@ -24,7 +25,7 @@ public class UpdatePaymentCommandHandler(
         var payment = await dbContext.Payments.FindAsync(
             new object[] { request.PaymentId }, cancellationToken: cancellationToken);
         if (payment == null)
-            throw new EntityNotFoundException($"Payment with id {request.PaymentId} not found");
+            throw new EntityNotFoundException(LocalizedMessage.Of("PaymentNotFound", request.PaymentId));
 
         if (!string.IsNullOrWhiteSpace(request.Description))
         {
@@ -38,7 +39,7 @@ public class UpdatePaymentCommandHandler(
             var categoryExists = await dbContext.PaymentCategories.AnyAsync(
                 category => category.Id == request.PaymentCategoryId.Value, cancellationToken);
             if (!categoryExists)
-                throw new EntityNotFoundException($"PaymentCategory with id {request.PaymentCategoryId.Value} not found");
+                throw new EntityNotFoundException(LocalizedMessage.Of("PaymentCategoryIdNotFound", request.PaymentCategoryId.Value));
             payment.PaymentCategoryId = request.PaymentCategoryId.Value;
         }
 

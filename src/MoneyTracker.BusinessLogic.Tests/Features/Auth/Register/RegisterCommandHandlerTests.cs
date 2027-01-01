@@ -1,3 +1,4 @@
+using MoneyTracker.BusinessLogic.Common.Exceptions;
 using FluentValidation;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
@@ -45,7 +46,7 @@ public class RegisterCommandHandlerTests
     }
 
     [Fact]
-    public async Task Handle_RegistrationDisabled_ThrowsUnauthorizedAccessException()
+    public async Task Handle_RegistrationDisabled_ThrowsForbiddenException()
     {
         // Arrange
         using var db = CreateDbContext();
@@ -53,7 +54,7 @@ public class RegisterCommandHandlerTests
         var command = new RegisterCommand { Username = "testuser", Password = "password123" };
 
         // Act & Assert
-        var exception = await Assert.ThrowsAsync<UnauthorizedAccessException>(
+        var exception = await Assert.ThrowsAsync<ForbiddenException>(
             () => handler.Handle(command, CancellationToken.None));
 
         Assert.Equal("Registration is currently disabled.", exception.Message);
@@ -73,7 +74,7 @@ public class RegisterCommandHandlerTests
     }
 
     [Fact]
-    public async Task Handle_UsernameTaken_ThrowsValidationException()
+    public async Task Handle_UsernameTaken_ThrowsConflictException()
     {
         // Arrange
         using var db = CreateDbContext();
@@ -83,13 +84,13 @@ public class RegisterCommandHandlerTests
             Username = "testuser",
             PasswordHash = "hashedpassword"
         });
-        await db.SaveChangesAsync();
+        await db.SaveChangesAsync(TestContext.Current.CancellationToken);
 
         var handler = CreateHandler(db);
         var command = new RegisterCommand { Username = "testuser", Password = "StrongPass#123" };
 
         // Act & Assert
-        var exception = await Assert.ThrowsAsync<ValidationException>(
+        var exception = await Assert.ThrowsAsync<ConflictException>(
             () => handler.Handle(command, CancellationToken.None));
 
         Assert.Equal("Username is already taken.", exception.Message);
@@ -111,7 +112,7 @@ public class RegisterCommandHandlerTests
         Assert.NotEmpty(result.Token);
         Assert.NotEmpty(result.RefreshToken);
 
-        var savedUser = await db.Users.FirstOrDefaultAsync(u => u.Username == "newuser");
+        var savedUser = await db.Users.FirstOrDefaultAsync(u => u.Username == "newuser", cancellationToken: TestContext.Current.CancellationToken);
         Assert.NotNull(savedUser);
         Assert.Equal("newuser", savedUser.Username);
         Assert.Equal("hashed_StrongPass#123", savedUser.PasswordHash);

@@ -36,6 +36,7 @@ public class HelperTests
         var tokenString = (string)method!.Invoke(null, [user, options])!;
         var jwt = new JwtSecurityTokenHandler().ReadJwtToken(tokenString);
 
+        Assert.Equal(user.SecurityStamp.ToString(), jwt.Claims.Single(c => c.Type == "sstamp").Value);
         Assert.Equal("issuer-test", jwt.Issuer);
         Assert.Equal("audience-test", jwt.Audiences.Single());
         Assert.Equal("john", jwt.Claims.First(c => c.Type == ClaimTypes.Name).Value);

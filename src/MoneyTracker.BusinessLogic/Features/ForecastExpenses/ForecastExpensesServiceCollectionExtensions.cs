@@ -9,6 +9,8 @@ using MoneyTracker.BusinessLogic.Features.ForecastExpenses.GetForecastExpenseRow
 using MoneyTracker.BusinessLogic.Features.ForecastExpenses.GetPendingForecastExpenseOccurrences;
 using MoneyTracker.BusinessLogic.Features.ForecastExpenses.UpdateForecastExpenseDefinition;
 using MoneyTracker.BusinessLogic.Features.ForecastExpenses.UpdateForecastExpenseDefinitionAndSynchronize;
+using MoneyTracker.BusinessLogic.Features.ForecastExpenses.ReopenForecastExpenseOccurrence;
+using MoneyTracker.BusinessLogic.Features.ForecastExpenses.RestoreForecastExpenseDefinition;
 
 namespace MoneyTracker.BusinessLogic.Features.ForecastExpenses;
 
@@ -23,6 +25,8 @@ internal static class ForecastExpensesServiceCollectionExtensions
         services = DeleteForecastExpenseDefinitionRegistration.RegisterServices(services);
         services = DeleteForecastExpenseDefinitionAndSynchronizeRegistration.RegisterServices(services);
         services = DiscardForecastExpenseOccurrenceRegistration.RegisterServices(services);
+        services = ReopenForecastExpenseOccurrenceRegistration.RegisterServices(services);
+        services = RestoreForecastExpenseDefinitionRegistration.RegisterServices(services);
         services = GetForecastExpenseDefinitionsRegistration.RegisterServices(services);
         services = GetForecastExpenseRowsRegistration.RegisterServices(services);
         services = GetPendingForecastExpenseOccurrencesRegistration.RegisterServices(services);

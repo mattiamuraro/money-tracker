@@ -14,7 +14,7 @@ public class CreateForecastIncomeDefinitionCommandHandlerTests
             .Options, null);
 
     private static CreateForecastIncomeDefinitionCommandHandler CreateHandler(MoneyTrackerDbContext db) =>
-        new(new CreateForecastIncomeDefinitionCommandValidator(), db);
+        new(new CreateForecastIncomeDefinitionCommandValidator(), db, TimeProvider.System);
 
     private static async Task<Guid> SeedRecurrenceRuleTypeAsync(MoneyTrackerDbContext db)
     {
@@ -45,7 +45,7 @@ public class CreateForecastIncomeDefinitionCommandHandlerTests
 
         // Assert
         Assert.NotEqual(Guid.Empty, result);
-        var income = await db.ForecastIncomes.FirstOrDefaultAsync(x => x.Id == result);
+        var income = await db.ForecastIncomes.FirstOrDefaultAsync(x => x.Id == result, cancellationToken: TestContext.Current.CancellationToken);
         Assert.NotNull(income);
         Assert.Equal("Salary", income.Description);
         Assert.Equal(2000m, income.Amount);
@@ -74,7 +74,7 @@ public class CreateForecastIncomeDefinitionCommandHandlerTests
         // Assert
         var occurrences = await db.ForecastOccurrences
             .Where(x => x.ForecastDefinitionId == result)
-            .ToListAsync();
+            .ToListAsync(cancellationToken: TestContext.Current.CancellationToken);
         Assert.All(occurrences, o =>
         {
             Assert.True(o.IsIncome);

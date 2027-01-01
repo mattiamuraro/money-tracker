@@ -3,6 +3,7 @@ using MoneyTracker.BusinessLogic.Common.Exceptions;
 using MoneyTracker.BusinessLogic.Common.Handlers;
 using MoneyTracker.Data;
 using MoneyTracker.Data.EntityFramework;
+using MoneyTracker.BusinessLogic.Common.Localization;
 
 namespace MoneyTracker.BusinessLogic.Features.ForecastIncomes.DiscardForecastIncomeOccurrence;
 
@@ -15,10 +16,10 @@ public class DiscardForecastIncomeOccurrenceCommandHandler(MoneyTrackerDbContext
             .FirstOrDefaultAsync(x => x.Id == request.Id && x.IsIncome, cancellationToken);
 
         if (occurrence is null)
-            throw new EntityNotFoundException($"Forecast income occurrence with id {request.Id} not found.");
+            throw new EntityNotFoundException(LocalizedMessage.Of("ForecastIncomeOccurrenceNotFound", request.Id));
 
         if (occurrence.ForecastOccurrenceStatusId != ForecastOccurrenceStatus.PendingId)
-            throw new ConflictException("Only pending forecast occurrences can be discarded.");
+            throw new ConflictException(LocalizedMessage.Of("OnlyPendingOccurrencesCanBeDiscarded"));
 
         occurrence.ForecastOccurrenceStatusId = ForecastOccurrenceStatus.SkippedId;
         occurrence.ValidatedAt = null;

@@ -1,7 +1,10 @@
+using MoneyTracker.BusinessLogic.Common.Time;
 using Microsoft.AspNetCore.Mvc;
 using MoneyTracker.Api.Endpoints.ForecastExpenses.Contracts;
 using MoneyTracker.Api.ExtensionMethods;
 using MoneyTracker.BusinessLogic.Common.Handlers;
+using MoneyTracker.BusinessLogic.Features.ForecastExpenses.ReopenForecastExpenseOccurrence;
+using MoneyTracker.BusinessLogic.Features.ForecastExpenses.RestoreForecastExpenseDefinition;
 using MoneyTracker.BusinessLogic.Features.ForecastExpenses.CreateForecastExpenseDefinition;
 using MoneyTracker.BusinessLogic.Features.ForecastExpenses.CreateForecastExpenseDefinitionAndSynchronize;
 using MoneyTracker.BusinessLogic.Features.ForecastExpenses.DeleteForecastExpenseDefinitionAndSynchronize;
@@ -11,7 +14,6 @@ using MoneyTracker.BusinessLogic.Features.ForecastExpenses.GetForecastExpenseRow
 using MoneyTracker.BusinessLogic.Features.ForecastExpenses.GetPendingForecastExpenseOccurrences;
 using MoneyTracker.BusinessLogic.Features.ForecastExpenses.UpdateForecastExpenseDefinition;
 using MoneyTracker.BusinessLogic.Features.ForecastExpenses.UpdateForecastExpenseDefinitionAndSynchronize;
-
 namespace MoneyTracker.Api.Endpoints.ForecastExpenses;
 
 public static class ForecastExpenseEndpoints
@@ -23,11 +25,12 @@ public static class ForecastExpenseEndpoints
 
         group.MapGet("/", static async (
                 [FromServices] IHandler<GetForecastExpenseRowsQuery, List<ForecastExpenseDto>> getForecastRowsHandler,
+                [FromServices] TimeProvider timeProvider,
                 [FromQuery] DateOnly? startDate,
                 [FromQuery] DateOnly? endDate,
                 CancellationToken cancellationToken) =>
             {
-                var query = CreateGetForecastExpenseRowsQuery(startDate, endDate);
+                var query = CreateGetForecastExpenseRowsQuery(startDate, endDate, timeProvider);
                 var forecasts = await getForecastRowsHandler.Handle(query, cancellationToken);
                 var response = forecasts.Select(static forecast => new ForecastExpenseRowResponse
                 {
@@ -194,13 +197,47 @@ public static class ForecastExpenseEndpoints
             .ProducesProblem(StatusCodes.Status400BadRequest)
             .ProducesProblem(StatusCodes.Status500InternalServerError);
 
+        group.MapPost("/occurrences/{id:guid}/reopen", static async (
+                [FromServices] IHandler<ReopenForecastExpenseOccurrenceCommand> handler,
+                Guid id,
+                CancellationToken cancellationToken) =>
+            {
+                await handler.Handle(new ReopenForecastExpenseOccurrenceCommand(id), cancellationToken);
+
+                return Results.NoContent();
+            })
+            .RequireWriteAccess()
+            .WithName("ReopenForecastExpenseOccurrence")
+            .WithDescription("Moves a discarded forecast expense occurrence back to pending (undo)")
+            .Produces(StatusCodes.Status204NoContent)
+            .ProducesProblem(StatusCodes.Status404NotFound)
+            .ProducesProblem(StatusCodes.Status409Conflict)
+            .ProducesProblem(StatusCodes.Status500InternalServerError);
+
+        group.MapPost("/definitions/{id:guid}/restore", static async (
+                [FromServices] IHandler<RestoreForecastExpenseDefinitionCommand> handler,
+                Guid id,
+                CancellationToken cancellationToken) =>
+            {
+                await handler.Handle(new RestoreForecastExpenseDefinitionCommand(id), cancellationToken);
+
+                return Results.NoContent();
+            })
+            .RequireWriteAccess()
+            .WithName("RestoreForecastExpenseDefinition")
+            .WithDescription("Restores a deleted forecast expense definition and its pending occurrences (undo)")
+            .Produces(StatusCodes.Status204NoContent)
+            .ProducesProblem(StatusCodes.Status404NotFound)
+            .ProducesProblem(StatusCodes.Status500InternalServerError);
+
         return app;
     }
 
-    private static GetForecastExpenseRowsQuery CreateGetForecastExpenseRowsQuery(DateOnly? startDate, DateOnly? endDate)
+    private static GetForecastExpenseRowsQuery CreateGetForecastExpenseRowsQuery(DateOnly? startDate, DateOnly? endDate, TimeProvider timeProvider)
     {
-        var start = startDate ?? DateOnly.FromDateTime(DateTime.Today);
-        var end = endDate ?? DateOnly.FromDateTime(DateTime.Today.AddMonths(1));
+        var today = timeProvider.GetLocalToday();
+        var start = startDate ?? today;
+        var end = endDate ?? today.AddMonths(1);
 
         return new GetForecastExpenseRowsQuery(start, end);
     }

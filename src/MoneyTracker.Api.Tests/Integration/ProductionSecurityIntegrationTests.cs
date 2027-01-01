@@ -117,7 +117,7 @@ public sealed class ProductionSecurityIntegrationTests : IDisposable
             AllowAutoRedirect = false
         });
 
-        var response = await client.GetAsync("/api/v1/auth/config");
+        var response = await client.GetAsync("/api/v1/auth/config", TestContext.Current.CancellationToken);
 
         // TestServer serves plain HTTP; UseHttpsRedirection issues a 307 to the https scheme
         Assert.Equal(HttpStatusCode.TemporaryRedirect, response.StatusCode);
@@ -132,7 +132,7 @@ public sealed class ProductionSecurityIntegrationTests : IDisposable
     public async Task CspHeader_IsProperlyConfigured()
     {
         // Act
-        var response = await _client.GetAsync("/api/v1/auth/config");
+        var response = await _client.GetAsync("/api/v1/auth/config", TestContext.Current.CancellationToken);
 
         // Assert
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
@@ -153,7 +153,7 @@ public sealed class ProductionSecurityIntegrationTests : IDisposable
     public async Task XContentTypeOptionsHeader_PreventsSniffing()
     {
         // Act
-        var response = await _client.GetAsync("/api/v1/auth/config");
+        var response = await _client.GetAsync("/api/v1/auth/config", TestContext.Current.CancellationToken);
 
         // Assert
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
@@ -171,7 +171,7 @@ public sealed class ProductionSecurityIntegrationTests : IDisposable
     public async Task XFrameOptionsHeader_PreventsClickjacking()
     {
         // Act
-        var response = await _client.GetAsync("/api/v1/auth/config");
+        var response = await _client.GetAsync("/api/v1/auth/config", TestContext.Current.CancellationToken);
 
         // Assert
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
@@ -191,7 +191,7 @@ public sealed class ProductionSecurityIntegrationTests : IDisposable
     public async Task ReferrerPolicyHeader_RestrictsReferrerLeakage()
     {
         // Act
-        var response = await _client.GetAsync("/api/v1/auth/config");
+        var response = await _client.GetAsync("/api/v1/auth/config", TestContext.Current.CancellationToken);
 
         // Assert
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
@@ -210,7 +210,7 @@ public sealed class ProductionSecurityIntegrationTests : IDisposable
     public async Task PermissionsPolicyHeader_RestrictsDangerousApis()
     {
         // Act
-        var response = await _client.GetAsync("/api/v1/auth/config");
+        var response = await _client.GetAsync("/api/v1/auth/config", TestContext.Current.CancellationToken);
 
         // Assert
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
@@ -232,15 +232,14 @@ public sealed class ProductionSecurityIntegrationTests : IDisposable
     public async Task ProductionErrorResponse_DoesNotIncludeStackTrace()
     {
         // Act – attempt invalid JSON
-        var response = await _client.PostAsync("/api/v1/auth/login",
-            new StringContent("{invalid}", System.Text.Encoding.UTF8, "application/json"));
+        var response = await _client.PostAsync("/api/v1/auth/login", new StringContent("{invalid}", System.Text.Encoding.UTF8, "application/json"), TestContext.Current.CancellationToken);
 
         // Assert – should return error, but no stack trace
         Assert.True(response.StatusCode == HttpStatusCode.BadRequest || 
                    response.StatusCode == HttpStatusCode.InternalServerError,
                    $"Expected error, got {response.StatusCode}");
 
-        var responseBody = await response.Content.ReadAsStringAsync();
+        var responseBody = await response.Content.ReadAsStringAsync(TestContext.Current.CancellationToken);
         Assert.DoesNotContain("at ", responseBody); // Stack trace line pattern
         Assert.DoesNotContain("StackTrace", responseBody, StringComparison.OrdinalIgnoreCase);
     }
@@ -253,7 +252,7 @@ public sealed class ProductionSecurityIntegrationTests : IDisposable
     {
         // In test environment, we verify the middleware is configured
         // Real HTTPS enforcement is validated at deployment time
-        var response = await _client.GetAsync("/api/v1/auth/config");
+        var response = await _client.GetAsync("/api/v1/auth/config", TestContext.Current.CancellationToken);
         Assert.True(response.StatusCode == HttpStatusCode.OK || 
                    response.StatusCode == HttpStatusCode.TemporaryRedirect,
                    "Request should succeed or redirect to HTTPS");
@@ -266,8 +265,7 @@ public sealed class ProductionSecurityIntegrationTests : IDisposable
     public async Task AuthEndpoints_ReturnNoCacheHeaders()
     {
         // Act
-        var response = await _client.PostAsync("/api/v1/auth/login",
-            JsonContent.Create(new { username = "test@test.com", password = "TestPassword123" }));
+        var response = await _client.PostAsync("/api/v1/auth/login", JsonContent.Create(new { username = "test@test.com", password = "TestPassword123" }), TestContext.Current.CancellationToken);
 
         // Assert – expect either success or auth error, but should handle headers
         Assert.True(response.StatusCode == HttpStatusCode.OK || 
@@ -277,7 +275,7 @@ public sealed class ProductionSecurityIntegrationTests : IDisposable
 
         // In test environment, headers may not be strictly enforced
         // This test documents the expected behavior
-        var hasResponse = !string.IsNullOrEmpty(await response.Content.ReadAsStringAsync());
+        var hasResponse = !string.IsNullOrEmpty(await response.Content.ReadAsStringAsync(TestContext.Current.CancellationToken));
         Assert.True(hasResponse);
     }
 
@@ -297,12 +295,11 @@ public sealed class ProductionSecurityIntegrationTests : IDisposable
             var user = new User { Id = Guid.NewGuid(), Username = username };
             user.PasswordHash = new PasswordHasher<User>().HashPassword(user, password);
             db.Users.Add(user);
-            await db.SaveChangesAsync();
+            await db.SaveChangesAsync(TestContext.Current.CancellationToken);
         }
 
         // Act
-        var response = await _client.PostAsync("/api/v1/auth/login",
-            JsonContent.Create(new { username, password }));
+        var response = await _client.PostAsync("/api/v1/auth/login", JsonContent.Create(new { username, password }), TestContext.Current.CancellationToken);
 
         // Assert – successful login must return Cache-Control: no-store
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
@@ -320,7 +317,7 @@ public sealed class ProductionSecurityIntegrationTests : IDisposable
     public async Task Response_DoesNotDiscloseSoftwareVersion_ViaServerHeader()
     {
         // Act
-        var response = await _client.GetAsync("/api/v1/auth/config");
+        var response = await _client.GetAsync("/api/v1/auth/config", TestContext.Current.CancellationToken);
 
         // Assert – either no Server header, or it must not expose Kestrel/ASP.NET version strings
         if (response.Headers.TryGetValues("Server", out var serverValues))
@@ -338,8 +335,7 @@ public sealed class ProductionSecurityIntegrationTests : IDisposable
     public async Task ErrorResponse_HasCorrectContentType()
     {
         // Act – trigger a validation error
-        var response = await _client.PostAsync("/api/v1/auth/login",
-            JsonContent.Create(new { username = "", password = "" }));
+        var response = await _client.PostAsync("/api/v1/auth/login", JsonContent.Create(new { username = "", password = "" }), TestContext.Current.CancellationToken);
 
         // Assert
         Assert.True(response.StatusCode == HttpStatusCode.BadRequest ||
@@ -359,7 +355,7 @@ public sealed class ProductionSecurityIntegrationTests : IDisposable
     public async Task SecurityHeaders_AreConsistentAcrossEndpoints(string endpoint)
     {
         // Act
-        var response = await _client.GetAsync(endpoint);
+        var response = await _client.GetAsync(endpoint, TestContext.Current.CancellationToken);
 
         // Assert – both success and error endpoints should have security headers
         Assert.True(response.Headers.Contains("X-Content-Type-Options"));
@@ -380,7 +376,7 @@ public sealed class ProductionSecurityIntegrationTests : IDisposable
         request.Headers.Add("Origin", "https://evil.com");
         request.Headers.Add("Access-Control-Request-Method", "POST");
 
-        var response = await _client.SendAsync(request);
+        var response = await _client.SendAsync(request, TestContext.Current.CancellationToken);
 
         // Assert – no ACAO header means the origin was not allowed
         Assert.False(response.Headers.Contains("Access-Control-Allow-Origin"),
@@ -397,7 +393,7 @@ public sealed class ProductionSecurityIntegrationTests : IDisposable
         var request = new HttpRequestMessage(HttpMethod.Get, "/api/v1/auth/config");
         request.Headers.Add("Origin", "https://attacker.example.com");
 
-        var response = await _client.SendAsync(request);
+        var response = await _client.SendAsync(request, TestContext.Current.CancellationToken);
 
         // Assert
         Assert.False(response.Headers.Contains("Access-Control-Allow-Origin"),
@@ -462,7 +458,7 @@ public sealed class ProductionSecurityIntegrationTests : IDisposable
         var request = new HttpRequestMessage(HttpMethod.Get, "/api/v1/auth/config");
         request.Headers.Add("Origin", allowedOrigin);
 
-        var response = await client.SendAsync(request);
+        var response = await client.SendAsync(request, TestContext.Current.CancellationToken);
 
         Assert.True(response.Headers.Contains("Access-Control-Allow-Origin"),
             $"Configured allowed origin '{allowedOrigin}' must receive Access-Control-Allow-Origin in Production");

@@ -41,7 +41,7 @@ public class GetIncomeByIdQueryHandlerTests
             ForecastOccurrenceId = null
         };
         dbContext.Incomes.Add(income);
-        await dbContext.SaveChangesAsync();
+        await dbContext.SaveChangesAsync(TestContext.Current.CancellationToken);
 
         var handler = new GetIncomeByIdQueryHandler(dbContext);
         var query = new GetIncomeByIdQuery(incomeId);
@@ -88,7 +88,7 @@ public class GetIncomeByIdQueryHandlerTests
             ForecastOccurrence = forecastOccurrence
         };
         dbContext.Incomes.Add(income);
-        await dbContext.SaveChangesAsync();
+        await dbContext.SaveChangesAsync(TestContext.Current.CancellationToken);
 
         var handler = new GetIncomeByIdQueryHandler(dbContext);
         var query = new GetIncomeByIdQuery(incomeId);
@@ -152,7 +152,7 @@ public class GetIncomeByIdQueryHandlerTests
             ForecastOccurrenceId = Guid.NewGuid()
         };
         dbContext.Incomes.Add(income);
-        await dbContext.SaveChangesAsync();
+        await dbContext.SaveChangesAsync(TestContext.Current.CancellationToken);
 
         var handler = new GetIncomeByIdQueryHandler(dbContext);
         var query = new GetIncomeByIdQuery(incomeId);
@@ -183,7 +183,7 @@ public class GetIncomeByIdQueryHandlerTests
             IsDeleted = true
         };
         dbContext.Incomes.Add(income);
-        await dbContext.SaveChangesAsync();
+        await dbContext.SaveChangesAsync(TestContext.Current.CancellationToken);
 
         var handler = new GetIncomeByIdQueryHandler(dbContext);
         var query = new GetIncomeByIdQuery(incomeId);

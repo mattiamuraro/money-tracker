@@ -4,23 +4,25 @@ var sqlDatabse = builder.AddSqlServer("moneytracker-sqlserver")
                      .WithDataVolume("moneyTrackerSqlDataVolume")
                      .AddDatabase("moneytacker-db");
 
-var migrationService = builder.AddProject<Projects.MoneyTracker_Data_MigrationService>("moneytracker-data-migrationservice")
+var migrationService = builder.AddDotnetProject("moneytracker-data-migrationservice", "../MoneyTracker.Data.MigrationService/MoneyTracker.Data.MigrationService.csproj")
                             .WithReference(sqlDatabse)
                             .WaitFor(sqlDatabse);
 
-var api = builder.AddProject<Projects.MoneyTracker_Api>("moneytracker-api")
+var api = builder.AddDotnetProject("moneytracker-api", "../MoneyTracker.Api/MoneyTracker.Api.csproj")
                  .WithReference(sqlDatabse)
                  .WithHttpHealthCheck("/health")
                  .WaitFor(migrationService);
 
-var reconciliationWorker = builder.AddProject<Projects.MoneyTracker_ReconciliationWorker>("moneytracker-reconciliation-worker")
+var reconciliationWorker = builder.AddDotnetProject("moneytracker-reconciliation-worker", "../MoneyTracker.ReconciliationWorker/MoneyTracker.ReconciliationWorker.csproj")
        .WithReference(sqlDatabse)
        .WaitFor(migrationService);
 
 var frontend = builder.AddExecutable("moneytracker-frontend", "node", "../MoneyTracker.Frontend", "./start.mjs")
                       .WithReference(api)
                       .WithEnvironment("MONEYTRACKER_API_URL", api.GetEndpoint("https"))
-                      .WithHttpEndpoint(env: "PORT")
+                      // Fixed public port: the browser keys localStorage (language, theme, login)
+                      // by origin, so a random port per run would reset the user's preferences.
+                      .WithHttpEndpoint(port: 58100, env: "PORT")
                       .WithExternalHttpEndpoints()
                       .WaitFor(api);
 

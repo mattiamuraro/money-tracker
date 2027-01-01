@@ -1,4 +1,5 @@
-import { Routes } from '@angular/router';
+import { inject } from '@angular/core';
+import { Router, Routes } from '@angular/router';
 import { authGuard } from './auth/auth.guard';
 
 export const routes: Routes = [
@@ -14,7 +15,7 @@ export const routes: Routes = [
     canActivate: [authGuard],
   },
   {
-    path: 'payments',
+    path: 'transactions',
     loadComponent: () =>
       import('./features/payments/payments-page.component').then((m) => m.PaymentsPageComponent),
     canActivate: [authGuard],
@@ -26,12 +27,42 @@ export const routes: Routes = [
     canActivate: [authGuard],
   },
   {
-    path: 'admin/categories',
+    path: 'net-worth',
     loadComponent: () =>
-      import('./features/categories/admin-categories-page.component').then(
-        (m) => m.AdminCategoriesPageComponent
+      import('./features/accounts/accounts-page.component').then((m) => m.AccountsPageComponent),
+    canActivate: [authGuard],
+  },
+  {
+    path: 'receivables',
+    loadComponent: () =>
+      import('./features/receivables/receivables-page.component').then(
+        (m) => m.ReceivablesPageComponent,
       ),
     canActivate: [authGuard],
   },
+  {
+    path: 'investments',
+    loadComponent: () =>
+      import('./features/investments/investments-page.component').then(
+        (m) => m.InvestmentsPageComponent,
+      ),
+    canActivate: [authGuard],
+  },
+  {
+    path: 'categories',
+    loadComponent: () =>
+      import('./features/categories/admin-categories-page.component').then(
+        (m) => m.AdminCategoriesPageComponent,
+      ),
+    canActivate: [authGuard],
+  },
+  // Old URLs, kept so bookmarks keep working.
+  {
+    path: 'import',
+    redirectTo: () =>
+      inject(Router).createUrlTree(['/transactions'], { queryParams: { tab: 'import' } }),
+  },
+  { path: 'payments', redirectTo: 'transactions' },
+  { path: 'admin/categories', redirectTo: 'categories' },
   { path: '**', redirectTo: '' },
 ];
