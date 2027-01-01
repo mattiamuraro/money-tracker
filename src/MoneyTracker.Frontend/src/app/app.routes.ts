@@ -1,4 +1,5 @@
-import { Routes } from '@angular/router';
+import { inject } from '@angular/core';
+import { Router, Routes } from '@angular/router';
 import { authGuard } from './auth/auth.guard';
 
 export const routes: Routes = [
@@ -55,13 +56,12 @@ export const routes: Routes = [
       ),
     canActivate: [authGuard],
   },
+  // Old URLs, kept so bookmarks keep working.
   {
     path: 'import',
-    loadComponent: () =>
-      import('./features/import/import-page.component').then((m) => m.ImportPageComponent),
-    canActivate: [authGuard],
+    redirectTo: () =>
+      inject(Router).createUrlTree(['/transactions'], { queryParams: { tab: 'import' } }),
   },
-  // Old URLs, kept so bookmarks keep working.
   { path: 'payments', redirectTo: 'transactions' },
   { path: 'admin/categories', redirectTo: 'categories' },
   { path: '**', redirectTo: '' },

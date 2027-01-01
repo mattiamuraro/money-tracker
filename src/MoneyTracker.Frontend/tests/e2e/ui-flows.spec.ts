@@ -251,11 +251,29 @@ test.describe('UI flows (mocked API)', () => {
     await expect(page.getByRole('heading', { name: 'Your month at a glance' })).toBeVisible();
   });
 
+  test('import is a tab of transactions, also reached from the old /import URL', async ({
+    page,
+  }) => {
+    await installMockApi(page);
+    await page.goto('/import');
+    await expect(page).toHaveURL(/\/transactions\?tab=import$/);
+    await expect(page.getByRole('tab', { name: 'Import' })).toHaveAttribute(
+      'aria-selected',
+      'true',
+    );
+    await expect(page.getByRole('heading', { name: 'Import history' })).toBeVisible();
+    await expect(page.getByRole('navigation').getByRole('link', { name: 'Import' })).toHaveCount(0);
+
+    await page.getByRole('tab', { name: 'Payments' }).click();
+    await page.getByRole('tab', { name: 'Import' }).click();
+    await expect(page.getByTestId('import-file-input')).toBeAttached();
+  });
+
   test('history import previews the file and imports only when every row is valid', async ({
     page,
   }) => {
     const api = await installMockApi(page);
-    await page.goto('/import');
+    await page.goto('/transactions?tab=import');
     const fileInput = page.getByTestId('import-file-input');
     const confirm = page.getByTestId('import-confirm');
 
@@ -291,7 +309,7 @@ test.describe('UI flows (mocked API)', () => {
     page,
   }) => {
     const api = await installMockApi(page);
-    await page.goto('/import');
+    await page.goto('/transactions?tab=import');
 
     await page.getByTestId('import-file-input').setInputFiles({
       name: 'storico-mensile.xlsx',
@@ -329,7 +347,7 @@ test.describe('UI flows (mocked API)', () => {
     page,
   }) => {
     const api = await installMockApi(page);
-    await page.goto('/import');
+    await page.goto('/transactions?tab=import');
 
     await page.getByTestId('import-file-input').setInputFiles({
       name: 'history.xlsx',
@@ -376,7 +394,7 @@ test.describe('UI flows (mocked API)', () => {
     page,
   }) => {
     const api = await installMockApi(page);
-    await page.goto('/import');
+    await page.goto('/transactions?tab=import');
     const confirm = page.getByTestId('import-confirm');
 
     await page.getByTestId('import-file-input').setInputFiles({
@@ -435,7 +453,7 @@ test.describe('UI flows (mocked API)', () => {
     page,
   }) => {
     await installMockApi(page);
-    await page.goto('/import');
+    await page.goto('/transactions?tab=import');
     const confirm = page.getByTestId('import-confirm');
 
     await page.getByTestId('import-file-input').setInputFiles({
@@ -462,7 +480,13 @@ test.describe('UI flows (mocked API)', () => {
   test('mobile layout has no horizontal overflow', async ({ page }) => {
     await page.setViewportSize({ width: 390, height: 844 });
     await installMockApi(page);
-    for (const url of ['/', '/transactions', '/forecasts', '/categories', '/import']) {
+    for (const url of [
+      '/',
+      '/transactions',
+      '/forecasts',
+      '/categories',
+      '/transactions?tab=import',
+    ]) {
       await page.goto(url);
       await page.waitForLoadState('networkidle');
       const overflow = await page.evaluate(

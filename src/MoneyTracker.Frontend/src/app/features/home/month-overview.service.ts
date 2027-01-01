@@ -4,6 +4,8 @@ import { I18nService } from '../../i18n/i18n.service';
 import { ForecastOccurrenceRow } from '../forecasts/forecast.models';
 import { IncomeFacadeService } from '../incomes/income-facade.service';
 import { PaymentFacadeService } from '../payments/payment-facade.service';
+import { BudgetFacadeService } from '../forecasts/budgets/budget-facade.service';
+import { isBudgetMonthOpen, remainingBudgetReserve } from '../forecasts/budgets/budget-reserve';
 
 export interface PendingItem {
   occurrence: ForecastOccurrenceRow;
@@ -32,11 +34,13 @@ export const UPCOMING_DAYS = 7;
  * Month-level figures shared by the overview and the transactions page.
  * "Actual" values are recorded transactions; "pending" values are forecast occurrences
  * not yet recorded or discarded. Payments and incomes always share the selected month.
+ * "Budget reserve" is what is left of the monthly budgets: generic spending still expected.
  */
 @Injectable({ providedIn: 'root' })
 export class MonthOverviewService {
   private readonly payments = inject(PaymentFacadeService);
   private readonly incomes = inject(IncomeFacadeService);
+  private readonly budgets = inject(BudgetFacadeService);
   private readonly api = inject(MoneyTrackerApiService);
   private readonly i18n = inject(I18nService);
 
@@ -54,10 +58,20 @@ export class MonthOverviewService {
   readonly pendingIncome = computed(() => sum(this.incomes.incomeOccurrences()));
   readonly actualExpenses = computed(() => sum(this.payments.payments()));
   readonly pendingExpenses = computed(() => sum(this.payments.paymentOccurrences()));
+  /** Left of the budgets in the selected month (eroded by its payments); 0 once the month is over. */
+  readonly budgetReserve = computed(() =>
+    isBudgetMonthOpen(this.month())
+      ? remainingBudgetReserve(this.budgets.budgets(), this.payments.payments())
+      : 0,
+  );
   readonly actualNet = computed(() => this.actualIncome() - this.actualExpenses());
   readonly projectedNet = computed(
     () =>
-      this.actualIncome() + this.pendingIncome() - this.actualExpenses() - this.pendingExpenses(),
+      this.actualIncome() +
+      this.pendingIncome() -
+      this.actualExpenses() -
+      this.pendingExpenses() -
+      this.budgetReserve(),
   );
 
   readonly pendingItems = computed<PendingItem[]>(() => {

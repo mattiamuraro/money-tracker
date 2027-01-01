@@ -70,7 +70,6 @@ export const en = {
   'nav.transactions': 'Transactions',
   'nav.forecasts': 'Forecasts',
   'nav.categories': 'Categories',
-  'nav.import': 'Import',
   'nav.toLight': 'Switch to light mode',
   'nav.toDark': 'Switch to dark mode',
   'nav.refresh': 'Refresh data',
@@ -115,9 +114,11 @@ export const en = {
   'overview.incomeExpected': '+ {amount} expected',
   'overview.nothingExpected': 'Nothing else expected',
   'overview.expensesPending': '+ {amount} still pending',
+  'overview.expensesPendingWithBudgets': '+ {amount} pending, + {budget} left in budgets',
+  'overview.budgetsLeft': '+ {amount} left in budgets',
   'overview.noPendingExpenses': 'No pending expenses',
   'overview.netHint': 'Recorded income minus expenses',
-  'overview.projectedHint': 'If every pending forecast happens',
+  'overview.projectedHint': 'If every pending forecast happens and the budgets are spent',
   'overview.projectedInline': 'Projected month end: {amount}',
   'overview.spendingTitle': 'Spending by category',
   'overview.spendingHint': 'Recorded payments, plus pending forecasts (striped)',
@@ -147,6 +148,7 @@ export const en = {
   'transactions.tabsAria': 'Transaction type',
   'transactions.tabPayments': 'Payments',
   'transactions.tabIncomes': 'Incomes',
+  'transactions.tabImport': 'Import',
   'transactions.emptyHint': 'Add one with the form, or set up recurring items in',
 
   'payments.formEdit': 'Edit payment',
@@ -343,7 +345,6 @@ export const en = {
   'categories.restoreFailed': 'Unable to restore the category.',
 
   // ── Import ──
-  'import.eyebrow': 'Data',
   'import.title': 'Import history',
   'import.subtitle': 'Bring in past payments and incomes from an Excel file.',
   'import.step1Title': '1. Prepare the file',
@@ -461,7 +462,7 @@ export const en = {
   'import.doneText': '{expenses} expenses and {incomes} incomes imported.',
   'import.doneSkipped': '{count} rows skipped.',
   'import.doneCategories': 'New categories: {names}.',
-  'import.goToTransactions': 'Go to transactions',
+  'import.goToTransactions': 'Show payments',
   'import.importAnother': 'Import another file',
 
   // ── Login ──

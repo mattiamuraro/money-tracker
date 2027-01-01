@@ -1,11 +1,10 @@
-<main class="content-stack">
-  <header class="page-header">
+<div class="content-stack">
+  <div class="card-heading">
     <div>
-      <p class="eyebrow">{{ 'import.eyebrow' | t }}</p>
-      <h1 class="page-title">{{ 'import.title' | t }}</h1>
-      <p class="muted-copy page-subtitle">{{ 'import.subtitle' | t }}</p>
+      <h2 class="card-title">{{ 'import.title' | t }}</h2>
+      <p class="muted-copy">{{ 'import.subtitle' | t }}</p>
     </div>
-  </header>
+  </div>
 
   @if (facade.result(); as result) {
     <section class="callout callout-info import-done" role="status">
@@ -39,7 +38,9 @@
         }
       </div>
       <div class="import-actions">
-        <a class="primary-button" routerLink="/transactions">{{ 'import.goToTransactions' | t }}</a>
+        <button class="primary-button" type="button" (click)="viewTransactions.emit()">
+          {{ 'import.goToTransactions' | t }}
+        </button>
         <button class="secondary-button" type="button" (click)="facade.reset()">
           {{ 'import.importAnother' | t }}
         </button>
@@ -657,4 +658,4 @@
       </div>
     }
   }
-</main>
+</div>

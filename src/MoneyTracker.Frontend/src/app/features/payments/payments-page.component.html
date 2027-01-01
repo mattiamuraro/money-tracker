@@ -35,10 +35,24 @@
         overview.actualExpenses() | currency: 'EUR' : 'symbol' : '1.2-2'
       }}</strong>
       <span class="widget-footnote">
-        @if (overview.pendingExpenses() > 0) {
+        @if (overview.pendingExpenses() > 0 && overview.budgetReserve() > 0) {
+          {{
+            'overview.expensesPendingWithBudgets'
+              | t
+                : {
+                    amount: (overview.pendingExpenses() | currency: 'EUR' : 'symbol' : '1.2-2'),
+                    budget: (overview.budgetReserve() | currency: 'EUR' : 'symbol' : '1.2-2'),
+                  }
+          }}
+        } @else if (overview.pendingExpenses() > 0) {
           {{
             'overview.expensesPending'
               | t: { amount: (overview.pendingExpenses() | currency: 'EUR' : 'symbol' : '1.2-2') }
+          }}
+        } @else if (overview.budgetReserve() > 0) {
+          {{
+            'overview.budgetsLeft'
+              | t: { amount: (overview.budgetReserve() | currency: 'EUR' : 'symbol' : '1.2-2') }
           }}
         } @else {
           {{ 'overview.noPendingExpenses' | t }}
@@ -92,6 +106,20 @@
     >
       {{ 'transactions.tabIncomes' | t }}
       <span class="tab-count">{{ allIncomeItems().length }}</span>
+    </button>
+    <button
+      id="tab-import"
+      class="page-tab"
+      type="button"
+      role="tab"
+      aria-controls="panel-import"
+      [class.page-tab-active]="activeTab() === 'import'"
+      [attr.aria-selected]="activeTab() === 'import'"
+      [attr.tabindex]="activeTab() === 'import' ? 0 : -1"
+      (click)="setActiveTab('import')"
+      (keydown)="onTabKeydown($event)"
+    >
+      {{ 'transactions.tabImport' | t }}
     </button>
   </div>
 
@@ -897,6 +925,16 @@
           }
         </article>
       </div>
+    </section>
+  }
+
+  <!-- ═══════════════════════════ IMPORT ═══════════════════════════ -->
+  @if (activeTab() === 'import') {
+    <section id="panel-import" class="tab-panel" role="tabpanel" aria-labelledby="tab-import">
+      <app-transaction-import
+        (imported)="onImported()"
+        (viewTransactions)="setActiveTab('payments')"
+      />
     </section>
   }
 </main>

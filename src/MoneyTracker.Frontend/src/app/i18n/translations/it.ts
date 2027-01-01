@@ -68,7 +68,6 @@ export const it: Record<TranslationKey, string> = {
   'nav.transactions': 'Movimenti',
   'nav.forecasts': 'Previsioni',
   'nav.categories': 'Categorie',
-  'nav.import': 'Importa',
   'nav.toLight': 'Passa al tema chiaro',
   'nav.toDark': 'Passa al tema scuro',
   'nav.refresh': 'Aggiorna dati',
@@ -113,9 +112,11 @@ export const it: Record<TranslationKey, string> = {
   'overview.incomeExpected': '+ {amount} previsti',
   'overview.nothingExpected': 'Nient’altro previsto',
   'overview.expensesPending': '+ {amount} ancora in attesa',
+  'overview.expensesPendingWithBudgets': '+ {amount} in attesa, + {budget} di budget residuo',
+  'overview.budgetsLeft': '+ {amount} di budget residuo',
   'overview.noPendingExpenses': 'Nessuna spesa in attesa',
   'overview.netHint': 'Entrate registrate meno spese',
-  'overview.projectedHint': 'Se tutte le previsioni si avverano',
+  'overview.projectedHint': 'Se tutte le previsioni si avverano e i budget vengono spesi',
   'overview.projectedInline': 'Previsione a fine mese: {amount}',
   'overview.spendingTitle': 'Spese per categoria',
   'overview.spendingHint': 'Spese registrate, più quelle previste (a righe)',
@@ -145,6 +146,7 @@ export const it: Record<TranslationKey, string> = {
   'transactions.tabsAria': 'Tipo di movimento',
   'transactions.tabPayments': 'Spese',
   'transactions.tabIncomes': 'Entrate',
+  'transactions.tabImport': 'Importa',
   'transactions.emptyHint': 'Aggiungine uno con il modulo, oppure imposta le voci ricorrenti in',
 
   'payments.formEdit': 'Modifica spesa',
@@ -342,7 +344,6 @@ export const it: Record<TranslationKey, string> = {
   'categories.restoreFailed': 'Impossibile ripristinare la categoria.',
 
   // ── Import ──
-  'import.eyebrow': 'Dati',
   'import.title': 'Importa lo storico',
   'import.subtitle': 'Porta dentro spese ed entrate passate da un file Excel.',
   'import.step1Title': '1. Prepara il file',
@@ -460,7 +461,7 @@ export const it: Record<TranslationKey, string> = {
   'import.doneText': 'Importate {expenses} spese e {incomes} entrate.',
   'import.doneSkipped': '{count} righe saltate.',
   'import.doneCategories': 'Nuove categorie: {names}.',
-  'import.goToTransactions': 'Vai ai movimenti',
+  'import.goToTransactions': 'Vedi le spese',
   'import.importAnother': 'Importa un altro file',
 
   // ── Accesso ──

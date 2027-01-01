@@ -66,10 +66,24 @@
           overview.actualExpenses() | currency: 'EUR' : 'symbol' : '1.2-2'
         }}</strong>
         <span class="widget-footnote">
-          @if (overview.pendingExpenses() > 0) {
+          @if (overview.pendingExpenses() > 0 && overview.budgetReserve() > 0) {
+            {{
+              'overview.expensesPendingWithBudgets'
+                | t
+                  : {
+                      amount: (overview.pendingExpenses() | currency: 'EUR' : 'symbol' : '1.2-2'),
+                      budget: (overview.budgetReserve() | currency: 'EUR' : 'symbol' : '1.2-2'),
+                    }
+            }}
+          } @else if (overview.pendingExpenses() > 0) {
             {{
               'overview.expensesPending'
                 | t: { amount: (overview.pendingExpenses() | currency: 'EUR' : 'symbol' : '1.2-2') }
+            }}
+          } @else if (overview.budgetReserve() > 0) {
+            {{
+              'overview.budgetsLeft'
+                | t: { amount: (overview.budgetReserve() | currency: 'EUR' : 'symbol' : '1.2-2') }
             }}
           } @else {
             {{ 'overview.noPendingExpenses' | t }}

@@ -20,7 +20,9 @@ var reconciliationWorker = builder.AddProject<Projects.MoneyTracker_Reconciliati
 var frontend = builder.AddExecutable("moneytracker-frontend", "node", "../MoneyTracker.Frontend", "./start.mjs")
                       .WithReference(api)
                       .WithEnvironment("MONEYTRACKER_API_URL", api.GetEndpoint("https"))
-                      .WithHttpEndpoint(env: "PORT")
+                      // Fixed public port: the browser keys localStorage (language, theme, login)
+                      // by origin, so a random port per run would reset the user's preferences.
+                      .WithHttpEndpoint(port: 58100, env: "PORT")
                       .WithExternalHttpEndpoints()
                       .WaitFor(api);
 

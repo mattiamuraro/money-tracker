@@ -10,6 +10,7 @@ import { getApiErrorMessage, isUnauthorizedError } from './shared/utils/api-erro
 import { PaymentFacadeService } from './features/payments/payment-facade.service';
 import { IncomeFacadeService } from './features/incomes/income-facade.service';
 import { ForecastFacadeService } from './features/forecasts/forecast-facade.service';
+import { BudgetFacadeService } from './features/forecasts/budgets/budget-facade.service';
 import { I18nService } from './i18n/i18n.service';
 import { TranslatePipe } from './i18n/translate.pipe';
 import { LanguageSwitcherComponent } from './i18n/language-switcher.component';
@@ -44,6 +45,7 @@ export class App implements OnInit {
     public readonly paymentFacade: PaymentFacadeService,
     public readonly incomeFacade: IncomeFacadeService,
     public readonly forecastFacade: ForecastFacadeService,
+    private readonly budgetFacade: BudgetFacadeService,
   ) {}
 
   async ngOnInit(): Promise<void> {
@@ -103,23 +105,28 @@ export class App implements OnInit {
   }
 
   private getLoadersForRoute(url: string, force: boolean): Promise<unknown>[] {
+    // Budgets: their remaining part is expected spending in the month totals.
     if (url.startsWith('/transactions')) {
-      return [this.paymentFacade.loadAll(force), this.incomeFacade.loadAll()];
+      return [
+        this.paymentFacade.loadAll(force),
+        this.incomeFacade.loadAll(),
+        this.budgetFacade.load(),
+      ];
     }
 
     if (url.startsWith('/forecasts')) {
       return [this.forecastFacade.loadAll(force), this.paymentFacade.loadCategoriesOnly(force)];
     }
 
-    if (url.startsWith('/import')) {
-      return [];
-    }
-
     if (url.startsWith('/categories')) {
       return [this.paymentFacade.loadCategoriesOnly(force)];
     }
 
-    return [this.paymentFacade.loadAll(force), this.incomeFacade.loadAll()];
+    return [
+      this.paymentFacade.loadAll(force),
+      this.incomeFacade.loadAll(),
+      this.budgetFacade.load(),
+    ];
   }
 
   private initializeTheme(): void {

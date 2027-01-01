@@ -1,6 +1,13 @@
-import { ChangeDetectionStrategy, Component, OnInit, inject, signal } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  OnInit,
+  effect,
+  inject,
+  output,
+  signal,
+} from '@angular/core';
 import { CurrencyPipe, DatePipe } from '@angular/common';
-import { RouterLink } from '@angular/router';
 import { TranslatePipe, TranslatePluralPipe } from '../../i18n/translate.pipe';
 import { TranslationKey } from '../../i18n/translations/en';
 import {
@@ -39,17 +46,22 @@ const STATUS_CLASSES: Record<ImportRowStatus, string> = {
   skipped: '',
 };
 
+/** Excel import of past transactions: a tab of the transactions page (`/transactions?tab=import`). */
 @Component({
-  selector: 'app-import-page',
+  selector: 'app-transaction-import',
   templateUrl: './import-page.component.html',
   styleUrl: './import-page.component.css',
   standalone: true,
-  imports: [CurrencyPipe, DatePipe, RouterLink, TranslatePipe, TranslatePluralPipe],
+  imports: [CurrencyPipe, DatePipe, TranslatePipe, TranslatePluralPipe],
   providers: [ImportFacadeService],
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class ImportPageComponent implements OnInit {
   readonly facade = inject(ImportFacadeService);
+  /** Emitted once an import is saved, so the host can reload the month's transactions. */
+  readonly imported = output<void>();
+  /** "Show payments" after an import: the host switches to the payments tab. */
+  readonly viewTransactions = output<void>();
   readonly acceptedTypes = `.xlsx,${XLSX_CONTENT_TYPE}`;
   readonly maxVisibleRows = MAX_VISIBLE_IMPORT_ROWS;
   readonly sameName = SAME_NAME;
@@ -69,6 +81,12 @@ export class ImportPageComponent implements OnInit {
     { value: 'alreadyImported', label: 'import.filterImported' },
     { value: 'skipped', label: 'import.filterSkipped' },
   ];
+
+  constructor() {
+    effect(() => {
+      if (this.facade.result()) this.imported.emit();
+    });
+  }
 
   ngOnInit(): void {
     void this.facade.loadCategories();

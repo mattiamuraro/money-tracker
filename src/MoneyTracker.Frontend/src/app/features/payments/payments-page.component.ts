@@ -15,9 +15,10 @@ import { PaymentRow } from './payment.models';
 import { projectMonthSpending } from './month-spending-projection';
 import { AmazonFacadeService } from '../amazon/amazon-facade.service';
 import { AmazonReconciliationComponent } from '../amazon/amazon-reconciliation.component';
+import { ImportPageComponent } from '../import/import-page.component';
 
-type PaymentsPageTab = 'payments' | 'incomes';
-const TABS: PaymentsPageTab[] = ['payments', 'incomes'];
+type PaymentsPageTab = 'payments' | 'incomes' | 'import';
+const TABS: PaymentsPageTab[] = ['payments', 'incomes', 'import'];
 type RowStatus = 'recorded' | 'scheduled' | 'pending' | 'overdue';
 
 interface PaymentCategoryBreakdownItem {
@@ -56,6 +57,7 @@ const sumAmounts = (items: { amount: number }[]) =>
     MonthNavigatorComponent,
     TranslatePipe,
     AmazonReconciliationComponent,
+    ImportPageComponent,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
@@ -240,6 +242,12 @@ export class PaymentsPageComponent {
 
   setActiveTab(tab: PaymentsPageTab): void {
     this.activeTab.set(tab);
+  }
+
+  /** After an Excel import the month's totals and lists must include the new rows. */
+  onImported(): void {
+    void this.paymentFacade.loadAll(true);
+    void this.incomeFacade.loadAll();
   }
 
   onTabKeydown(event: KeyboardEvent): void {
