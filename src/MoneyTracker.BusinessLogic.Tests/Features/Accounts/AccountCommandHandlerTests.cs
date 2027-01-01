@@ -40,7 +40,7 @@ public class AccountCommandHandlerTests
             InvestedAmount = 99m
         });
 
-        var account = await db.Accounts.SingleAsync(a => a.Id == id);
+        var account = await db.Accounts.SingleAsync(a => a.Id == id, cancellationToken: TestContext.Current.CancellationToken);
         Assert.Equal("Main bank", account.Name);
         Assert.Equal(-120.50m, account.Balance);
         Assert.Null(account.InvestedAmount);
@@ -60,7 +60,7 @@ public class AccountCommandHandlerTests
             BalanceDate = Today,
         });
 
-        var account = await db.Accounts.SingleAsync(a => a.Id == id);
+        var account = await db.Accounts.SingleAsync(a => a.Id == id, cancellationToken: TestContext.Current.CancellationToken);
         Assert.Equal(10000m, account.InvestedAmount);
     }
 
@@ -101,7 +101,7 @@ public class AccountCommandHandlerTests
         using var db = CreateDb();
         var account = AccountTestData.Account(AccountType.CashId, 50m, Today.AddDays(-10));
         db.Accounts.Add(account);
-        await db.SaveChangesAsync();
+        await db.SaveChangesAsync(TestContext.Current.CancellationToken);
         var handler = new UpdateAccountCommandHandler(new UpdateAccountCommandValidator(), db);
 
         await handler.Handle(new UpdateAccountCommand
@@ -113,7 +113,7 @@ public class AccountCommandHandlerTests
             BalanceDate = Today,
         }, CancellationToken.None);
 
-        var updated = await db.Accounts.SingleAsync(a => a.Id == account.Id);
+        var updated = await db.Accounts.SingleAsync(a => a.Id == account.Id, cancellationToken: TestContext.Current.CancellationToken);
         Assert.Equal("Wallet", updated.Name);
         Assert.Equal(80m, updated.Balance);
         Assert.Equal(Today, updated.BalanceDate);
@@ -133,7 +133,7 @@ public class AccountCommandHandlerTests
         using var db = CreateDb();
         var account = AccountTestData.Account(AccountType.CheckingId, 10m, Today);
         db.Accounts.Add(account);
-        await db.SaveChangesAsync();
+        await db.SaveChangesAsync(TestContext.Current.CancellationToken);
         var list = new GetAccountsQueryHandler(db);
 
         await new DeleteAccountCommandHandler(db).Handle(new DeleteAccountCommand(account.Id), CancellationToken.None);
@@ -151,7 +151,7 @@ public class AccountCommandHandlerTests
         db.Accounts.AddRange(
             AccountTestData.Account(AccountType.CreditCardId, 300m, Today, name: "Visa"),
             AccountTestData.Account(AccountType.CheckingId, 1000m, Today, name: "Bank"));
-        await db.SaveChangesAsync();
+        await db.SaveChangesAsync(TestContext.Current.CancellationToken);
 
         var result = await new GetAccountsQueryHandler(db).Handle(new GetAccountsQuery(), CancellationToken.None);
 

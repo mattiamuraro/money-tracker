@@ -32,8 +32,7 @@ public sealed class InputValidationTamperingDetectionTests : IDisposable
     public async Task MalformedJson_IsRejected()
     {
         // Act
-        var response = await _client.PostAsync("/api/v1/auth/login",
-            new StringContent("{invalid json", Encoding.UTF8, "application/json"));
+        var response = await _client.PostAsync("/api/v1/auth/login", new StringContent("{invalid json", Encoding.UTF8, "application/json"), TestContext.Current.CancellationToken);
 
         // Assert
         Assert.True(response.StatusCode == HttpStatusCode.BadRequest || 
@@ -48,8 +47,7 @@ public sealed class InputValidationTamperingDetectionTests : IDisposable
     public async Task NullEmail_IsRejected()
     {
         // Act
-        var response = await _client.PostAsync("/api/v1/auth/login",
-            new StringContent("{\"password\":\"test\"}", Encoding.UTF8, "application/json"));
+        var response = await _client.PostAsync("/api/v1/auth/login", new StringContent("{\"password\":\"test\"}", Encoding.UTF8, "application/json"), TestContext.Current.CancellationToken);
 
         // Assert
         Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
@@ -62,8 +60,7 @@ public sealed class InputValidationTamperingDetectionTests : IDisposable
     public async Task EmptyEmail_IsRejected()
     {
         // Act
-        var response = await _client.PostAsync("/api/v1/auth/login",
-            new StringContent("{\"email\":\"\",\"password\":\"test\"}", Encoding.UTF8, "application/json"));
+        var response = await _client.PostAsync("/api/v1/auth/login", new StringContent("{\"email\":\"\",\"password\":\"test\"}", Encoding.UTF8, "application/json"), TestContext.Current.CancellationToken);
 
         // Assert
         Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
@@ -76,8 +73,7 @@ public sealed class InputValidationTamperingDetectionTests : IDisposable
     public async Task NullPassword_IsRejected()
     {
         // Act
-        var response = await _client.PostAsync("/api/v1/auth/login",
-            new StringContent("{\"email\":\"test@example.com\"}", Encoding.UTF8, "application/json"));
+        var response = await _client.PostAsync("/api/v1/auth/login", new StringContent("{\"email\":\"test@example.com\"}", Encoding.UTF8, "application/json"), TestContext.Current.CancellationToken);
 
         // Assert
         Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
@@ -90,8 +86,7 @@ public sealed class InputValidationTamperingDetectionTests : IDisposable
     public async Task EmptyPassword_IsRejected()
     {
         // Act
-        var response = await _client.PostAsync("/api/v1/auth/login",
-            new StringContent("{\"email\":\"test@example.com\",\"password\":\"\"}", Encoding.UTF8, "application/json"));
+        var response = await _client.PostAsync("/api/v1/auth/login", new StringContent("{\"email\":\"test@example.com\",\"password\":\"\"}", Encoding.UTF8, "application/json"), TestContext.Current.CancellationToken);
 
         // Assert
         Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
@@ -104,8 +99,7 @@ public sealed class InputValidationTamperingDetectionTests : IDisposable
     public async Task InvalidEmailFormat_IsRejected()
     {
         // Act
-        var response = await _client.PostAsync("/api/v1/auth/login",
-            new StringContent("{\"email\":\"not-an-email\",\"password\":\"test123\"}", Encoding.UTF8, "application/json"));
+        var response = await _client.PostAsync("/api/v1/auth/login", new StringContent("{\"email\":\"not-an-email\",\"password\":\"test123\"}", Encoding.UTF8, "application/json"), TestContext.Current.CancellationToken);
 
         // Assert
         Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
@@ -121,8 +115,7 @@ public sealed class InputValidationTamperingDetectionTests : IDisposable
         var longEmail = new string('a', 10000) + "@example.com";
 
         // Act
-        var response = await _client.PostAsync("/api/v1/auth/login",
-            new StringContent($"{{\"email\":\"{longEmail}\",\"password\":\"test123\"}}", Encoding.UTF8, "application/json"));
+        var response = await _client.PostAsync("/api/v1/auth/login", new StringContent($"{{\"email\":\"{longEmail}\",\"password\":\"test123\"}}", Encoding.UTF8, "application/json"), TestContext.Current.CancellationToken);
 
         // Assert
         Assert.True(response.StatusCode == HttpStatusCode.BadRequest || 
@@ -140,8 +133,7 @@ public sealed class InputValidationTamperingDetectionTests : IDisposable
         var longPassword = new string('a', 10000);
 
         // Act
-        var response = await _client.PostAsync("/api/v1/auth/login",
-            new StringContent($"{{\"email\":\"test@example.com\",\"password\":\"{longPassword}\"}}", Encoding.UTF8, "application/json"));
+        var response = await _client.PostAsync("/api/v1/auth/login", new StringContent($"{{\"email\":\"test@example.com\",\"password\":\"{longPassword}\"}}", Encoding.UTF8, "application/json"), TestContext.Current.CancellationToken);
 
         // Assert
         Assert.True(response.StatusCode == HttpStatusCode.BadRequest || 
@@ -162,7 +154,7 @@ public sealed class InputValidationTamperingDetectionTests : IDisposable
         };
         request.Content.Headers.Clear();
 
-        var response = await _client.SendAsync(request);
+        var response = await _client.SendAsync(request, TestContext.Current.CancellationToken);
 
         // Assert - should be rejected or handled gracefully
         Assert.True(response.StatusCode == HttpStatusCode.BadRequest || 
@@ -177,9 +169,8 @@ public sealed class InputValidationTamperingDetectionTests : IDisposable
     public async Task InvalidContentType_IsRejected()
     {
         // Act
-        var response = await _client.PostAsync("/api/v1/auth/login",
-            new StringContent("{\"email\":\"test@example.com\",\"password\":\"test\"}", 
-                Encoding.UTF8, "text/plain"));
+        var response = await _client.PostAsync("/api/v1/auth/login", new StringContent("{\"email\":\"test@example.com\",\"password\":\"test\"}", 
+                Encoding.UTF8, "text/plain"), TestContext.Current.CancellationToken);
 
         // Assert
         Assert.True(response.StatusCode == HttpStatusCode.BadRequest || 
@@ -194,8 +185,7 @@ public sealed class InputValidationTamperingDetectionTests : IDisposable
     public async Task SqlInjectionPattern_IsRejected()
     {
         // Act
-        var response = await _client.PostAsync("/api/v1/auth/login",
-            new StringContent("{\"email\":\"admin'--\",\"password\":\"test123\"}", Encoding.UTF8, "application/json"));
+        var response = await _client.PostAsync("/api/v1/auth/login", new StringContent("{\"email\":\"admin'--\",\"password\":\"test123\"}", Encoding.UTF8, "application/json"), TestContext.Current.CancellationToken);
 
         // Assert - should be rejected as invalid email format
         Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
@@ -208,9 +198,8 @@ public sealed class InputValidationTamperingDetectionTests : IDisposable
     public async Task HtmlScriptInjection_IsRejected()
     {
         // Act
-        var response = await _client.PostAsync("/api/v1/auth/login",
-            new StringContent("{\"email\":\"<script>alert('xss')</script>@example.com\",\"password\":\"test123\"}", 
-                Encoding.UTF8, "application/json"));
+        var response = await _client.PostAsync("/api/v1/auth/login", new StringContent("{\"email\":\"<script>alert('xss')</script>@example.com\",\"password\":\"test123\"}", 
+                Encoding.UTF8, "application/json"), TestContext.Current.CancellationToken);
 
         // Assert - should be rejected as invalid email format
         Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
@@ -223,8 +212,7 @@ public sealed class InputValidationTamperingDetectionTests : IDisposable
     public async Task UnicodeCharactersInEmail_AreHandledSafely()
     {
         // Act
-        var response = await _client.PostAsync("/api/v1/auth/login",
-            new StringContent("{\"email\":\"тест@example.com\",\"password\":\"test123\"}", Encoding.UTF8, "application/json"));
+        var response = await _client.PostAsync("/api/v1/auth/login", new StringContent("{\"email\":\"тест@example.com\",\"password\":\"test123\"}", Encoding.UTF8, "application/json"), TestContext.Current.CancellationToken);
 
         // Assert - should be rejected or handled safely (depends on validation rules)
         Assert.True(response.StatusCode == HttpStatusCode.BadRequest || 
@@ -239,8 +227,7 @@ public sealed class InputValidationTamperingDetectionTests : IDisposable
     public async Task NullByteInjection_IsRejected()
     {
         // Act
-        var response = await _client.PostAsync("/api/v1/auth/login",
-            new StringContent("{\"email\":\"test\\u0000@example.com\",\"password\":\"test123\"}", Encoding.UTF8, "application/json"));
+        var response = await _client.PostAsync("/api/v1/auth/login", new StringContent("{\"email\":\"test\\u0000@example.com\",\"password\":\"test123\"}", Encoding.UTF8, "application/json"), TestContext.Current.CancellationToken);
 
         // Assert - should be rejected
         Assert.True(response.StatusCode == HttpStatusCode.BadRequest || 
@@ -255,9 +242,8 @@ public sealed class InputValidationTamperingDetectionTests : IDisposable
     public async Task DuplicateJsonProperties_AreHandledCorrectly()
     {
         // Act
-        var response = await _client.PostAsync("/api/v1/auth/login",
-            new StringContent("{\"email\":\"test@example.com\",\"email\":\"attacker@example.com\",\"password\":\"test123\"}", 
-                Encoding.UTF8, "application/json"));
+        var response = await _client.PostAsync("/api/v1/auth/login", new StringContent("{\"email\":\"test@example.com\",\"email\":\"attacker@example.com\",\"password\":\"test123\"}", 
+                Encoding.UTF8, "application/json"), TestContext.Current.CancellationToken);
 
         // Assert - JSON parser should use first or last occurrence, not both
         Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
@@ -270,8 +256,7 @@ public sealed class InputValidationTamperingDetectionTests : IDisposable
     public async Task QueryStringParameters_AreNotAcceptedForAuth()
     {
         // Act
-        var response = await _client.PostAsync("/api/v1/auth/login?email=test@example.com&password=test123",
-            new StringContent("{}", Encoding.UTF8, "application/json"));
+        var response = await _client.PostAsync("/api/v1/auth/login?email=test@example.com&password=test123", new StringContent("{}", Encoding.UTF8, "application/json"), TestContext.Current.CancellationToken);
 
         // Assert - should be rejected or ignored
         Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
@@ -284,9 +269,8 @@ public sealed class InputValidationTamperingDetectionTests : IDisposable
     public async Task ExtraUnknownProperties_AreSafelyIgnored()
     {
         // Act
-        var response = await _client.PostAsync("/api/v1/auth/login",
-            new StringContent("{\"email\":\"test@example.com\",\"password\":\"test123\",\"admin\":true,\"role\":\"superuser\"}", 
-                Encoding.UTF8, "application/json"));
+        var response = await _client.PostAsync("/api/v1/auth/login", new StringContent("{\"email\":\"test@example.com\",\"password\":\"test123\",\"admin\":true,\"role\":\"superuser\"}", 
+                Encoding.UTF8, "application/json"), TestContext.Current.CancellationToken);
 
         // Assert - extra properties should be ignored, not used
         Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode); // Still fails auth, but doesn't elevate privileges
@@ -299,8 +283,7 @@ public sealed class InputValidationTamperingDetectionTests : IDisposable
     public async Task NumericValuesInStringFields_AreRejected()
     {
         // Act
-        var response = await _client.PostAsync("/api/v1/auth/login",
-            new StringContent("{\"email\":123,\"password\":456}", Encoding.UTF8, "application/json"));
+        var response = await _client.PostAsync("/api/v1/auth/login", new StringContent("{\"email\":123,\"password\":456}", Encoding.UTF8, "application/json"), TestContext.Current.CancellationToken);
 
         // Assert
         Assert.True(response.StatusCode == HttpStatusCode.BadRequest || 
@@ -315,8 +298,7 @@ public sealed class InputValidationTamperingDetectionTests : IDisposable
     public async Task BooleanValuesInStringFields_AreRejected()
     {
         // Act
-        var response = await _client.PostAsync("/api/v1/auth/login",
-            new StringContent("{\"email\":true,\"password\":false}", Encoding.UTF8, "application/json"));
+        var response = await _client.PostAsync("/api/v1/auth/login", new StringContent("{\"email\":true,\"password\":false}", Encoding.UTF8, "application/json"), TestContext.Current.CancellationToken);
 
         // Assert
         Assert.True(response.StatusCode == HttpStatusCode.BadRequest || 
@@ -331,8 +313,7 @@ public sealed class InputValidationTamperingDetectionTests : IDisposable
     public async Task NullValuesInRequiredFields_AreRejected()
     {
         // Act
-        var response = await _client.PostAsync("/api/v1/auth/login",
-            new StringContent("{\"email\":null,\"password\":null}", Encoding.UTF8, "application/json"));
+        var response = await _client.PostAsync("/api/v1/auth/login", new StringContent("{\"email\":null,\"password\":null}", Encoding.UTF8, "application/json"), TestContext.Current.CancellationToken);
 
         // Assert
         Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
@@ -345,9 +326,8 @@ public sealed class InputValidationTamperingDetectionTests : IDisposable
     public async Task ArrayValuesInStringFields_AreRejected()
     {
         // Act
-        var response = await _client.PostAsync("/api/v1/auth/login",
-            new StringContent("{\"email\":[\"test@example.com\"],\"password\":[\"test123\"]}", 
-                Encoding.UTF8, "application/json"));
+        var response = await _client.PostAsync("/api/v1/auth/login", new StringContent("{\"email\":[\"test@example.com\"],\"password\":[\"test123\"]}", 
+                Encoding.UTF8, "application/json"), TestContext.Current.CancellationToken);
 
         // Assert
         Assert.True(response.StatusCode == HttpStatusCode.BadRequest || 
@@ -362,9 +342,8 @@ public sealed class InputValidationTamperingDetectionTests : IDisposable
     public async Task ObjectValuesInStringFields_AreRejected()
     {
         // Act
-        var response = await _client.PostAsync("/api/v1/auth/login",
-            new StringContent("{\"email\":{\"value\":\"test@example.com\"},\"password\":{\"value\":\"test123\"}}", 
-                Encoding.UTF8, "application/json"));
+        var response = await _client.PostAsync("/api/v1/auth/login", new StringContent("{\"email\":{\"value\":\"test@example.com\"},\"password\":{\"value\":\"test123\"}}", 
+                Encoding.UTF8, "application/json"), TestContext.Current.CancellationToken);
 
         // Assert
         Assert.True(response.StatusCode == HttpStatusCode.BadRequest || 
@@ -383,8 +362,7 @@ public sealed class InputValidationTamperingDetectionTests : IDisposable
                      string.Concat(Enumerable.Range(0, 100).Select(_ => "}")) + "}";
 
         // Act
-        var response = await _client.PostAsync("/api/v1/auth/login",
-            new StringContent(nested, Encoding.UTF8, "application/json"));
+        var response = await _client.PostAsync("/api/v1/auth/login", new StringContent(nested, Encoding.UTF8, "application/json"), TestContext.Current.CancellationToken);
 
         // Assert - should be rejected
         Assert.True(response.StatusCode == HttpStatusCode.BadRequest || 

@@ -31,7 +31,7 @@ public sealed class RateLimitingIntegrationTests : IDisposable
         for (var i = 0; i < 11; i++)
         {
             var content = JsonContent.Create(new { username = "probe@test.com", password = "probe" });
-            lastResponse = await _client.PostAsync("/api/v1/auth/login", content);
+            lastResponse = await _client.PostAsync("/api/v1/auth/login", content, TestContext.Current.CancellationToken);
         }
 
         Assert.Equal(HttpStatusCode.TooManyRequests, lastResponse!.StatusCode);
@@ -45,7 +45,7 @@ public sealed class RateLimitingIntegrationTests : IDisposable
         for (var i = 0; i < 5; i++)
         {
             var content = JsonContent.Create(new { username = "probe@test.com", password = "probe" });
-            lastResponse = await _client.PostAsync("/api/v1/auth/login", content);
+            lastResponse = await _client.PostAsync("/api/v1/auth/login", content, TestContext.Current.CancellationToken);
         }
 
         // Expect 400/401 from the handler, not 429 from the limiter.
@@ -59,7 +59,7 @@ public sealed class RateLimitingIntegrationTests : IDisposable
         for (var i = 0; i < 11; i++)
         {
             var content = JsonContent.Create(new { username = "probe@test.com", password = "probe" });
-            lastResponse = await _client.PostAsync("/api/v1/auth/login", content);
+            lastResponse = await _client.PostAsync("/api/v1/auth/login", content, TestContext.Current.CancellationToken);
         }
 
         Assert.Equal(HttpStatusCode.TooManyRequests, lastResponse!.StatusCode);
@@ -73,12 +73,12 @@ public sealed class RateLimitingIntegrationTests : IDisposable
         for (var i = 0; i < 11; i++)
         {
             var content = JsonContent.Create(new { username = "probe@test.com", password = "probe" });
-            lastResponse = await _client.PostAsync("/api/v1/auth/login", content);
+            lastResponse = await _client.PostAsync("/api/v1/auth/login", content, TestContext.Current.CancellationToken);
         }
 
         Assert.Equal(HttpStatusCode.TooManyRequests, lastResponse!.StatusCode);
 
-        var body = await lastResponse.Content.ReadFromJsonAsync<RateLimitProblemResponse>();
+        var body = await lastResponse.Content.ReadFromJsonAsync<RateLimitProblemResponse>(cancellationToken: TestContext.Current.CancellationToken);
         Assert.NotNull(body);
         Assert.Equal("Too Many Requests", body.Title);
         Assert.Equal(429, body.Status);
@@ -93,7 +93,7 @@ public sealed class RateLimitingIntegrationTests : IDisposable
         HttpResponseMessage? lastResponse = null;
         for (var i = 0; i < 121; i++)
         {
-            lastResponse = await _client.GetAsync("/api/v1/auth/config");
+            lastResponse = await _client.GetAsync("/api/v1/auth/config", TestContext.Current.CancellationToken);
         }
 
         Assert.Equal(HttpStatusCode.TooManyRequests, lastResponse!.StatusCode);
@@ -106,7 +106,7 @@ public sealed class RateLimitingIntegrationTests : IDisposable
         int non429Count = 0;
         for (var i = 0; i < 100; i++)
         {
-            var response = await _client.GetAsync("/api/v1/auth/config");
+            var response = await _client.GetAsync("/api/v1/auth/config", TestContext.Current.CancellationToken);
 
             if (response.StatusCode != HttpStatusCode.TooManyRequests)
                 non429Count++;

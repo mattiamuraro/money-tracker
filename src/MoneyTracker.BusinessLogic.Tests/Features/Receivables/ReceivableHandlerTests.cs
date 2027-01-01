@@ -40,7 +40,7 @@ public class ReceivableHandlerTests
 
         var id = await Create(db, Valid());
 
-        var receivable = await db.Receivables.SingleAsync(r => r.Id == id);
+        var receivable = await db.Receivables.SingleAsync(r => r.Id == id, cancellationToken: TestContext.Current.CancellationToken);
         Assert.Equal("Concert tickets", receivable.Description);
         Assert.Equal("Marco", receivable.Counterparty);
         Assert.Equal(120m, receivable.Amount);
@@ -58,7 +58,7 @@ public class ReceivableHandlerTests
 
         var id = await Create(db, command);
 
-        Assert.Null((await db.Receivables.SingleAsync(r => r.Id == id)).ExpectedCloseDate);
+        Assert.Null((await db.Receivables.SingleAsync(r => r.Id == id, cancellationToken: TestContext.Current.CancellationToken)).ExpectedCloseDate);
     }
 
     [Theory]
@@ -97,7 +97,7 @@ public class ReceivableHandlerTests
             ExpectedCloseDate = null
         }, CancellationToken.None);
 
-        var updated = await db.Receivables.SingleAsync(r => r.Id == id);
+        var updated = await db.Receivables.SingleAsync(r => r.Id == id, cancellationToken: TestContext.Current.CancellationToken);
         Assert.Equal("Deposit", updated.Description);
         Assert.Equal("Landlord", updated.Counterparty);
         Assert.Equal(800m, updated.Amount);
@@ -121,10 +121,10 @@ public class ReceivableHandlerTests
 
         await new CloseReceivableCommandHandler(db).Handle(
             new CloseReceivableCommand { ReceivableId = id, ClosedDate = Start.AddDays(10) }, CancellationToken.None);
-        Assert.Equal(Start.AddDays(10), (await db.Receivables.SingleAsync(r => r.Id == id)).ClosedDate);
+        Assert.Equal(Start.AddDays(10), (await db.Receivables.SingleAsync(r => r.Id == id, cancellationToken: TestContext.Current.CancellationToken)).ClosedDate);
 
         await new ReopenReceivableCommandHandler(db).Handle(new ReopenReceivableCommand(id), CancellationToken.None);
-        Assert.Null((await db.Receivables.SingleAsync(r => r.Id == id)).ClosedDate);
+        Assert.Null((await db.Receivables.SingleAsync(r => r.Id == id, cancellationToken: TestContext.Current.CancellationToken)).ClosedDate);
     }
 
     [Fact]
@@ -170,7 +170,7 @@ public class ReceivableHandlerTests
             Item("open-late", Start.AddDays(40)),
             Item("closed-new", null, Start.AddDays(5)),
             Item("open-soon", Start.AddDays(5)));
-        await db.SaveChangesAsync();
+        await db.SaveChangesAsync(TestContext.Current.CancellationToken);
 
         Assert.Equal(
             ["open-soon", "open-late", "open-unknown", "closed-new", "closed-old"],

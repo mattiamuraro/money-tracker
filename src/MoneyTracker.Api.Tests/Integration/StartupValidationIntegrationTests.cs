@@ -1,6 +1,9 @@
-using Microsoft.AspNetCore.Hosting;
-using Microsoft.AspNetCore.Mvc.Testing;
+using Microsoft.AspNetCore.Builder;
+using Microsoft.Extensions.Configuration;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Options;
+using MoneyTracker.Api.ExtensionMethods;
 using Xunit;
 
 namespace MoneyTracker.Api.Tests.Integration;
@@ -9,118 +12,82 @@ namespace MoneyTracker.Api.Tests.Integration;
 /// Verifies that the API host fails fast on invalid startup configuration
 /// rather than starting in a broken state.
 /// </summary>
+/// <remarks>
+/// The invalid cases build the application with the same registrations as Program.cs and run the
+/// ValidateOnStart validators through <see cref="IAsyncStartupValidator"/>, which is what the host runs on start.
+/// Starting a full WebApplicationFactory host for them is not reliable: when the entry point fails,
+/// ASP.NET Core 11 may dispose the host before the factory reads it, surfacing an ObjectDisposedException
+/// instead of the validation error.
+/// </remarks>
 public sealed class StartupValidationIntegrationTests
 {
     [Fact]
-    public void Host_WhenJwtKeyIsMissing_ThrowsOnBuild()
-    {
-        using var factory = new InvalidConfigFactory(config =>
-        {
-            config["Jwt:Key"] = null;
-        });
-
-        Assert.Throws<OptionsValidationException>(() => factory.CreateClient());
-    }
+    public Task Host_WhenJwtKeyIsMissing_ThrowsOnBuild() =>
+        AssertStartupValidationFails(config => config["Jwt:Key"] = null, "Jwt:Key is required.");
 
     [Fact]
-    public void Host_WhenJwtKeyIsTooShort_ThrowsOnBuild()
-    {
-        using var factory = new InvalidConfigFactory(config =>
-        {
-            // 10 bytes — below the 32-byte minimum.
-            config["Jwt:Key"] = "short-key";
-        });
-
-        Assert.Throws<OptionsValidationException>(() => factory.CreateClient());
-    }
+    public Task Host_WhenJwtKeyIsTooShort_ThrowsOnBuild() =>
+        // 9 bytes: below the 32-byte minimum.
+        AssertStartupValidationFails(config => config["Jwt:Key"] = "short-key", "Jwt:Key must be at least 32 bytes.");
 
     [Fact]
-    public void Host_WhenJwtIssuerIsMissing_ThrowsOnBuild()
-    {
-        using var factory = new InvalidConfigFactory(config =>
-        {
-            config["Jwt:Issuer"] = null;
-        });
-
-        Assert.Throws<OptionsValidationException>(() => factory.CreateClient());
-    }
+    public Task Host_WhenJwtIssuerIsMissing_ThrowsOnBuild() =>
+        AssertStartupValidationFails(config => config["Jwt:Issuer"] = null, "Jwt:Issuer is required.");
 
     [Fact]
-    public void Host_WhenJwtAudienceIsMissing_ThrowsOnBuild()
-    {
-        using var factory = new InvalidConfigFactory(config =>
-        {
-            config["Jwt:Audience"] = null;
-        });
-
-        Assert.Throws<OptionsValidationException>(() => factory.CreateClient());
-    }
+    public Task Host_WhenJwtAudienceIsMissing_ThrowsOnBuild() =>
+        AssertStartupValidationFails(config => config["Jwt:Audience"] = null, "Jwt:Audience is required.");
 
     [Fact]
-    public void Host_WhenJwtExpiryIsZero_ThrowsOnBuild()
-    {
-        using var factory = new InvalidConfigFactory(config =>
-        {
-            config["Jwt:ExpiryMinutes"] = "0";
-        });
-
-        Assert.Throws<OptionsValidationException>(() => factory.CreateClient());
-    }
+    public Task Host_WhenJwtExpiryIsZero_ThrowsOnBuild() =>
+        AssertStartupValidationFails(config => config["Jwt:ExpiryMinutes"] = "0", "Jwt:ExpiryMinutes must be greater than 0.");
 
     [Fact]
-    public void Host_WhenLoginProtectionMaxAttemptsIsZero_ThrowsOnBuild()
-    {
-        using var factory = new InvalidConfigFactory(config =>
-        {
-            config["Security:LoginProtection:MaxFailedAttempts"] = "0";
-        });
-
-        Assert.Throws<OptionsValidationException>(() => factory.CreateClient());
-    }
+    public Task Host_WhenLoginProtectionMaxAttemptsIsZero_ThrowsOnBuild() =>
+        AssertStartupValidationFails(
+            config => config["Security:LoginProtection:MaxFailedAttempts"] = "0",
+            "Security:LoginProtection:MaxFailedAttempts must be at least 1.");
 
     [Fact]
-    public void Host_WhenLoginProtectionLockoutMinutesIsZero_ThrowsOnBuild()
-    {
-        using var factory = new InvalidConfigFactory(config =>
-        {
-            config["Security:LoginProtection:LockoutMinutes"] = "0";
-        });
-
-        Assert.Throws<OptionsValidationException>(() => factory.CreateClient());
-    }
+    public Task Host_WhenLoginProtectionLockoutMinutesIsZero_ThrowsOnBuild() =>
+        AssertStartupValidationFails(
+            config => config["Security:LoginProtection:LockoutMinutes"] = "0",
+            "Security:LoginProtection:LockoutMinutes must be at least 1.");
 
     [Fact]
-    public void Host_WhenPasswordPolicyMinLengthBelowEight_ThrowsOnBuild()
-    {
-        using var factory = new InvalidConfigFactory(config =>
-        {
-            config["Auth:PasswordPolicy:MinimumLength"] = "7";
-        });
-
-        Assert.Throws<OptionsValidationException>(() => factory.CreateClient());
-    }
+    public Task Host_WhenPasswordPolicyMinLengthBelowEight_ThrowsOnBuild() =>
+        AssertStartupValidationFails(
+            config => config["Auth:PasswordPolicy:MinimumLength"] = "7",
+            "Auth:PasswordPolicy:MinimumLength must be at least 8.");
 
     [Fact]
-    public void Host_WhenPasswordPolicyMaxLengthBelowMin_ThrowsOnBuild()
-    {
-        using var factory = new InvalidConfigFactory(config =>
-        {
-            config["Auth:PasswordPolicy:MinimumLength"] = "12";
-            config["Auth:PasswordPolicy:MaximumLength"] = "10";
-        });
-
-        Assert.Throws<OptionsValidationException>(() => factory.CreateClient());
-    }
+    public Task Host_WhenPasswordPolicyMaxLengthBelowMin_ThrowsOnBuild() =>
+        AssertStartupValidationFails(
+            config =>
+            {
+                config["Auth:PasswordPolicy:MinimumLength"] = "12";
+                config["Auth:PasswordPolicy:MaximumLength"] = "10";
+            },
+            "Auth:PasswordPolicy:MaximumLength must be greater or equal to minimum length.");
 
     [Fact]
-    public void Host_WhenRefreshTokenExpiryIsZero_ThrowsOnBuild()
-    {
-        using var factory = new InvalidConfigFactory(config =>
-        {
-            config["Auth:RefreshToken:ExpiryDays"] = "0";
-        });
+    public Task Host_WhenRefreshTokenExpiryIsZero_ThrowsOnBuild() =>
+        AssertStartupValidationFails(
+            config => config["Auth:RefreshToken:ExpiryDays"] = "0",
+            "Auth:RefreshToken:ExpiryDays must be at least 1.");
 
-        Assert.Throws<OptionsValidationException>(() => factory.CreateClient());
+    [Fact]
+    public Task Host_WhenRefreshTokenSessionExpiryIsZero_ThrowsOnBuild() =>
+        AssertStartupValidationFails(
+            config => config["Auth:RefreshToken:SessionExpiryHours"] = "0",
+            "Auth:RefreshToken:SessionExpiryHours must be at least 1.");
+
+    [Fact]
+    public async Task Host_WhenValidConfigProvided_PassesStartupValidation()
+    {
+        await using var app = BuildApp(_ => { });
+
+        await app.Services.GetRequiredService<IAsyncStartupValidator>().ValidateAsync(TestContext.Current.CancellationToken);
     }
 
     [Fact]
@@ -132,30 +99,35 @@ public sealed class StartupValidationIntegrationTests
         Assert.NotNull(client);
     }
 
-    /// <summary>
-    /// A factory that starts from the valid baseline config but allows individual
-    /// overrides to introduce specific invalid values.
-    /// </summary>
-    private sealed class InvalidConfigFactory : ApiWebFactory
+    private static async Task AssertStartupValidationFails(Action<Dictionary<string, string?>> overrideConfig, string expectedFailure)
     {
-        private readonly Action<Dictionary<string, string?>> _overrideConfig;
+        await using var app = BuildApp(overrideConfig);
+        var validator = app.Services.GetRequiredService<IAsyncStartupValidator>();
 
-        internal InvalidConfigFactory(Action<Dictionary<string, string?>> overrideConfig)
+        var exception = await Assert.ThrowsAsync<OptionsValidationException>(
+            () => validator.ValidateAsync(TestContext.Current.CancellationToken));
+        Assert.Contains(exception.Failures, failure => failure.Contains(expectedFailure, StringComparison.Ordinal));
+    }
+
+    /// <summary>
+    /// Builds the API with the registrations of Program.cs, starting from the valid baseline config
+    /// of <see cref="ApiWebFactory"/> with the caller's overrides applied on top.
+    /// </summary>
+    private static WebApplication BuildApp(Action<Dictionary<string, string?>> overrideConfig)
+    {
+        var settings = new Dictionary<string, string?>(ApiWebFactory.BaselineSettings);
+        overrideConfig(settings);
+
+        var builder = WebApplication.CreateBuilder(new WebApplicationOptions
         {
-            _overrideConfig = overrideConfig;
-        }
+            // Development keeps CORS open and skips Azure Key Vault, as in ApiWebFactory.
+            EnvironmentName = Environments.Development,
+            ApplicationName = typeof(Program).Assembly.GetName().Name,
+            ContentRootPath = AppContext.BaseDirectory,
+        });
+        builder.Configuration.AddInMemoryCollection(settings);
+        builder.AddApiApplicationServices();
 
-        protected override void ConfigureWebHost(IWebHostBuilder builder)
-        {
-            // Apply valid baseline first.
-            base.ConfigureWebHost(builder);
-
-            // Then apply the caller's invalid overrides.
-            var overrides = new Dictionary<string, string?>();
-            _overrideConfig(overrides);
-
-            foreach (var (key, value) in overrides)
-                builder.UseSetting(key, value);
-        }
+        return builder.Build();
     }
 }

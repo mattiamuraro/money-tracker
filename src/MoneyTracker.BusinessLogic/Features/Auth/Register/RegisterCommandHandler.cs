@@ -66,7 +66,8 @@ public class RegisterCommandHandler(
             UserId = user.Id,
             TokenHash = refreshTokenHash,
             CreatedAt = DateTime.UtcNow,
-            ExpiresAt = DateTime.UtcNow.AddDays(_refreshTokenOptions.ExpiryDays)
+            ExpiresAt = _refreshTokenOptions.GetExpiry(command.RememberMe, DateTime.UtcNow),
+            IsPersistent = command.RememberMe
         });
 
         await dbContext.SaveChangesAsync(cancellationToken);

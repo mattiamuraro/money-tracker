@@ -92,7 +92,7 @@ public class RowCorrectionImportTests
 
         Assert.Equal(1, result.ImportedExpenses);
         Assert.Equal(2, result.SkippedByUser);
-        Assert.Equal(["Esselunga"], await db.Payments.Select(p => p.Description).ToListAsync());
+        Assert.Equal(["Esselunga"], await db.Payments.Select(p => p.Description).ToListAsync(cancellationToken: TestContext.Current.CancellationToken));
     }
 
     [Fact]
@@ -104,9 +104,9 @@ public class RowCorrectionImportTests
         var first = await Import(db, FixedFuel, FixedRefund);
         Assert.Equal(2, first.ImportedExpenses);
         Assert.Equal(1, first.ImportedIncomes);
-        var fuel = await db.Payments.SingleAsync(p => p.Description == "Benzina");
+        var fuel = await db.Payments.SingleAsync(p => p.Description == "Benzina", cancellationToken: TestContext.Current.CancellationToken);
         Assert.Equal(new DateTime(2026, 2, 28), fuel.Date);
-        Assert.Equal(10m, (await db.Incomes.SingleAsync()).Amount);
+        Assert.Equal(10m, (await db.Incomes.SingleAsync(cancellationToken: TestContext.Current.CancellationToken)).Amount);
 
         var again = await Import(db, FixedFuel, FixedRefund);
         Assert.Equal(0, again.ImportedExpenses + again.ImportedIncomes);

@@ -38,14 +38,14 @@ public class RevokeRefreshTokenCommandHandlerTests
             CreatedAt = DateTime.UtcNow,
             ExpiresAt = DateTime.UtcNow.AddDays(2)
         });
-        await db.SaveChangesAsync();
+        await db.SaveChangesAsync(TestContext.Current.CancellationToken);
 
         var handler = new RevokeRefreshTokenCommandHandler(new RevokeRefreshTokenCommandValidator(), db);
 
         var result = await handler.Handle(new RevokeRefreshTokenCommand { RefreshToken = refreshToken }, CancellationToken.None);
 
         Assert.True(result);
-        var tokenEntity = await db.UserRefreshTokens.SingleAsync();
+        var tokenEntity = await db.UserRefreshTokens.SingleAsync(cancellationToken: TestContext.Current.CancellationToken);
         Assert.NotNull(tokenEntity.RevokedAt);
     }
 

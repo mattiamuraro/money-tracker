@@ -83,12 +83,12 @@ public class GetForecastExpenseRowsQueryHandlerTests
 
         Assert.Equal(2, result.Count);
 
-        var rent = Assert.Single(result.Where(x => x.Description == "rent"));
+        var rent = Assert.Single(result, x => x.Description == "rent");
         Assert.Equal(800, rent.Amount);
         Assert.Equal("Home", rent.Category);
         Assert.Equal(inRangeDate, rent.Date);
 
-        var withoutCategory = Assert.Single(result.Where(x => x.Description == "no category"));
+        var withoutCategory = Assert.Single(result, x => x.Description == "no category");
         Assert.Equal(20, withoutCategory.Amount);
         Assert.Null(withoutCategory.Category);
         Assert.Equal(inRangeDate.AddDays(1), withoutCategory.Date);

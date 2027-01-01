@@ -56,7 +56,7 @@ public class GetForecastExpenseDefinitionsQueryHandlerTests
             .Build();
 
         db.ForecastExpenses.AddRange(active, inactive);
-        await db.SaveChangesAsync();
+        await db.SaveChangesAsync(TestContext.Current.CancellationToken);
 
         var handler = CreateHandler(db);
 
@@ -82,7 +82,7 @@ public class GetForecastExpenseDefinitionsQueryHandlerTests
             .WithPaymentCategoryId(category.Id)
             .Build();
         db.ForecastExpenses.Add(inactive);
-        await db.SaveChangesAsync();
+        await db.SaveChangesAsync(TestContext.Current.CancellationToken);
 
         var handler = CreateHandler(db);
 
@@ -123,7 +123,7 @@ public class GetForecastExpenseDefinitionsQueryHandlerTests
                 .WithPaymentCategoryId(category.Id)
                 .Build()
         );
-        await db.SaveChangesAsync();
+        await db.SaveChangesAsync(TestContext.Current.CancellationToken);
 
         var handler = CreateHandler(db);
 
@@ -156,7 +156,7 @@ public class GetForecastExpenseDefinitionsQueryHandlerTests
             .WithIsActive(true)
             .Build();
         db.ForecastExpenses.Add(expense);
-        await db.SaveChangesAsync();
+        await db.SaveChangesAsync(TestContext.Current.CancellationToken);
 
         var handler = CreateHandler(db);
 

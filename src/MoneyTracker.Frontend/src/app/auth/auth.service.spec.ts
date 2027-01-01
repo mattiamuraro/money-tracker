@@ -244,9 +244,14 @@ describe('AuthService and authInterceptor', () => {
 
     it('marks a session opened without "Remember me" as ending with the browser', async () => {
       const loginPromise = service.login('user', 'pwd', false);
-      httpMock
-        .expectOne('/api/v1/auth/login')
-        .flush({ token: 'access-1', refreshToken: 'refresh-1' });
+      const request = httpMock.expectOne('/api/v1/auth/login');
+      // The server gives a not remembered session a short sliding expiry.
+      expect(request.request.body).toEqual({
+        username: 'user',
+        password: 'pwd',
+        rememberMe: false,
+      });
+      request.flush({ token: 'access-1', refreshToken: 'refresh-1' });
       await loginPromise;
 
       // Tokens stay in localStorage: the cross-tab refresh lock relies on a single shared copy.
@@ -257,9 +262,9 @@ describe('AuthService and authInterceptor', () => {
 
     it('keeps a remembered session across browser restarts', async () => {
       const loginPromise = service.login('user', 'pwd', true);
-      httpMock
-        .expectOne('/api/v1/auth/login')
-        .flush({ token: 'access-1', refreshToken: 'refresh-1' });
+      const request = httpMock.expectOne('/api/v1/auth/login');
+      expect(request.request.body).toEqual({ username: 'user', password: 'pwd', rememberMe: true });
+      request.flush({ token: 'access-1', refreshToken: 'refresh-1' });
       await loginPromise;
       sessionStorage.clear(); // browser closed and reopened
 

@@ -45,7 +45,7 @@ public class GetIncomeQueryHandlerTests
             Date = new DateTime(2024, 2, 10)
         };
         dbContext.Incomes.AddRange(income1, income2);
-        await dbContext.SaveChangesAsync();
+        await dbContext.SaveChangesAsync(TestContext.Current.CancellationToken);
 
         var handler = new GetIncomeQueryHandler(dbContext);
         var query = new GetIncomeQuery();
@@ -82,7 +82,7 @@ public class GetIncomeQueryHandlerTests
             Date = new DateTime(2024, 2, 10)
         };
         dbContext.Incomes.AddRange(income1, income2);
-        await dbContext.SaveChangesAsync();
+        await dbContext.SaveChangesAsync(TestContext.Current.CancellationToken);
 
         var handler = new GetIncomeQueryHandler(dbContext);
         var query = new GetIncomeQuery { Id = targetId };
@@ -125,7 +125,7 @@ public class GetIncomeQueryHandlerTests
             Date = new DateTime(2023, 1, 20)
         };
         dbContext.Incomes.AddRange(income1, income2, income3);
-        await dbContext.SaveChangesAsync();
+        await dbContext.SaveChangesAsync(TestContext.Current.CancellationToken);
 
         var handler = new GetIncomeQueryHandler(dbContext);
         var query = new GetIncomeQuery { Year = 2024, Month = 1 };
@@ -167,7 +167,7 @@ public class GetIncomeQueryHandlerTests
             Date = new DateTime(2024, 3, 5)
         };
         dbContext.Incomes.AddRange(income1, income2, income3);
-        await dbContext.SaveChangesAsync();
+        await dbContext.SaveChangesAsync(TestContext.Current.CancellationToken);
 
         var handler = new GetIncomeQueryHandler(dbContext);
         var query = new GetIncomeQuery { DescriptionFilter = "Salary" };
@@ -209,7 +209,7 @@ public class GetIncomeQueryHandlerTests
             Date = new DateTime(2024, 3, 5)
         };
         dbContext.Incomes.AddRange(income1, income2, income3);
-        await dbContext.SaveChangesAsync();
+        await dbContext.SaveChangesAsync(TestContext.Current.CancellationToken);
 
         var handler = new GetIncomeQueryHandler(dbContext);
         var query = new GetIncomeQuery { MinAmount = 3000m };
@@ -251,7 +251,7 @@ public class GetIncomeQueryHandlerTests
             Date = new DateTime(2024, 3, 5)
         };
         dbContext.Incomes.AddRange(income1, income2, income3);
-        await dbContext.SaveChangesAsync();
+        await dbContext.SaveChangesAsync(TestContext.Current.CancellationToken);
 
         var handler = new GetIncomeQueryHandler(dbContext);
         var query = new GetIncomeQuery { MaxAmount = 3000m };
@@ -293,7 +293,7 @@ public class GetIncomeQueryHandlerTests
             Date = new DateTime(2024, 2, 5)
         };
         dbContext.Incomes.AddRange(income1, income2, income3);
-        await dbContext.SaveChangesAsync();
+        await dbContext.SaveChangesAsync(TestContext.Current.CancellationToken);
 
         var handler = new GetIncomeQueryHandler(dbContext);
         var query = new GetIncomeQuery
@@ -341,7 +341,7 @@ public class GetIncomeQueryHandlerTests
             Date = new DateTime(2024, 3, 5)
         };
         dbContext.Incomes.AddRange(income1, income2, income3);
-        await dbContext.SaveChangesAsync();
+        await dbContext.SaveChangesAsync(TestContext.Current.CancellationToken);
 
         var handler = new GetIncomeQueryHandler(dbContext);
         var query = new GetIncomeQuery { SortBy = "amount", SortOrder = "asc" };
@@ -384,7 +384,7 @@ public class GetIncomeQueryHandlerTests
             Date = new DateTime(2024, 3, 5)
         };
         dbContext.Incomes.AddRange(income1, income2, income3);
-        await dbContext.SaveChangesAsync();
+        await dbContext.SaveChangesAsync(TestContext.Current.CancellationToken);
 
         var handler = new GetIncomeQueryHandler(dbContext);
         var query = new GetIncomeQuery { SortBy = "amount", SortOrder = "desc" };
@@ -427,7 +427,7 @@ public class GetIncomeQueryHandlerTests
             Date = new DateTime(2024, 3, 5)
         };
         dbContext.Incomes.AddRange(income1, income2, income3);
-        await dbContext.SaveChangesAsync();
+        await dbContext.SaveChangesAsync(TestContext.Current.CancellationToken);
 
         var handler = new GetIncomeQueryHandler(dbContext);
         var query = new GetIncomeQuery { SortBy = "description", SortOrder = "asc" };
@@ -470,7 +470,7 @@ public class GetIncomeQueryHandlerTests
             Date = new DateTime(2024, 3, 5)
         };
         dbContext.Incomes.AddRange(income1, income2, income3);
-        await dbContext.SaveChangesAsync();
+        await dbContext.SaveChangesAsync(TestContext.Current.CancellationToken);
 
         var handler = new GetIncomeQueryHandler(dbContext);
         var query = new GetIncomeQuery { SortBy = "description", SortOrder = "desc" };
@@ -513,7 +513,7 @@ public class GetIncomeQueryHandlerTests
             Date = new DateTime(2024, 2, 5)
         };
         dbContext.Incomes.AddRange(income1, income2, income3);
-        await dbContext.SaveChangesAsync();
+        await dbContext.SaveChangesAsync(TestContext.Current.CancellationToken);
 
         var handler = new GetIncomeQueryHandler(dbContext);
         var query = new GetIncomeQuery { SortOrder = "asc" };
@@ -556,7 +556,7 @@ public class GetIncomeQueryHandlerTests
             Date = new DateTime(2024, 2, 5)
         };
         dbContext.Incomes.AddRange(income1, income2, income3);
-        await dbContext.SaveChangesAsync();
+        await dbContext.SaveChangesAsync(TestContext.Current.CancellationToken);
 
         var handler = new GetIncomeQueryHandler(dbContext);
         var query = new GetIncomeQuery { SortOrder = "desc" };
@@ -587,7 +587,7 @@ public class GetIncomeQueryHandlerTests
                 Date = new DateTime(2024, 1, i)
             });
         }
-        await dbContext.SaveChangesAsync();
+        await dbContext.SaveChangesAsync(TestContext.Current.CancellationToken);
 
         var handler = new GetIncomeQueryHandler(dbContext);
         var query = new GetIncomeQuery { PageNumber = 1, PageSize = 10 };
@@ -618,7 +618,7 @@ public class GetIncomeQueryHandlerTests
                 Date = new DateTime(2024, 1, i)
             });
         }
-        await dbContext.SaveChangesAsync();
+        await dbContext.SaveChangesAsync(TestContext.Current.CancellationToken);
 
         var handler = new GetIncomeQueryHandler(dbContext);
         var query = new GetIncomeQuery { PageNumber = 2, PageSize = 10, SortBy = "amount", SortOrder = "asc" };
@@ -661,7 +661,7 @@ public class GetIncomeQueryHandlerTests
             ForecastOccurrence = forecastOccurrence
         };
         dbContext.Incomes.Add(income);
-        await dbContext.SaveChangesAsync();
+        await dbContext.SaveChangesAsync(TestContext.Current.CancellationToken);
 
         var handler = new GetIncomeQueryHandler(dbContext);
         var query = new GetIncomeQuery();
@@ -690,7 +690,7 @@ public class GetIncomeQueryHandlerTests
             ForecastOccurrenceId = Guid.NewGuid()
         };
         dbContext.Incomes.Add(income);
-        await dbContext.SaveChangesAsync();
+        await dbContext.SaveChangesAsync(TestContext.Current.CancellationToken);
 
         var handler = new GetIncomeQueryHandler(dbContext);
         var query = new GetIncomeQuery();
@@ -727,7 +727,7 @@ public class GetIncomeQueryHandlerTests
             IsDeleted = true
         };
         dbContext.Incomes.AddRange(income1, income2);
-        await dbContext.SaveChangesAsync();
+        await dbContext.SaveChangesAsync(TestContext.Current.CancellationToken);
 
         var handler = new GetIncomeQueryHandler(dbContext);
         var query = new GetIncomeQuery();
@@ -770,7 +770,7 @@ public class GetIncomeQueryHandlerTests
             Date = new DateTime(2024, 1, 15)
         };
         dbContext.Incomes.Add(income);
-        await dbContext.SaveChangesAsync();
+        await dbContext.SaveChangesAsync(TestContext.Current.CancellationToken);
 
         var handler = new GetIncomeQueryHandler(dbContext);
         var query = new GetIncomeQuery { Id = Guid.NewGuid() };
@@ -798,7 +798,7 @@ public class GetIncomeQueryHandlerTests
             Date = new DateTime(2024, 3, 15, 10, 30, 0)
         };
         dbContext.Incomes.Add(income);
-        await dbContext.SaveChangesAsync();
+        await dbContext.SaveChangesAsync(TestContext.Current.CancellationToken);
 
         var handler = new GetIncomeQueryHandler(dbContext);
         var query = new GetIncomeQuery();
@@ -838,7 +838,7 @@ public class GetIncomeQueryHandlerTests
             Date = new DateTime(2024, 1, 2)
         };
         dbContext.Incomes.AddRange(income1, income2);
-        await dbContext.SaveChangesAsync();
+        await dbContext.SaveChangesAsync(TestContext.Current.CancellationToken);
 
         var handler = new GetIncomeQueryHandler(dbContext);
         var query = new GetIncomeQuery { DescriptionFilter = null };
@@ -871,7 +871,7 @@ public class GetIncomeQueryHandlerTests
             Date = new DateTime(2024, 1, 2)
         };
         dbContext.Incomes.AddRange(income1, income2);
-        await dbContext.SaveChangesAsync();
+        await dbContext.SaveChangesAsync(TestContext.Current.CancellationToken);
 
         var handler = new GetIncomeQueryHandler(dbContext);
         var query = new GetIncomeQuery { DescriptionFilter = "" };
@@ -904,7 +904,7 @@ public class GetIncomeQueryHandlerTests
             Date = new DateTime(2024, 1, 2)
         };
         dbContext.Incomes.AddRange(income1, income2);
-        await dbContext.SaveChangesAsync();
+        await dbContext.SaveChangesAsync(TestContext.Current.CancellationToken);
 
         var handler = new GetIncomeQueryHandler(dbContext);
         var query = new GetIncomeQuery { DescriptionFilter = "   " };
@@ -944,7 +944,7 @@ public class GetIncomeQueryHandlerTests
             Date = new DateTime(2023, 1, 20)
         };
         dbContext.Incomes.AddRange(income1, income2, income3);
-        await dbContext.SaveChangesAsync();
+        await dbContext.SaveChangesAsync(TestContext.Current.CancellationToken);
 
         var handler = new GetIncomeQueryHandler(dbContext);
         var query = new GetIncomeQuery { Year = 2024 };
@@ -985,7 +985,7 @@ public class GetIncomeQueryHandlerTests
             Date = new DateTime(2023, 1, 20)
         };
         dbContext.Incomes.AddRange(income1, income2, income3);
-        await dbContext.SaveChangesAsync();
+        await dbContext.SaveChangesAsync(TestContext.Current.CancellationToken);
 
         var handler = new GetIncomeQueryHandler(dbContext);
         var query = new GetIncomeQuery { Month = 1 };

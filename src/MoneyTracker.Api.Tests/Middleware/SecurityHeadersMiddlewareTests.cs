@@ -16,7 +16,7 @@ public class SecurityHeadersMiddlewareTests
 
         // Act
         await middleware.InvokeAsync(context);
-        await context.Response.StartAsync();
+        await context.Response.StartAsync(TestContext.Current.CancellationToken);
 
         // Assert
         Assert.True(context.Response.Headers.TryGetValue("X-Content-Type-Options", out StringValues noSniff));

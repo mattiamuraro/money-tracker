@@ -43,7 +43,7 @@ public class ImportTransactionsCommandHandlerTests
         Assert.Equal(1, result.ImportedIncomes);
         Assert.Empty(result.CreatedCategories);
 
-        var payments = await db.Payments.OrderBy(p => p.Amount).ToListAsync();
+        var payments = await db.Payments.OrderBy(p => p.Amount).ToListAsync(cancellationToken: TestContext.Current.CancellationToken);
         Assert.Equal(food.Id, payments[0].PaymentCategoryId);
         Assert.Equal("SUPERMERCATO", payments[0].DescriptionNormalized);
         Assert.Equal(Jan15, payments[0].Date);
@@ -52,7 +52,7 @@ public class ImportTransactionsCommandHandlerTests
         Assert.True(payments[1].IsOneShot);
         Assert.All(payments, p => Assert.StartsWith("import:", p.IdempotencyKey));
 
-        var income = await db.Incomes.SingleAsync();
+        var income = await db.Incomes.SingleAsync(cancellationToken: TestContext.Current.CancellationToken);
         Assert.Equal(1850m, income.Amount);
         Assert.StartsWith("import:", income.IdempotencyKey);
     }
@@ -70,10 +70,10 @@ public class ImportTransactionsCommandHandlerTests
 
         Assert.Equal(["Bar & caffè", "Bollette"], result.CreatedCategories);
 
-        var created = await db.PaymentCategories.Where(c => c.Name != "Bollo").OrderBy(c => c.Name).ToListAsync();
+        var created = await db.PaymentCategories.Where(c => c.Name != "Bollo").OrderBy(c => c.Name).ToListAsync(cancellationToken: TestContext.Current.CancellationToken);
         Assert.Equal(["BARCA", "BOLL2"], created.Select(c => c.Code));
         Assert.Equal("BOLLETTE", created[1].NameNormalized);
-        Assert.Equal(2, await db.Payments.CountAsync(p => p.PaymentCategoryId == created[1].Id));
+        Assert.Equal(2, await db.Payments.CountAsync(p => p.PaymentCategoryId == created[1].Id, cancellationToken: TestContext.Current.CancellationToken));
     }
 
     [Fact]
@@ -90,8 +90,8 @@ public class ImportTransactionsCommandHandlerTests
 
         Assert.Equal(0, second.ImportedExpenses + second.ImportedIncomes);
         Assert.Equal(3, second.SkippedAlreadyImported);
-        Assert.Equal(2, await db.Payments.CountAsync());
-        Assert.Equal(1, await db.PaymentCategories.CountAsync());
+        Assert.Equal(2, await db.Payments.CountAsync(cancellationToken: TestContext.Current.CancellationToken));
+        Assert.Equal(1, await db.PaymentCategories.CountAsync(cancellationToken: TestContext.Current.CancellationToken));
     }
 
     [Fact]
@@ -106,7 +106,7 @@ public class ImportTransactionsCommandHandlerTests
 
         Assert.Equal(1, result.ImportedIncomes);
         Assert.Equal(1, result.SkippedAlreadyImported);
-        Assert.Equal(2, await db.Incomes.CountAsync());
+        Assert.Equal(2, await db.Incomes.CountAsync(cancellationToken: TestContext.Current.CancellationToken));
     }
 
     [Fact]
@@ -116,9 +116,9 @@ public class ImportTransactionsCommandHandlerTests
         var file = Build(ItalianHeaders, Income(Jan15, "Stipendio", 1850m));
         await Import(db, file);
 
-        var income = await db.Incomes.SingleAsync();
+        var income = await db.Incomes.SingleAsync(cancellationToken: TestContext.Current.CancellationToken);
         income.IsDeleted = true;
-        await db.SaveChangesAsync();
+        await db.SaveChangesAsync(TestContext.Current.CancellationToken);
 
         var result = await Import(db, file);
 
@@ -131,7 +131,7 @@ public class ImportTransactionsCommandHandlerTests
     {
         using var db = InMemoryDbContextFactory.Create();
         db.Incomes.Add(new Income { Id = Guid.NewGuid(), Description = "Stipendio", DescriptionNormalized = "STIPENDIO", Amount = 1850m, Date = Jan15 });
-        await db.SaveChangesAsync();
+        await db.SaveChangesAsync(TestContext.Current.CancellationToken);
         var file = Build(ItalianHeaders, Income(Jan15, " stipendio ", 1850m), Income(Jan15, "Stipendio", 1850m));
 
         var skipped = await Import(db, file);
@@ -140,12 +140,12 @@ public class ImportTransactionsCommandHandlerTests
 
         using var db2 = InMemoryDbContextFactory.Create();
         db2.Incomes.Add(new Income { Id = Guid.NewGuid(), Description = "Stipendio", DescriptionNormalized = "STIPENDIO", Amount = 1850m, Date = Jan15 });
-        await db2.SaveChangesAsync();
+        await db2.SaveChangesAsync(TestContext.Current.CancellationToken);
 
         var included = await Import(db2, file, includeDuplicates: true);
         Assert.Equal(2, included.ImportedIncomes);
         Assert.Equal(0, included.SkippedPossibleDuplicates);
-        Assert.Equal(3, await db2.Incomes.CountAsync());
+        Assert.Equal(3, await db2.Incomes.CountAsync(cancellationToken: TestContext.Current.CancellationToken));
     }
 
     [Fact]
@@ -159,7 +159,7 @@ public class ImportTransactionsCommandHandlerTests
 
         Assert.Equal(2, ex.Errors.Count());
         Assert.Contains(ex.Errors, e => e.ErrorMessage.StartsWith("Row 3:"));
-        Assert.Equal(0, await db.Incomes.CountAsync());
+        Assert.Equal(0, await db.Incomes.CountAsync(cancellationToken: TestContext.Current.CancellationToken));
     }
 
     [Fact]
@@ -213,7 +213,7 @@ public class ImportTransactionsCommandHandlerTests
             new ImportTransactionsCommand(Save(workbook), Sheets: ["Dicembre 2026"]), CancellationToken.None);
 
         Assert.Equal(1, result.ImportedIncomes);
-        Assert.Equal(1850m, (await db.Incomes.SingleAsync()).Amount);
+        Assert.Equal(1850m, (await db.Incomes.SingleAsync(cancellationToken: TestContext.Current.CancellationToken)).Amount);
     }
 
     [Fact]
@@ -233,9 +233,9 @@ public class ImportTransactionsCommandHandlerTests
         db.Payments.Add(new Payment
         {
             Id = Guid.NewGuid(), Description = "Affitto", DescriptionNormalized = "AFFITTO", Amount = 700m, Date = Jan15,
-            PaymentCategoryId = (await db.PaymentCategories.SingleAsync()).Id
+            PaymentCategoryId = (await db.PaymentCategories.SingleAsync(cancellationToken: TestContext.Current.CancellationToken)).Id
         });
-        await db.SaveChangesAsync();
+        await db.SaveChangesAsync(TestContext.Current.CancellationToken);
 
         var preview = await Preview(db, Build(ItalianHeaders,
             Income(Jan15, "Stipendio", 1850m),
@@ -262,8 +262,8 @@ public class ImportTransactionsCommandHandlerTests
         Assert.Equal(new DateOnly(2024, 1, 31), preview.ToDate);
         Assert.NotEmpty(preview.Rows[4].Errors);
 
-        Assert.Equal(1, await db.PaymentCategories.CountAsync());
-        Assert.Equal(1, await db.Payments.CountAsync());
+        Assert.Equal(1, await db.PaymentCategories.CountAsync(cancellationToken: TestContext.Current.CancellationToken));
+        Assert.Equal(1, await db.Payments.CountAsync(cancellationToken: TestContext.Current.CancellationToken));
     }
 
     [Fact]

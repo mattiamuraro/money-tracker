@@ -51,7 +51,7 @@ public class GetForecastIncomeDefinitionsQueryHandlerTests
             .Build();
 
         db.ForecastIncomes.AddRange(active, inactive);
-        await db.SaveChangesAsync();
+        await db.SaveChangesAsync(TestContext.Current.CancellationToken);
 
         var handler = CreateHandler(db);
 
@@ -73,7 +73,7 @@ public class GetForecastIncomeDefinitionsQueryHandlerTests
             .WithRecurrenceRuleTypeId(ruleType.Id)
             .Build();
         db.ForecastIncomes.Add(inactive);
-        await db.SaveChangesAsync();
+        await db.SaveChangesAsync(TestContext.Current.CancellationToken);
 
         var handler = CreateHandler(db);
 
@@ -108,7 +108,7 @@ public class GetForecastIncomeDefinitionsQueryHandlerTests
                 .WithRecurrenceRuleTypeId(ruleType.Id)
                 .Build()
         );
-        await db.SaveChangesAsync();
+        await db.SaveChangesAsync(TestContext.Current.CancellationToken);
 
         var handler = CreateHandler(db);
 
@@ -137,7 +137,7 @@ public class GetForecastIncomeDefinitionsQueryHandlerTests
             .WithIsActive(true)
             .Build();
         db.ForecastIncomes.Add(income);
-        await db.SaveChangesAsync();
+        await db.SaveChangesAsync(TestContext.Current.CancellationToken);
 
         var handler = CreateHandler(db);
 
@@ -166,7 +166,7 @@ public class GetForecastIncomeDefinitionsQueryHandlerTests
             .WithRecurrenceRuleTypeId(ruleType.Id)
             .Build();
         db.ForecastIncomes.Add(income);
-        await db.SaveChangesAsync();
+        await db.SaveChangesAsync(TestContext.Current.CancellationToken);
 
         var handler = CreateHandler(db);
 

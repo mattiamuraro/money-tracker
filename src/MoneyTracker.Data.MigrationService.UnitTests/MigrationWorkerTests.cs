@@ -138,7 +138,7 @@ public class MigrationWorkerTests
         var worker = CreateWorker(root, logger, config);
 
         // Act
-        await StartAndWaitForExecutionAsync(worker);
+        await StartAndWaitForExecutionAsync(worker, TestContext.Current.CancellationToken);
 
         // Assert
         Assert.Contains(logger.Entries, e =>
@@ -154,7 +154,7 @@ public class MigrationWorkerTests
         var worker = CreateWorker(root, logger, config);
 
         // Act
-        await StartAndWaitForExecutionAsync(worker);
+        await StartAndWaitForExecutionAsync(worker, TestContext.Current.CancellationToken);
 
         // Assert
         Assert.Contains(logger.Entries, e =>
@@ -170,7 +170,7 @@ public class MigrationWorkerTests
         var worker = CreateWorker(root, logger, config);
 
         // Act
-        var ex = await StartAndWaitForExecutionAsync(worker);
+        var ex = await StartAndWaitForExecutionAsync(worker, TestContext.Current.CancellationToken);
 
         // Assert
         Assert.IsType<InvalidOperationException>(ex);
@@ -187,7 +187,7 @@ public class MigrationWorkerTests
         var worker = CreateWorker(root, logger, config);
 
         // Act
-        var ex = await StartAndWaitForExecutionAsync(worker);
+        var ex = await StartAndWaitForExecutionAsync(worker, TestContext.Current.CancellationToken);
 
         // Assert
         Assert.IsType<InvalidOperationException>(ex);
@@ -217,7 +217,7 @@ public class MigrationWorkerTests
         var worker = new MigrationWorker(root, logger, Options.Create(new AdminCredentialsOptions()), new FakeApplicationLifetime());
 
         // Act
-        await StartAndWaitForExecutionAsync(worker);
+        await StartAndWaitForExecutionAsync(worker, TestContext.Current.CancellationToken);
 
         // Assert
         Assert.All(disposedScopes, s => Assert.True(s.Disposed));
@@ -243,7 +243,7 @@ public class MigrationWorkerTests
         var logger = new FakeLogger();
         var worker = new MigrationWorker(root, logger, Options.Create(new AdminCredentialsOptions()), new FakeApplicationLifetime());
 
-        await StartAndWaitForExecutionAsync(worker);
+        await StartAndWaitForExecutionAsync(worker, TestContext.Current.CancellationToken);
 
         Assert.NotEmpty(disposedScopes);
         Assert.All(disposedScopes, s => Assert.True(s.Disposed));

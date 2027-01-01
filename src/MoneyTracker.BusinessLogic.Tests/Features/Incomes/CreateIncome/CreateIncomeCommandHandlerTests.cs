@@ -46,7 +46,7 @@ public class CreateIncomeCommandHandlerTests
 
         // Assert
         Assert.NotEqual(Guid.Empty, result);
-        var income = await db.Incomes.FindAsync(result);
+        var income = await db.Incomes.FindAsync(new object?[] { result }, TestContext.Current.CancellationToken);
         Assert.NotNull(income);
         Assert.Equal("Test Income", income.Description);
         Assert.Equal(1500.75m, income.Amount);
@@ -74,7 +74,7 @@ public class CreateIncomeCommandHandlerTests
         var result = await handler.Handle(command, CancellationToken.None);
 
         // Assert
-        var income = await db.Incomes.FindAsync(result);
+        var income = await db.Incomes.FindAsync(new object?[] { result }, TestContext.Current.CancellationToken);
         Assert.NotNull(income);
         Assert.Equal("Test Income With Spaces", income.Description);
     }
@@ -99,7 +99,7 @@ public class CreateIncomeCommandHandlerTests
         var result = await handler.Handle(command, CancellationToken.None);
 
         // Assert
-        var income = await db.Incomes.FindAsync(result);
+        var income = await db.Incomes.FindAsync(new object?[] { result }, TestContext.Current.CancellationToken);
         Assert.NotNull(income);
         Assert.Equal(idempotencyKey, income.IdempotencyKey);
     }
@@ -140,7 +140,7 @@ public class CreateIncomeCommandHandlerTests
 
         // Assert
         Assert.Equal(existingIncomeId, result);
-        Assert.Equal(1, await db.Incomes.CountAsync());
+        Assert.Equal(1, await db.Incomes.CountAsync(cancellationToken: TestContext.Current.CancellationToken));
     }
 
     [Fact]
@@ -158,7 +158,7 @@ public class CreateIncomeCommandHandlerTests
 
         // Act & Assert
         await Assert.ThrowsAsync<ConflictException>(() => CreateHandler(db).Handle(command, CancellationToken.None));
-        Assert.Equal(1, await db.Incomes.IgnoreQueryFilters().CountAsync());
+        Assert.Equal(1, await db.Incomes.IgnoreQueryFilters().CountAsync(cancellationToken: TestContext.Current.CancellationToken));
     }
 
     [Fact]
@@ -176,7 +176,7 @@ public class CreateIncomeCommandHandlerTests
 
         // Act & Assert
         await Assert.ThrowsAsync<ConflictException>(() => CreateHandler(db).Handle(command, CancellationToken.None));
-        Assert.Equal(1, await db.Incomes.IgnoreQueryFilters().CountAsync());
+        Assert.Equal(1, await db.Incomes.IgnoreQueryFilters().CountAsync(cancellationToken: TestContext.Current.CancellationToken));
     }
 
     [Fact]
@@ -198,7 +198,7 @@ public class CreateIncomeCommandHandlerTests
         var result = await handler.Handle(command, CancellationToken.None);
 
         // Assert
-        var income = await db.Incomes.FindAsync(result);
+        var income = await db.Incomes.FindAsync(new object?[] { result }, TestContext.Current.CancellationToken);
         Assert.NotNull(income);
         Assert.Null(income.IdempotencyKey);
     }
@@ -221,7 +221,7 @@ public class CreateIncomeCommandHandlerTests
             ForecastOccurrenceStatusId = ForecastOccurrenceStatus.PendingId
         };
         db.ForecastOccurrences.Add(occurrence);
-        await db.SaveChangesAsync();
+        await db.SaveChangesAsync(TestContext.Current.CancellationToken);
 
         var command = new CreateIncomeCommand(
             description: "Actual Income",
@@ -237,11 +237,11 @@ public class CreateIncomeCommandHandlerTests
         var result = await handler.Handle(command, CancellationToken.None);
 
         // Assert
-        var income = await db.Incomes.FindAsync(result);
+        var income = await db.Incomes.FindAsync(new object?[] { result }, TestContext.Current.CancellationToken);
         Assert.NotNull(income);
         Assert.Equal(occurrenceId, income.ForecastOccurrenceId);
 
-        var updatedOccurrence = await db.ForecastOccurrences.FindAsync(occurrenceId);
+        var updatedOccurrence = await db.ForecastOccurrences.FindAsync(new object?[] { occurrenceId }, TestContext.Current.CancellationToken);
         Assert.NotNull(updatedOccurrence);
         Assert.Equal(ForecastOccurrenceStatus.ConfirmedId, updatedOccurrence.ForecastOccurrenceStatusId);
         Assert.NotNull(updatedOccurrence.ValidatedAt);
@@ -288,7 +288,7 @@ public class CreateIncomeCommandHandlerTests
             ForecastOccurrenceStatusId = ForecastOccurrenceStatus.PendingId
         };
         db.ForecastOccurrences.Add(occurrence);
-        await db.SaveChangesAsync();
+        await db.SaveChangesAsync(TestContext.Current.CancellationToken);
 
         var command = new CreateIncomeCommand(
             description: "Test Income",
@@ -325,7 +325,7 @@ public class CreateIncomeCommandHandlerTests
             ForecastOccurrenceStatusId = ForecastOccurrenceStatus.ConfirmedId // Already confirmed
         };
         db.ForecastOccurrences.Add(occurrence);
-        await db.SaveChangesAsync();
+        await db.SaveChangesAsync(TestContext.Current.CancellationToken);
 
         var command = new CreateIncomeCommand(
             description: "Test Income",
@@ -389,7 +389,7 @@ public class CreateIncomeCommandHandlerTests
 
         // Assert
         Assert.NotEqual(Guid.Empty, result);
-        var income = await db.Incomes.FindAsync(result);
+        var income = await db.Incomes.FindAsync(new object?[] { result }, TestContext.Current.CancellationToken);
         Assert.NotNull(income);
         Assert.Null(income.IdempotencyKey);
     }
@@ -413,7 +413,7 @@ public class CreateIncomeCommandHandlerTests
         var result = await handler.Handle(command, CancellationToken.None);
 
         // Assert
-        var income = await db.Incomes.FindAsync(result);
+        var income = await db.Incomes.FindAsync(new object?[] { result }, TestContext.Current.CancellationToken);
         Assert.NotNull(income);
         Assert.Null(income.ForecastOccurrenceId);
     }

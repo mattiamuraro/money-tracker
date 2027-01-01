@@ -62,11 +62,11 @@ public class SynchronizeForecastOccurrencesRobustnessTests
         db.ForecastExpenses.Add(rent);
         var pastPending = Occurrence(rent.Id, new DateOnly(2026, 5, 5), 800m, ForecastOccurrenceStatus.PendingId, categoryId);
         db.ForecastOccurrences.Add(pastPending);
-        await db.SaveChangesAsync();
+        await db.SaveChangesAsync(TestContext.Current.CancellationToken);
 
         await new SynchronizeForecastOccurrencesCommandHandler(db, Clock).Handle(new SynchronizeForecastOccurrencesCommand(), CancellationToken.None);
 
-        var reloaded = await db.ForecastOccurrences.AsNoTracking().SingleAsync(x => x.Id == pastPending.Id);
+        var reloaded = await db.ForecastOccurrences.AsNoTracking().SingleAsync(x => x.Id == pastPending.Id, cancellationToken: TestContext.Current.CancellationToken);
         Assert.Equal(900m, reloaded.Amount);
         Assert.Equal(ForecastOccurrenceStatus.PendingId, reloaded.ForecastOccurrenceStatusId);
     }
@@ -80,11 +80,11 @@ public class SynchronizeForecastOccurrencesRobustnessTests
         db.ForecastExpenses.Add(rent);
         var pastPending = Occurrence(rent.Id, new DateOnly(2026, 5, 5), 900m, ForecastOccurrenceStatus.PendingId, categoryId);
         db.ForecastOccurrences.Add(pastPending);
-        await db.SaveChangesAsync();
+        await db.SaveChangesAsync(TestContext.Current.CancellationToken);
 
         await new SynchronizeForecastOccurrencesCommandHandler(db, Clock).Handle(new SynchronizeForecastOccurrencesCommand(), CancellationToken.None);
 
-        var reloaded = await db.ForecastOccurrences.AsNoTracking().SingleAsync(x => x.Id == pastPending.Id);
+        var reloaded = await db.ForecastOccurrences.AsNoTracking().SingleAsync(x => x.Id == pastPending.Id, cancellationToken: TestContext.Current.CancellationToken);
         Assert.Equal(ForecastOccurrenceStatus.CancelledId, reloaded.ForecastOccurrenceStatusId);
     }
 
@@ -97,12 +97,12 @@ public class SynchronizeForecastOccurrencesRobustnessTests
         db.ForecastExpenses.Add(rent);
         // A pending occurrence from March extends the generation range backwards...
         db.ForecastOccurrences.Add(Occurrence(rent.Id, new DateOnly(2026, 3, 5), 900m, ForecastOccurrenceStatus.PendingId, categoryId));
-        await db.SaveChangesAsync();
+        await db.SaveChangesAsync(TestContext.Current.CancellationToken);
 
         await new SynchronizeForecastOccurrencesCommandHandler(db, Clock).Handle(new SynchronizeForecastOccurrencesCommand(), CancellationToken.None);
 
         // ...but April and May must not be created retroactively.
-        var dates = await db.ForecastOccurrences.AsNoTracking().Select(x => x.ExpectedDate).OrderBy(x => x).ToListAsync();
+        var dates = await db.ForecastOccurrences.AsNoTracking().Select(x => x.ExpectedDate).OrderBy(x => x).ToListAsync(cancellationToken: TestContext.Current.CancellationToken);
         Assert.Equal(
             [new DateOnly(2026, 3, 5), new DateOnly(2026, 6, 5), new DateOnly(2026, 7, 5), new DateOnly(2026, 8, 5)],
             dates);
@@ -119,13 +119,13 @@ public class SynchronizeForecastOccurrencesRobustnessTests
         db.ForecastOccurrences.AddRange(
             Occurrence(rent.Id, june, 900m, ForecastOccurrenceStatus.PendingId, categoryId),
             Occurrence(rent.Id, june, 900m, ForecastOccurrenceStatus.PendingId, categoryId));
-        await db.SaveChangesAsync();
+        await db.SaveChangesAsync(TestContext.Current.CancellationToken);
 
         var exception = await Record.ExceptionAsync(() =>
             new SynchronizeForecastOccurrencesCommandHandler(db, Clock).Handle(new SynchronizeForecastOccurrencesCommand(), CancellationToken.None));
 
         Assert.Null(exception);
-        Assert.Equal(2, await db.ForecastOccurrences.CountAsync(x => x.ExpectedDate == june));
-        Assert.Equal(1, await db.ForecastOccurrences.CountAsync(x => x.ExpectedDate == new DateOnly(2026, 7, 5)));
+        Assert.Equal(2, await db.ForecastOccurrences.CountAsync(x => x.ExpectedDate == june, cancellationToken: TestContext.Current.CancellationToken));
+        Assert.Equal(1, await db.ForecastOccurrences.CountAsync(x => x.ExpectedDate == new DateOnly(2026, 7, 5), cancellationToken: TestContext.Current.CancellationToken));
     }
 }

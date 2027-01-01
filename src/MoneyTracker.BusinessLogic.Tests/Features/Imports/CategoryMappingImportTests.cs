@@ -94,10 +94,10 @@ public class CategoryMappingImportTests
 
         Assert.Equal(5, result.ImportedExpenses);
         Assert.Equal(["Bar e ristoranti", "Bolletta"], result.CreatedCategories);
-        Assert.Equal(2, await db.Payments.CountAsync(p => p.PaymentCategoryId == food.Id));
-        var bar = await db.PaymentCategories.SingleAsync(c => c.Name == "Bar e ristoranti");
-        Assert.Equal(2, await db.Payments.CountAsync(p => p.PaymentCategoryId == bar.Id));
-        Assert.False(await db.PaymentCategories.AnyAsync(c => c.Name == "Spesa" || c.Name == "Caffè"));
+        Assert.Equal(2, await db.Payments.CountAsync(p => p.PaymentCategoryId == food.Id, cancellationToken: TestContext.Current.CancellationToken));
+        var bar = await db.PaymentCategories.SingleAsync(c => c.Name == "Bar e ristoranti", cancellationToken: TestContext.Current.CancellationToken);
+        Assert.Equal(2, await db.Payments.CountAsync(p => p.PaymentCategoryId == bar.Id, cancellationToken: TestContext.Current.CancellationToken));
+        Assert.False(await db.PaymentCategories.AnyAsync(c => c.Name == "Spesa" || c.Name == "Caffè", cancellationToken: TestContext.Current.CancellationToken));
     }
 
     [Fact]
@@ -109,7 +109,7 @@ public class CategoryMappingImportTests
         var result = await Import(db, new CategoryMapping("Bolletta", null, "bollette"));
 
         Assert.DoesNotContain("bollette", result.CreatedCategories, StringComparer.OrdinalIgnoreCase);
-        Assert.Equal(1, await db.Payments.CountAsync(p => p.PaymentCategoryId == bills.Id));
+        Assert.Equal(1, await db.Payments.CountAsync(p => p.PaymentCategoryId == bills.Id, cancellationToken: TestContext.Current.CancellationToken));
     }
 
     [Fact]
@@ -145,7 +145,7 @@ public class CategoryMappingImportTests
         using var db = InMemoryDbContextFactory.Create();
 
         await Assert.ThrowsAsync<ValidationException>(() => Import(db, new CategoryMapping("Spesa", Guid.NewGuid(), null)));
-        Assert.Equal(0, await db.Payments.CountAsync());
+        Assert.Equal(0, await db.Payments.CountAsync(cancellationToken: TestContext.Current.CancellationToken));
     }
 
     [Fact]
@@ -165,9 +165,9 @@ public class CategoryMappingImportTests
         Assert.Equal("Spesa alimentare", preview.Rows.Single(r => r.Description == "Esselunga").Category);
 
         await new ImportTransactionsCommandHandler(db).Handle(new ImportTransactionsCommand(file), CancellationToken.None);
-        Assert.Equal(food.Id, (await db.Payments.SingleAsync(p => p.Description == "Esselunga")).PaymentCategoryId);
-        Assert.Equal(coffee.Id, (await db.Payments.SingleAsync(p => p.Description == "Bar")).PaymentCategoryId);
-        Assert.Equal(2, await db.PaymentCategories.CountAsync());
+        Assert.Equal(food.Id, (await db.Payments.SingleAsync(p => p.Description == "Esselunga", cancellationToken: TestContext.Current.CancellationToken)).PaymentCategoryId);
+        Assert.Equal(coffee.Id, (await db.Payments.SingleAsync(p => p.Description == "Bar", cancellationToken: TestContext.Current.CancellationToken)).PaymentCategoryId);
+        Assert.Equal(2, await db.PaymentCategories.CountAsync(cancellationToken: TestContext.Current.CancellationToken));
     }
 
     [Theory]

@@ -2,7 +2,7 @@
 
 # Money Tracker
 
-A modular personal finance application built on .NET 10 to track money flows, keep domain logic clean, and evolve safely through tests.
+A modular personal finance application built on .NET 11 to track money flows, keep domain logic clean, and evolve safely through tests.
 
 > Built with care, tested with discipline, and yes—complex enough to prove that geeks just wanna have fun.
 
@@ -15,7 +15,7 @@ Money Tracker is designed to:
 
 ## Tech stack
 
-- **Backend:** .NET 10
+- **Backend:** .NET 11
 - **Architecture style:** Vertical Slice Architecture (VSA)
 - **Data access:** Entity Framework (separate data and EF projects)
 - **Frontend:** Dedicated frontend project (`MoneyTracker.Frontend`)
@@ -37,7 +37,7 @@ Money Tracker is designed to:
 
 ## Prerequisites
 
-- .NET 10 SDK
+- .NET 11 SDK
 - A local database instance compatible with the configured EF provider
 - Visual Studio 2026+ (recommended) or compatible CLI workflow
 
@@ -144,6 +144,9 @@ Run all tests:
 Or run per project, for example:
 - `dotnet test MoneyTracker.BusinessLogic.Tests`
 - `dotnet test MoneyTracker.Data.MigrationService.UnitTests`
+
+Tests run on xUnit (`xunit.v3` 4.x) with Microsoft Testing Platform (opted in by `global.json`). Code coverage comes from coverlet.MTP:
+- `dotnet test --project MoneyTracker.BusinessLogic.Tests --coverlet --coverlet-output-format cobertura`
 
 ## Contributing
 

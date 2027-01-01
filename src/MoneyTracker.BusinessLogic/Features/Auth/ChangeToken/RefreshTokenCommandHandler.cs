@@ -58,7 +58,9 @@ public class RefreshTokenCommandHandler(
             UserId = refreshToken.UserId,
             TokenHash = rotatedTokenHash,
             CreatedAt = now,
-            ExpiresAt = now.AddDays(_refreshTokenOptions.ExpiryDays)
+            // The rotated token keeps the kind of session: a browser session slides by SessionExpiryHours.
+            ExpiresAt = _refreshTokenOptions.GetExpiry(refreshToken.IsPersistent, now),
+            IsPersistent = refreshToken.IsPersistent
         });
 
         try

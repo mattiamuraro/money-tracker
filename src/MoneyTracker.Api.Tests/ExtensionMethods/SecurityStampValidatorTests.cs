@@ -49,7 +49,7 @@ public class SecurityStampValidatorTests
         var user = await SeedUserAsync(db);
         var oldStamp = user.SecurityStamp;
         user.SecurityStamp = Guid.NewGuid();
-        await db.SaveChangesAsync();
+        await db.SaveChangesAsync(TestContext.Current.CancellationToken);
 
         var error = await SecurityStampValidator.ValidateAsync(Principal(user.Id, oldStamp), db, CancellationToken.None);
 

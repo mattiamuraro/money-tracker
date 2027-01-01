@@ -37,7 +37,7 @@ public class GetBalanceProjectionQueryHandlerTests
     {
         using var db = CreateDb();
         db.Accounts.Add(AccountTestData.Account(AccountType.InvestmentId, 500m, Reference));
-        await db.SaveChangesAsync();
+        await db.SaveChangesAsync(TestContext.Current.CancellationToken);
 
         var result = await Project(db);
 
@@ -56,7 +56,7 @@ public class GetBalanceProjectionQueryHandlerTests
             AccountTestData.Account(AccountType.CashId, 150m, Reference),
             AccountTestData.Account(AccountType.CreditCardId, 300m, Reference),
             AccountTestData.Account(AccountType.InvestmentId, 10000m, Reference));
-        await db.SaveChangesAsync();
+        await db.SaveChangesAsync(TestContext.Current.CancellationToken);
 
         var result = await Project(db);
 
@@ -77,7 +77,7 @@ public class GetBalanceProjectionQueryHandlerTests
             AccountTestData.Account(AccountType.CheckingId, 1000m, Reference),
             etf,
             AccountTestData.Account(AccountType.InvestmentId, 500m, Reference));
-        await db.SaveChangesAsync();
+        await db.SaveChangesAsync(TestContext.Current.CancellationToken);
 
         var result = await new GetBalanceProjectionQueryHandler(db, Time)
             .Handle(new GetBalanceProjectionQuery(new DateOnly(2026, 12, 31), useInvestedAmount: true), CancellationToken.None);
@@ -106,7 +106,7 @@ public class GetBalanceProjectionQueryHandlerTests
             Occurrence(100m, new DateOnly(2026, 12, 27), isIncome: true),
             Occurrence(999m, new DateOnly(2026, 12, 22), isIncome: false, ForecastOccurrenceStatus.ConfirmedId),
             Occurrence(999m, new DateOnly(2027, 1, 2), isIncome: false));
-        await db.SaveChangesAsync();
+        await db.SaveChangesAsync(TestContext.Current.CancellationToken);
 
         var result = await Project(db);
 
@@ -125,7 +125,7 @@ public class GetBalanceProjectionQueryHandlerTests
             AccountTestData.Account(AccountType.CheckingId, 1000m, new DateOnly(2026, 12, 1)),
             AccountTestData.Account(AccountType.CashId, 100m, Reference));
         db.Payments.Add(new Payment { Id = Guid.CreateVersion7(), Description = "Between", Amount = 70m, Date = new DateTime(2026, 12, 5) });
-        await db.SaveChangesAsync();
+        await db.SaveChangesAsync(TestContext.Current.CancellationToken);
 
         var result = await Project(db);
 
@@ -140,7 +140,7 @@ public class GetBalanceProjectionQueryHandlerTests
     {
         using var db = CreateDb();
         db.Accounts.Add(AccountTestData.Account(AccountType.CheckingId, 1000m, Reference));
-        await db.SaveChangesAsync();
+        await db.SaveChangesAsync(TestContext.Current.CancellationToken);
 
         var result = await Project(db, 2026, 11);
 
@@ -153,7 +153,7 @@ public class GetBalanceProjectionQueryHandlerTests
     {
         using var db = CreateDb();
         db.Accounts.Add(AccountTestData.Account(AccountType.CheckingId, 1000m, Reference));
-        await db.SaveChangesAsync();
+        await db.SaveChangesAsync(TestContext.Current.CancellationToken);
 
         Assert.False((await Project(db, 2027, 2)).ExceedsForecastWindow);
         Assert.True((await Project(db, 2027, 3)).ExceedsForecastWindow);
@@ -183,7 +183,7 @@ public class GetBalanceProjectionQueryHandlerTests
             Receivable(999m, new DateOnly(2026, 12, 21), closed: new DateOnly(2026, 12, 10)),
             Receivable(999m, new DateOnly(2026, 12, 22), deleted: true),
             Receivable(999m, null, start: new DateOnly(2027, 1, 10)));
-        await db.SaveChangesAsync();
+        await db.SaveChangesAsync(TestContext.Current.CancellationToken);
 
         var result = await Project(db);
 
@@ -222,7 +222,7 @@ public class GetBalanceProjectionQueryHandlerTests
             Occurrence(2000m, new DateOnly(2027, 1, 27), isIncome: true),
             Occurrence(2000m, new DateOnly(2027, 2, 27), isIncome: true),
             Occurrence(5000m, new DateOnly(2027, 3, 27), isIncome: true));
-        await db.SaveChangesAsync();
+        await db.SaveChangesAsync(TestContext.Current.CancellationToken);
 
         var result = await new GetBalanceProjectionQueryHandler(db, Time)
             .Handle(new GetBalanceProjectionQuery(new DateOnly(2027, 4, 30)), CancellationToken.None);
@@ -272,7 +272,7 @@ public class GetBalanceProjectionQueryHandlerTests
         var weekly = Occurrence(350m, new DateOnly(2026, 12, 22), isIncome: false);
         weekly.PaymentCategoryId = home;
         db.ForecastOccurrences.Add(weekly);
-        await db.SaveChangesAsync();
+        await db.SaveChangesAsync(TestContext.Current.CancellationToken);
 
         var result = await Project(db);
 
@@ -311,7 +311,7 @@ public class GetBalanceProjectionQueryHandlerTests
             Interval = 1,
             ForecastRecurrenceRuleTypeId = monthly.Id
         });
-        await db.SaveChangesAsync();
+        await db.SaveChangesAsync(TestContext.Current.CancellationToken);
 
         var result = await new GetBalanceProjectionQueryHandler(db, Time)
             .Handle(new GetBalanceProjectionQuery(new DateOnly(2027, 3, 31)), CancellationToken.None);

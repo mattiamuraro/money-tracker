@@ -60,7 +60,7 @@ public class RestorePaymentCommandHandlerTests
         using var db = CreateDbContext();
         var payment = NewPayment();
         db.Payments.Add(payment);
-        await db.SaveChangesAsync();
+        await db.SaveChangesAsync(TestContext.Current.CancellationToken);
 
         await CreateHandler(db).Handle(new RestorePaymentCommand(payment.Id), CancellationToken.None);
 
@@ -76,7 +76,7 @@ public class RestorePaymentCommandHandlerTests
         using var db = CreateDbContext();
         var payment = NewPayment(isDeleted: false);
         db.Payments.Add(payment);
-        await db.SaveChangesAsync();
+        await db.SaveChangesAsync(TestContext.Current.CancellationToken);
 
         await CreateHandler(db).Handle(new RestorePaymentCommand(payment.Id), CancellationToken.None);
 
@@ -93,11 +93,11 @@ public class RestorePaymentCommandHandlerTests
         var payment = NewPayment(occurrence.Id);
         db.ForecastOccurrences.Add(occurrence);
         db.Payments.Add(payment);
-        await db.SaveChangesAsync();
+        await db.SaveChangesAsync(TestContext.Current.CancellationToken);
 
         await CreateHandler(db).Handle(new RestorePaymentCommand(payment.Id), CancellationToken.None);
 
-        var reloaded = await db.ForecastOccurrences.AsNoTracking().SingleAsync(x => x.Id == occurrence.Id);
+        var reloaded = await db.ForecastOccurrences.AsNoTracking().SingleAsync(x => x.Id == occurrence.Id, cancellationToken: TestContext.Current.CancellationToken);
         Assert.Equal(ForecastOccurrenceStatus.ConfirmedId, reloaded.ForecastOccurrenceStatusId);
         Assert.Equal(Now.UtcDateTime, reloaded.ValidatedAt);
         Assert.False((await Reload(db, payment.Id)).IsDeleted);
@@ -112,7 +112,7 @@ public class RestorePaymentCommandHandlerTests
         var replacement = NewPayment(occurrence.Id, isDeleted: false);
         db.ForecastOccurrences.Add(occurrence);
         db.Payments.AddRange(deleted, replacement);
-        await db.SaveChangesAsync();
+        await db.SaveChangesAsync(TestContext.Current.CancellationToken);
 
         await Assert.ThrowsAsync<ConflictException>(
             () => CreateHandler(db).Handle(new RestorePaymentCommand(deleted.Id), CancellationToken.None));
@@ -129,7 +129,7 @@ public class RestorePaymentCommandHandlerTests
         var otherDeleted = NewPayment(occurrence.Id);
         db.ForecastOccurrences.Add(occurrence);
         db.Payments.AddRange(target, otherDeleted);
-        await db.SaveChangesAsync();
+        await db.SaveChangesAsync(TestContext.Current.CancellationToken);
 
         await CreateHandler(db).Handle(new RestorePaymentCommand(target.Id), CancellationToken.None);
 
@@ -142,7 +142,7 @@ public class RestorePaymentCommandHandlerTests
         using var db = CreateDbContext();
         var payment = NewPayment(Guid.NewGuid());
         db.Payments.Add(payment);
-        await db.SaveChangesAsync();
+        await db.SaveChangesAsync(TestContext.Current.CancellationToken);
 
         await CreateHandler(db).Handle(new RestorePaymentCommand(payment.Id), CancellationToken.None);
 

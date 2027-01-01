@@ -60,7 +60,7 @@ public class RestoreIncomeCommandHandlerTests
         using var db = CreateDbContext();
         var income = NewIncome();
         db.Incomes.Add(income);
-        await db.SaveChangesAsync();
+        await db.SaveChangesAsync(TestContext.Current.CancellationToken);
 
         await CreateHandler(db).Handle(new RestoreIncomeCommand(income.Id), CancellationToken.None);
 
@@ -76,7 +76,7 @@ public class RestoreIncomeCommandHandlerTests
         using var db = CreateDbContext();
         var income = NewIncome(isDeleted: false);
         db.Incomes.Add(income);
-        await db.SaveChangesAsync();
+        await db.SaveChangesAsync(TestContext.Current.CancellationToken);
 
         await CreateHandler(db).Handle(new RestoreIncomeCommand(income.Id), CancellationToken.None);
 
@@ -93,11 +93,11 @@ public class RestoreIncomeCommandHandlerTests
         var income = NewIncome(occurrence.Id);
         db.ForecastOccurrences.Add(occurrence);
         db.Incomes.Add(income);
-        await db.SaveChangesAsync();
+        await db.SaveChangesAsync(TestContext.Current.CancellationToken);
 
         await CreateHandler(db).Handle(new RestoreIncomeCommand(income.Id), CancellationToken.None);
 
-        var reloaded = await db.ForecastOccurrences.AsNoTracking().SingleAsync(x => x.Id == occurrence.Id);
+        var reloaded = await db.ForecastOccurrences.AsNoTracking().SingleAsync(x => x.Id == occurrence.Id, cancellationToken: TestContext.Current.CancellationToken);
         Assert.Equal(ForecastOccurrenceStatus.ConfirmedId, reloaded.ForecastOccurrenceStatusId);
         Assert.Equal(Now.UtcDateTime, reloaded.ValidatedAt);
         Assert.False((await Reload(db, income.Id)).IsDeleted);
@@ -112,7 +112,7 @@ public class RestoreIncomeCommandHandlerTests
         var replacement = NewIncome(occurrence.Id, isDeleted: false);
         db.ForecastOccurrences.Add(occurrence);
         db.Incomes.AddRange(deleted, replacement);
-        await db.SaveChangesAsync();
+        await db.SaveChangesAsync(TestContext.Current.CancellationToken);
 
         await Assert.ThrowsAsync<ConflictException>(
             () => CreateHandler(db).Handle(new RestoreIncomeCommand(deleted.Id), CancellationToken.None));
@@ -129,7 +129,7 @@ public class RestoreIncomeCommandHandlerTests
         var otherDeleted = NewIncome(occurrence.Id);
         db.ForecastOccurrences.Add(occurrence);
         db.Incomes.AddRange(target, otherDeleted);
-        await db.SaveChangesAsync();
+        await db.SaveChangesAsync(TestContext.Current.CancellationToken);
 
         await CreateHandler(db).Handle(new RestoreIncomeCommand(target.Id), CancellationToken.None);
 
@@ -142,7 +142,7 @@ public class RestoreIncomeCommandHandlerTests
         using var db = CreateDbContext();
         var income = NewIncome(Guid.NewGuid());
         db.Incomes.Add(income);
-        await db.SaveChangesAsync();
+        await db.SaveChangesAsync(TestContext.Current.CancellationToken);
 
         await CreateHandler(db).Handle(new RestoreIncomeCommand(income.Id), CancellationToken.None);
 

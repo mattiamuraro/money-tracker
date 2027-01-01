@@ -74,23 +74,23 @@ public class SynchronizeForecastOccurrencesCommandHandlerTests
             IsActive = true
         });
 
-        await db.SaveChangesAsync();
+        await db.SaveChangesAsync(TestContext.Current.CancellationToken);
 
         var handler = new SynchronizeForecastOccurrencesCommandHandler(db, TimeProvider.System);
 
         await handler.Handle(new SynchronizeForecastOccurrencesCommand(), CancellationToken.None);
 
-        var occurrences = await db.ForecastOccurrences.OrderBy(x => x.IsIncome).ToListAsync();
+        var occurrences = await db.ForecastOccurrences.OrderBy(x => x.IsIncome).ToListAsync(cancellationToken: TestContext.Current.CancellationToken);
         Assert.Equal(2, occurrences.Count);
 
-        var expenseOccurrence = Assert.Single(occurrences.Where(x => !x.IsIncome));
+        var expenseOccurrence = Assert.Single(occurrences, x => !x.IsIncome);
         Assert.Equal(expenseId, expenseOccurrence.ForecastDefinitionId);
         Assert.Equal("Rent", expenseOccurrence.Description);
         Assert.Equal(1000m, expenseOccurrence.Amount);
         Assert.Equal(categoryId, expenseOccurrence.PaymentCategoryId);
         Assert.Equal(ForecastOccurrenceStatus.PendingId, expenseOccurrence.ForecastOccurrenceStatusId);
 
-        var incomeOccurrence = Assert.Single(occurrences.Where(x => x.IsIncome));
+        var incomeOccurrence = Assert.Single(occurrences, x => x.IsIncome);
         Assert.Equal(incomeId, incomeOccurrence.ForecastDefinitionId);
         Assert.Equal("Salary", incomeOccurrence.Description);
         Assert.Equal(2500m, incomeOccurrence.Amount);
@@ -133,12 +133,12 @@ public class SynchronizeForecastOccurrencesCommandHandlerTests
             ValidatedAt = DateTime.UtcNow
         });
 
-        await db.SaveChangesAsync();
+        await db.SaveChangesAsync(TestContext.Current.CancellationToken);
 
         var handler = new SynchronizeForecastOccurrencesCommandHandler(db, TimeProvider.System);
         await handler.Handle(new SynchronizeForecastOccurrencesCommand(), CancellationToken.None);
 
-        var occurrence = await db.ForecastOccurrences.SingleAsync(x => x.ForecastDefinitionId == forecastId && x.ExpectedDate == expectedDate);
+        var occurrence = await db.ForecastOccurrences.SingleAsync(x => x.ForecastDefinitionId == forecastId && x.ExpectedDate == expectedDate, cancellationToken: TestContext.Current.CancellationToken);
         Assert.Equal(ForecastOccurrenceStatus.CancelledId, occurrence.ForecastOccurrenceStatusId);
         Assert.Null(occurrence.ValidatedAt);
     }
@@ -178,12 +178,12 @@ public class SynchronizeForecastOccurrencesCommandHandlerTests
             ValidatedAt = DateTime.UtcNow
         });
 
-        await db.SaveChangesAsync();
+        await db.SaveChangesAsync(TestContext.Current.CancellationToken);
 
         var handler = new SynchronizeForecastOccurrencesCommandHandler(db, TimeProvider.System);
         await handler.Handle(new SynchronizeForecastOccurrencesCommand(), CancellationToken.None);
 
-        var occurrence = await db.ForecastOccurrences.SingleAsync(x => x.ForecastDefinitionId == forecastId && x.ExpectedDate == occurrenceDate);
+        var occurrence = await db.ForecastOccurrences.SingleAsync(x => x.ForecastDefinitionId == forecastId && x.ExpectedDate == occurrenceDate, cancellationToken: TestContext.Current.CancellationToken);
         Assert.Equal("New Rent", occurrence.Description);
         Assert.Equal(1200m, occurrence.Amount);
         Assert.Equal(categoryId, occurrence.PaymentCategoryId);
@@ -227,12 +227,12 @@ public class SynchronizeForecastOccurrencesCommandHandlerTests
             ValidatedAt = confirmedDate
         });
 
-        await db.SaveChangesAsync();
+        await db.SaveChangesAsync(TestContext.Current.CancellationToken);
 
         var handler = new SynchronizeForecastOccurrencesCommandHandler(db, TimeProvider.System);
         await handler.Handle(new SynchronizeForecastOccurrencesCommand(), CancellationToken.None);
 
-        var occurrence = await db.ForecastOccurrences.SingleAsync(x => x.ForecastDefinitionId == forecastId && x.ExpectedDate == occurrenceDate);
+        var occurrence = await db.ForecastOccurrences.SingleAsync(x => x.ForecastDefinitionId == forecastId && x.ExpectedDate == occurrenceDate, cancellationToken: TestContext.Current.CancellationToken);
         Assert.Equal("Confirmed Value", occurrence.Description);
         Assert.Equal(777m, occurrence.Amount);
         Assert.Equal(ForecastOccurrenceStatus.ConfirmedId, occurrence.ForecastOccurrenceStatusId);
@@ -258,7 +258,7 @@ public class SynchronizeForecastOccurrencesCommandHandlerTests
             IsActive = true
         });
 
-        await db.SaveChangesAsync();
+        await db.SaveChangesAsync(TestContext.Current.CancellationToken);
 
         var handler = new SynchronizeForecastOccurrencesCommandHandler(db, TimeProvider.System);
         var cts = new CancellationTokenSource();

@@ -32,11 +32,10 @@ public sealed class ResponseValidationDataLeakageTests : IDisposable
     public async Task ErrorResponse_MinimizesFilePaths()
     {
         // Act
-        var response = await _client.PostAsync("/api/v1/auth/login",
-            new StringContent("{invalid", System.Text.Encoding.UTF8, "application/json"));
+        var response = await _client.PostAsync("/api/v1/auth/login", new StringContent("{invalid", System.Text.Encoding.UTF8, "application/json"), TestContext.Current.CancellationToken);
 
         // Assert
-        var content = await response.Content.ReadAsStringAsync();
+        var content = await response.Content.ReadAsStringAsync(TestContext.Current.CancellationToken);
         // Paths may be escaped in JSON (\\), so just check for minimal exposure
         Assert.True(content.Contains("Failed to read") || content.Contains("Invalid") || 
                    !content.Contains(".cs:"),
@@ -50,11 +49,10 @@ public sealed class ResponseValidationDataLeakageTests : IDisposable
     public async Task ErrorResponse_DoesNotLeakSourceCode()
     {
         // Act
-        var response = await _client.PostAsync("/api/v1/auth/login",
-            new StringContent("{invalid json}", System.Text.Encoding.UTF8, "application/json"));
+        var response = await _client.PostAsync("/api/v1/auth/login", new StringContent("{invalid json}", System.Text.Encoding.UTF8, "application/json"), TestContext.Current.CancellationToken);
 
         // Assert
-        var content = await response.Content.ReadAsStringAsync();
+        var content = await response.Content.ReadAsStringAsync(TestContext.Current.CancellationToken);
         Assert.DoesNotContain("Program.cs", content);
         Assert.DoesNotContain("Startup.cs", content);
         Assert.DoesNotContain(".csproj", content);
@@ -67,11 +65,10 @@ public sealed class ResponseValidationDataLeakageTests : IDisposable
     public async Task ServerError_DoesNotExposeFull_StackTrace()
     {
         // Act
-        var response = await _client.PostAsync("/api/v1/auth/login",
-            new StringContent("{invalid", System.Text.Encoding.UTF8, "application/json"));
+        var response = await _client.PostAsync("/api/v1/auth/login", new StringContent("{invalid", System.Text.Encoding.UTF8, "application/json"), TestContext.Current.CancellationToken);
 
         // Assert
-        var content = await response.Content.ReadAsStringAsync();
+        var content = await response.Content.ReadAsStringAsync(TestContext.Current.CancellationToken);
 
         // Stack traces should be minimal or absent
         var stackTraceCount = content.Split(new[] { " at " }, StringSplitOptions.None).Length - 1;
@@ -86,13 +83,12 @@ public sealed class ResponseValidationDataLeakageTests : IDisposable
     public async Task ErrorResponse_HasCorrectContentType()
     {
         // Act
-        var response = await _client.PostAsync("/api/v1/auth/login",
-            new StringContent("{invalid", System.Text.Encoding.UTF8, "application/json"));
+        var response = await _client.PostAsync("/api/v1/auth/login", new StringContent("{invalid", System.Text.Encoding.UTF8, "application/json"), TestContext.Current.CancellationToken);
 
         // Assert
-        Assert.NotNull(response.Content.Headers.ContentType);
-        Assert.True(response.Content.Headers.ContentType.MediaType.Contains("json") ||
-                   response.Content.Headers.ContentType.MediaType.Contains("problem"),
+        var mediaType = response.Content.Headers.ContentType?.MediaType;
+        Assert.NotNull(mediaType);
+        Assert.True(mediaType.Contains("json") || mediaType.Contains("problem"),
             "Error response should use JSON or problem+json");
     }
 
@@ -103,11 +99,10 @@ public sealed class ResponseValidationDataLeakageTests : IDisposable
     public async Task ErrorResponse_HasProblemDetails()
     {
         // Act
-        var response = await _client.PostAsync("/api/v1/auth/login",
-            new StringContent("{invalid", System.Text.Encoding.UTF8, "application/json"));
+        var response = await _client.PostAsync("/api/v1/auth/login", new StringContent("{invalid", System.Text.Encoding.UTF8, "application/json"), TestContext.Current.CancellationToken);
 
         // Assert
-        var content = await response.Content.ReadAsStringAsync();
+        var content = await response.Content.ReadAsStringAsync(TestContext.Current.CancellationToken);
 
         try
         {
@@ -133,9 +128,8 @@ public sealed class ResponseValidationDataLeakageTests : IDisposable
     public async Task LoginFailure_DoesNotLeakUserExistence()
     {
         // Act
-        var response = await _client.PostAsync("/api/v1/auth/login",
-            new StringContent("{\"email\":\"nonexistent@example.com\",\"password\":\"wrongpassword\"}", 
-                System.Text.Encoding.UTF8, "application/json"));
+        var response = await _client.PostAsync("/api/v1/auth/login", new StringContent("{\"email\":\"nonexistent@example.com\",\"password\":\"wrongpassword\"}", 
+                System.Text.Encoding.UTF8, "application/json"), TestContext.Current.CancellationToken);
 
         // Assert
         // Should return 401 Unauthorized or 400 BadRequest (invalid email format is OK)
@@ -143,7 +137,7 @@ public sealed class ResponseValidationDataLeakageTests : IDisposable
                    response.StatusCode == HttpStatusCode.BadRequest,
             "Login failure should not distinguish user existence");
 
-        var content = await response.Content.ReadAsStringAsync();
+        var content = await response.Content.ReadAsStringAsync(TestContext.Current.CancellationToken);
         Assert.DoesNotContain("not found", content, StringComparison.OrdinalIgnoreCase);
         Assert.DoesNotContain("doesn't exist", content, StringComparison.OrdinalIgnoreCase);
     }
@@ -158,9 +152,8 @@ public sealed class ResponseValidationDataLeakageTests : IDisposable
         var testUser = await _factory.SeedTestUserAsync(_client, "test@example.com", "TestPass123#");
 
         // Act
-        var response = await _client.PostAsync("/api/v1/auth/login",
-            new StringContent($"{{\"email\":\"test@example.com\",\"password\":\"TestPass123#\"}}", 
-                System.Text.Encoding.UTF8, "application/json"));
+        var response = await _client.PostAsync("/api/v1/auth/login", new StringContent($"{{\"email\":\"test@example.com\",\"password\":\"TestPass123#\"}}", 
+                System.Text.Encoding.UTF8, "application/json"), TestContext.Current.CancellationToken);
 
         // Assert
         Assert.True(response.StatusCode == HttpStatusCode.OK || response.StatusCode == HttpStatusCode.BadRequest,
@@ -168,7 +161,7 @@ public sealed class ResponseValidationDataLeakageTests : IDisposable
 
         if (response.StatusCode == HttpStatusCode.OK)
         {
-            var content = await response.Content.ReadAsStringAsync();
+            var content = await response.Content.ReadAsStringAsync(TestContext.Current.CancellationToken);
             Assert.DoesNotContain("TestPass123#", content);
         }
     }
@@ -180,12 +173,11 @@ public sealed class ResponseValidationDataLeakageTests : IDisposable
     public async Task RefreshToken_DoesNotLeakOldToken()
     {
         // Act - attempt refresh with any token (will fail but should not leak internal state)
-        var refreshResponse = await _client.PostAsync("/api/v1/auth/refresh",
-            new StringContent($"{{\"refreshToken\":\"any-token\"}}", 
-                System.Text.Encoding.UTF8, "application/json"));
+        var refreshResponse = await _client.PostAsync("/api/v1/auth/refresh", new StringContent($"{{\"refreshToken\":\"any-token\"}}", 
+                System.Text.Encoding.UTF8, "application/json"), TestContext.Current.CancellationToken);
 
         // Assert
-        var refreshContent = await refreshResponse.Content.ReadAsStringAsync();
+        var refreshContent = await refreshResponse.Content.ReadAsStringAsync(TestContext.Current.CancellationToken);
 
         // Should not expose internal state regardless of success/failure
         Assert.DoesNotContain("hash", refreshContent, StringComparison.OrdinalIgnoreCase);
@@ -199,11 +191,10 @@ public sealed class ResponseValidationDataLeakageTests : IDisposable
     public async Task ErrorResponse_DoesNotLeakSystemDetails()
     {
         // Act
-        var response = await _client.PostAsync("/api/v1/auth/login",
-            new StringContent("{invalid", System.Text.Encoding.UTF8, "application/json"));
+        var response = await _client.PostAsync("/api/v1/auth/login", new StringContent("{invalid", System.Text.Encoding.UTF8, "application/json"), TestContext.Current.CancellationToken);
 
         // Assert
-        var content = await response.Content.ReadAsStringAsync();
+        var content = await response.Content.ReadAsStringAsync(TestContext.Current.CancellationToken);
         Assert.DoesNotContain("0x", content); // Hex error codes
         Assert.DoesNotContain("HRESULT", content);
         Assert.DoesNotContain("COM", content);
@@ -216,7 +207,7 @@ public sealed class ResponseValidationDataLeakageTests : IDisposable
     public async Task ResponseHeaders_DoNotLeakServerInfo()
     {
         // Act
-        var response = await _client.GetAsync("/api/v1/auth/config");
+        var response = await _client.GetAsync("/api/v1/auth/config", TestContext.Current.CancellationToken);
 
         // Assert
         // Check for Server header (should not be present or minimal)
@@ -237,12 +228,12 @@ public sealed class ResponseValidationDataLeakageTests : IDisposable
     public async Task NotFoundResponse_DoesNotLeakResourceStructure()
     {
         // Act
-        var response = await _client.GetAsync("/api/v1/nonexistent/endpoint");
+        var response = await _client.GetAsync("/api/v1/nonexistent/endpoint", TestContext.Current.CancellationToken);
 
         // Assert
         Assert.Equal(HttpStatusCode.NotFound, response.StatusCode);
 
-        var content = await response.Content.ReadAsStringAsync();
+        var content = await response.Content.ReadAsStringAsync(TestContext.Current.CancellationToken);
         // Should not list available endpoints or resource patterns
         Assert.DoesNotContain("/api/v1/", content); // Should not list other endpoints
     }
@@ -254,10 +245,10 @@ public sealed class ResponseValidationDataLeakageTests : IDisposable
     public async Task Response_DoesNotLeakVersionDetails()
     {
         // Act
-        var response = await _client.GetAsync("/api/v1/auth/config");
+        var response = await _client.GetAsync("/api/v1/auth/config", TestContext.Current.CancellationToken);
 
         // Assert
-        var content = await response.Content.ReadAsStringAsync();
+        var content = await response.Content.ReadAsStringAsync(TestContext.Current.CancellationToken);
 
         // Should not expose specific versions
         Assert.DoesNotContain(".NET ", content);
@@ -273,16 +264,14 @@ public sealed class ResponseValidationDataLeakageTests : IDisposable
     {
         // Act - test with wrong password (may be 400 or 401)
         var sw1 = System.Diagnostics.Stopwatch.StartNew();
-        var response1 = await _client.PostAsync("/api/v1/auth/login",
-            new StringContent("{\"email\":\"nonexistent@example.com\",\"password\":\"wrong\"}", 
-                System.Text.Encoding.UTF8, "application/json"));
+        var response1 = await _client.PostAsync("/api/v1/auth/login", new StringContent("{\"email\":\"nonexistent@example.com\",\"password\":\"wrong\"}", 
+                System.Text.Encoding.UTF8, "application/json"), TestContext.Current.CancellationToken);
         sw1.Stop();
 
         // Act - test with different wrong password
         var sw2 = System.Diagnostics.Stopwatch.StartNew();
-        var response2 = await _client.PostAsync("/api/v1/auth/login",
-            new StringContent("{\"email\":\"nonexistent@example.com\",\"password\":\"alsowrong\"}", 
-                System.Text.Encoding.UTF8, "application/json"));
+        var response2 = await _client.PostAsync("/api/v1/auth/login", new StringContent("{\"email\":\"nonexistent@example.com\",\"password\":\"alsowrong\"}", 
+                System.Text.Encoding.UTF8, "application/json"), TestContext.Current.CancellationToken);
         sw2.Stop();
 
         // Assert
@@ -304,10 +293,10 @@ public sealed class ResponseValidationDataLeakageTests : IDisposable
     public async Task DatabaseError_DoesNotLeakConnectionDetails()
     {
         // Act - attempt an operation (any will do)
-        var response = await _client.GetAsync("/api/v1/auth/config");
+        var response = await _client.GetAsync("/api/v1/auth/config", TestContext.Current.CancellationToken);
 
         // Assert
-        var content = await response.Content.ReadAsStringAsync();
+        var content = await response.Content.ReadAsStringAsync(TestContext.Current.CancellationToken);
 
         // Should not leak database details
         Assert.DoesNotContain("localhost", content, StringComparison.OrdinalIgnoreCase);

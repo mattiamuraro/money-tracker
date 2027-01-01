@@ -1,3 +1,4 @@
 namespace MoneyTracker.Api.Endpoints.Auth.Contracts;
 
-public record RegisterRequest(string Username, string Password);
+/// <param name="RememberMe">Optional, default true: long-lived session. False: short sliding browser session.</param>
+public record RegisterRequest(string Username, string Password, bool RememberMe = true);

@@ -4,16 +4,16 @@ var sqlDatabse = builder.AddSqlServer("moneytracker-sqlserver")
                      .WithDataVolume("moneyTrackerSqlDataVolume")
                      .AddDatabase("moneytacker-db");
 
-var migrationService = builder.AddProject<Projects.MoneyTracker_Data_MigrationService>("moneytracker-data-migrationservice")
+var migrationService = builder.AddDotnetProject("moneytracker-data-migrationservice", "../MoneyTracker.Data.MigrationService/MoneyTracker.Data.MigrationService.csproj")
                             .WithReference(sqlDatabse)
                             .WaitFor(sqlDatabse);
 
-var api = builder.AddProject<Projects.MoneyTracker_Api>("moneytracker-api")
+var api = builder.AddDotnetProject("moneytracker-api", "../MoneyTracker.Api/MoneyTracker.Api.csproj")
                  .WithReference(sqlDatabse)
                  .WithHttpHealthCheck("/health")
                  .WaitFor(migrationService);
 
-var reconciliationWorker = builder.AddProject<Projects.MoneyTracker_ReconciliationWorker>("moneytracker-reconciliation-worker")
+var reconciliationWorker = builder.AddDotnetProject("moneytracker-reconciliation-worker", "../MoneyTracker.ReconciliationWorker/MoneyTracker.ReconciliationWorker.csproj")
        .WithReference(sqlDatabse)
        .WaitFor(migrationService);
 

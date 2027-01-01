@@ -33,7 +33,7 @@ public class CreatePaymentCommandHandlerTests
         var (handler, db) = CreateHandler();
         var categoryId = Guid.NewGuid();
         db.PaymentCategories.Add(new PaymentCategory { Id = categoryId, Name = "Test Category", Code = "TEST" });
-        await db.SaveChangesAsync();
+        await db.SaveChangesAsync(TestContext.Current.CancellationToken);
 
         var command = new CreatePaymentCommand(
             description: "Test Payment",
@@ -50,7 +50,7 @@ public class CreatePaymentCommandHandlerTests
 
         // Assert
         Assert.NotEqual(Guid.Empty, result);
-        var payment = await db.Payments.FindAsync(result);
+        var payment = await db.Payments.FindAsync(new object?[] { result }, TestContext.Current.CancellationToken);
         Assert.NotNull(payment);
         Assert.Equal("Test Payment", payment.Description);
         Assert.Equal(categoryId, payment.PaymentCategoryId);
@@ -120,7 +120,7 @@ public class CreatePaymentCommandHandlerTests
 
         // Assert
         Assert.Equal(existingPaymentId, result);
-        Assert.Equal(1, await db.Payments.CountAsync());
+        Assert.Equal(1, await db.Payments.CountAsync(cancellationToken: TestContext.Current.CancellationToken));
     }
 
     [Fact]
@@ -140,7 +140,7 @@ public class CreatePaymentCommandHandlerTests
 
         // Act & Assert
         await Assert.ThrowsAsync<ConflictException>(() => handler.Handle(command, CancellationToken.None));
-        Assert.Equal(1, await db.Payments.IgnoreQueryFilters().CountAsync());
+        Assert.Equal(1, await db.Payments.IgnoreQueryFilters().CountAsync(cancellationToken: TestContext.Current.CancellationToken));
     }
 
     [Fact]
@@ -160,7 +160,7 @@ public class CreatePaymentCommandHandlerTests
 
         // Act & Assert
         await Assert.ThrowsAsync<ConflictException>(() => handler.Handle(command, CancellationToken.None));
-        Assert.Equal(1, await db.Payments.IgnoreQueryFilters().CountAsync());
+        Assert.Equal(1, await db.Payments.IgnoreQueryFilters().CountAsync(cancellationToken: TestContext.Current.CancellationToken));
     }
 
     [Fact]
@@ -191,7 +191,7 @@ public class CreatePaymentCommandHandlerTests
         var (handler, db) = CreateHandler();
         var categoryId = Guid.NewGuid();
         db.PaymentCategories.Add(new PaymentCategory { Id = categoryId, Name = "Test Category", Code = "TEST" });
-        await db.SaveChangesAsync();
+        await db.SaveChangesAsync(TestContext.Current.CancellationToken);
 
         var command = new CreatePaymentCommand(
             description: "Test Payment",
@@ -228,7 +228,7 @@ public class CreatePaymentCommandHandlerTests
             ExpectedDate = DateOnly.FromDateTime(DateTime.UtcNow),
             ForecastOccurrenceStatusId = ForecastOccurrenceStatus.ConfirmedId
         });
-        await db.SaveChangesAsync();
+        await db.SaveChangesAsync(TestContext.Current.CancellationToken);
 
         var command = new CreatePaymentCommand(
             description: "Test Payment",
@@ -265,7 +265,7 @@ public class CreatePaymentCommandHandlerTests
             ExpectedDate = DateOnly.FromDateTime(DateTime.UtcNow),
             ForecastOccurrenceStatusId = ForecastOccurrenceStatus.PendingId
         });
-        await db.SaveChangesAsync();
+        await db.SaveChangesAsync(TestContext.Current.CancellationToken);
 
         var command = new CreatePaymentCommand(
             description: "Test Payment",
@@ -281,7 +281,7 @@ public class CreatePaymentCommandHandlerTests
         await handler.Handle(command, CancellationToken.None);
 
         // Assert
-        var updatedOccurrence = await db.ForecastOccurrences.FindAsync(occurrenceId);
+        var updatedOccurrence = await db.ForecastOccurrences.FindAsync(new object?[] { occurrenceId }, TestContext.Current.CancellationToken);
         Assert.NotNull(updatedOccurrence);
         Assert.Equal(ForecastOccurrenceStatus.ConfirmedId, updatedOccurrence.ForecastOccurrenceStatusId);
         Assert.NotNull(updatedOccurrence.ValidatedAt);
@@ -294,7 +294,7 @@ public class CreatePaymentCommandHandlerTests
         var (handler, db) = CreateHandler();
         var categoryId = Guid.NewGuid();
         db.PaymentCategories.Add(new PaymentCategory { Id = categoryId, Name = "Test Category", Code = "TEST" });
-        await db.SaveChangesAsync();
+        await db.SaveChangesAsync(TestContext.Current.CancellationToken);
 
         var command = new CreatePaymentCommand(
             description: "Test Payment",
@@ -310,7 +310,7 @@ public class CreatePaymentCommandHandlerTests
         var result = await handler.Handle(command, CancellationToken.None);
 
         // Assert
-        var payment = await db.Payments.FindAsync(result);
+        var payment = await db.Payments.FindAsync(new object?[] { result }, TestContext.Current.CancellationToken);
         Assert.NotNull(payment);
         Assert.Null(payment.IdempotencyKey);
     }
@@ -322,7 +322,7 @@ public class CreatePaymentCommandHandlerTests
         var (handler, db) = CreateHandler();
         var categoryId = Guid.NewGuid();
         db.PaymentCategories.Add(new PaymentCategory { Id = categoryId, Name = "Test Category", Code = "TEST" });
-        await db.SaveChangesAsync();
+        await db.SaveChangesAsync(TestContext.Current.CancellationToken);
 
         var command = new CreatePaymentCommand(
             description: "Test Payment",
@@ -338,7 +338,7 @@ public class CreatePaymentCommandHandlerTests
         var result = await handler.Handle(command, CancellationToken.None);
 
         // Assert
-        var payment = await db.Payments.FindAsync(result);
+        var payment = await db.Payments.FindAsync(new object?[] { result }, TestContext.Current.CancellationToken);
         Assert.NotNull(payment);
         Assert.Equal("my-key-123", payment.IdempotencyKey);
     }
@@ -350,7 +350,7 @@ public class CreatePaymentCommandHandlerTests
         var (handler, db) = CreateHandler();
         var categoryId = Guid.NewGuid();
         db.PaymentCategories.Add(new PaymentCategory { Id = categoryId, Name = "Test Category", Code = "TEST" });
-        await db.SaveChangesAsync();
+        await db.SaveChangesAsync(TestContext.Current.CancellationToken);
 
         var command = new CreatePaymentCommand(
             description: "Test Payment",
@@ -366,7 +366,7 @@ public class CreatePaymentCommandHandlerTests
         var result = await handler.Handle(command, CancellationToken.None);
 
         // Assert
-        var payment = await db.Payments.FindAsync(result);
+        var payment = await db.Payments.FindAsync(new object?[] { result }, TestContext.Current.CancellationToken);
         Assert.NotNull(payment);
     }
 
@@ -377,7 +377,7 @@ public class CreatePaymentCommandHandlerTests
         var (handler, db) = CreateHandler();
         var categoryId = Guid.NewGuid();
         db.PaymentCategories.Add(new PaymentCategory { Id = categoryId, Name = "Test Category", Code = "TEST" });
-        await db.SaveChangesAsync();
+        await db.SaveChangesAsync(TestContext.Current.CancellationToken);
 
         var command = new CreatePaymentCommand(
             description: "Test Payment",
@@ -394,7 +394,7 @@ public class CreatePaymentCommandHandlerTests
 
         // Assert
         Assert.NotEqual(Guid.Empty, result);
-        var payment = await db.Payments.FindAsync(result);
+        var payment = await db.Payments.FindAsync(new object?[] { result }, TestContext.Current.CancellationToken);
         Assert.NotNull(payment);
     }
 
@@ -417,7 +417,7 @@ public class CreatePaymentCommandHandlerTests
             ExpectedDate = DateOnly.FromDateTime(DateTime.UtcNow),
             ForecastOccurrenceStatusId = ForecastOccurrenceStatus.PendingId
         });
-        await db.SaveChangesAsync();
+        await db.SaveChangesAsync(TestContext.Current.CancellationToken);
 
         var command = new CreatePaymentCommand(
             description: "Test Payment",
@@ -433,7 +433,7 @@ public class CreatePaymentCommandHandlerTests
         var result = await handler.Handle(command, CancellationToken.None);
 
         // Assert
-        var payment = await db.Payments.FindAsync(result);
+        var payment = await db.Payments.FindAsync(new object?[] { result }, TestContext.Current.CancellationToken);
         Assert.NotNull(payment);
         Assert.Equal(occurrenceId, payment.ForecastOccurrenceId);
     }
@@ -457,7 +457,7 @@ public class CreatePaymentCommandHandlerTests
             ExpectedDate = DateOnly.FromDateTime(DateTime.UtcNow),
             ForecastOccurrenceStatusId = ForecastOccurrenceStatus.PendingId
         });
-        await db.SaveChangesAsync();
+        await db.SaveChangesAsync(TestContext.Current.CancellationToken);
 
         var command = new CreatePaymentCommand(
             description: "Test Payment",
@@ -482,7 +482,7 @@ public class CreatePaymentCommandHandlerTests
         var (handler, db) = CreateHandler();
         var categoryId = Guid.NewGuid();
         db.PaymentCategories.Add(new PaymentCategory { Id = categoryId, Name = "Test Category", Code = "TEST" });
-        await db.SaveChangesAsync();
+        await db.SaveChangesAsync(TestContext.Current.CancellationToken);
 
         var command = new CreatePaymentCommand(
             description: "Test Payment",
@@ -505,7 +505,7 @@ public class CreatePaymentCommandHandlerTests
         var (handler, db) = CreateHandler();
         var categoryId = Guid.NewGuid();
         db.PaymentCategories.Add(new PaymentCategory { Id = categoryId, Name = "Test Category", Code = "TEST" });
-        await db.SaveChangesAsync();
+        await db.SaveChangesAsync(TestContext.Current.CancellationToken);
 
         var command = new CreatePaymentCommand(
             description: "Test Payment",
@@ -517,13 +517,13 @@ public class CreatePaymentCommandHandlerTests
             forecastOccurrenceId: null
         );
 
-        var initialCount = await db.Payments.CountAsync();
+        var initialCount = await db.Payments.CountAsync(cancellationToken: TestContext.Current.CancellationToken);
 
         // Act
         await handler.Handle(command, CancellationToken.None);
 
         // Assert
-        Assert.Equal(initialCount + 1, await db.Payments.CountAsync());
+        Assert.Equal(initialCount + 1, await db.Payments.CountAsync(cancellationToken: TestContext.Current.CancellationToken));
     }
 
     [Fact]
@@ -533,7 +533,7 @@ public class CreatePaymentCommandHandlerTests
         var (handler, db) = CreateHandler();
         var categoryId = Guid.NewGuid();
         db.PaymentCategories.Add(new PaymentCategory { Id = categoryId, Name = "Test Category", Code = "TEST" });
-        await db.SaveChangesAsync();
+        await db.SaveChangesAsync(TestContext.Current.CancellationToken);
 
         var command = new CreatePaymentCommand(
             description: "Test Payment",
@@ -555,13 +555,13 @@ public class CreatePaymentCommandHandlerTests
         var (handler, db) = CreateHandler();
         var categoryId = Guid.NewGuid();
         db.PaymentCategories.Add(new PaymentCategory { Id = categoryId, Name = "Test Category", Code = "TEST" });
-        await db.SaveChangesAsync();
+        await db.SaveChangesAsync(TestContext.Current.CancellationToken);
 
         var id = await handler.Handle(
             new CreatePaymentCommand(description: "  Coffee  ", paymentCategoryId: categoryId, amount: 2m, date: new DateTime(2026, 5, 1)),
             CancellationToken.None);
 
-        var payment = await db.Payments.AsNoTracking().SingleAsync(p => p.Id == id);
+        var payment = await db.Payments.AsNoTracking().SingleAsync(p => p.Id == id, cancellationToken: TestContext.Current.CancellationToken);
         Assert.Equal("Coffee", payment.Description);
         Assert.Equal("COFFEE", payment.DescriptionNormalized);
     }

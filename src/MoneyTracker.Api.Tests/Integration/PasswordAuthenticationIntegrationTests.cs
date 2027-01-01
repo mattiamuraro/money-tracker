@@ -37,7 +37,7 @@ public sealed class PasswordAuthenticationIntegrationTests : IDisposable
         using (var scope = _factory.Services.CreateAsyncScope())
         {
             var db = scope.ServiceProvider.GetRequiredService<MoneyTracker.Data.EntityFramework.MoneyTrackerDbContext>();
-            var user = await db.Users.SingleAsync(u => u.Id == userId);
+            var user = await db.Users.SingleAsync(u => u.Id == userId, cancellationToken: TestContext.Current.CancellationToken);
 
             // Add a history entry with the password we'll try to reuse.
             var hasher = new PasswordHasher<MoneyTracker.Data.User>();
@@ -51,32 +51,30 @@ public sealed class PasswordAuthenticationIntegrationTests : IDisposable
                 CreatedAt = DateTime.UtcNow.AddDays(-1)
             });
 
-            await db.SaveChangesAsync();
+            await db.SaveChangesAsync(TestContext.Current.CancellationToken);
         }
 
         // Act – get a token by logging in (use original password).
-        var loginResponse = await _client.PostAsync("/api/v1/auth/login", 
-            JsonContent.Create(new { username = "historyuser@test.com", password = "Original#Password1" }));
+        var loginResponse = await _client.PostAsync("/api/v1/auth/login", JsonContent.Create(new { username = "historyuser@test.com", password = "Original#Password1" }), TestContext.Current.CancellationToken);
 
         Assert.Equal(HttpStatusCode.OK, loginResponse.StatusCode);
-        var loginBody = await loginResponse.Content.ReadFromJsonAsync<LoginResponse>();
+        var loginBody = await loginResponse.Content.ReadFromJsonAsync<LoginResponse>(cancellationToken: TestContext.Current.CancellationToken);
         Assert.NotNull(loginBody?.Token);
 
         // Set the auth header for the change-password call.
         _client.DefaultRequestHeaders.Authorization = new System.Net.Http.Headers.AuthenticationHeaderValue("Bearer", loginBody.Token);
 
         // Try to change password to a recently-used one.
-        var changeResponse = await _client.PostAsync("/api/v1/auth/change-password",
-            JsonContent.Create(new 
+        var changeResponse = await _client.PostAsync("/api/v1/auth/change-password", JsonContent.Create(new 
             { 
                 currentPassword = "Original#Password1", 
                 newPassword = "Reused#Password123" 
-            }));
+            }), TestContext.Current.CancellationToken);
 
         // Assert – expect 400 Bad Request due to password history violation.
         Assert.Equal(HttpStatusCode.BadRequest, changeResponse.StatusCode);
 
-        var errorBody = await changeResponse.Content.ReadAsStringAsync();
+        var errorBody = await changeResponse.Content.ReadAsStringAsync(TestContext.Current.CancellationToken);
         // The error may come as a FluentValidation problem detail or a generic 400.
         // Just verify it's a 400 and that we didn't get 204 (success) or 401 (wrong current password).
         Assert.False(string.IsNullOrEmpty(errorBody));
@@ -89,22 +87,20 @@ public sealed class PasswordAuthenticationIntegrationTests : IDisposable
         var userId = await _factory.SeedTestUserAsync(_client, "validuser@test.com", "Original#Password1");
 
         // Act – get a token by logging in.
-        var loginResponse = await _client.PostAsync("/api/v1/auth/login",
-            JsonContent.Create(new { username = "validuser@test.com", password = "Original#Password1" }));
+        var loginResponse = await _client.PostAsync("/api/v1/auth/login", JsonContent.Create(new { username = "validuser@test.com", password = "Original#Password1" }), TestContext.Current.CancellationToken);
 
         Assert.Equal(HttpStatusCode.OK, loginResponse.StatusCode);
-        var loginBody = await loginResponse.Content.ReadFromJsonAsync<LoginResponse>();
+        var loginBody = await loginResponse.Content.ReadFromJsonAsync<LoginResponse>(cancellationToken: TestContext.Current.CancellationToken);
         Assert.NotNull(loginBody?.Token);
 
         _client.DefaultRequestHeaders.Authorization = new System.Net.Http.Headers.AuthenticationHeaderValue("Bearer", loginBody.Token);
 
         // Change to a valid new password.
-        var changeResponse = await _client.PostAsync("/api/v1/auth/change-password",
-            JsonContent.Create(new
+        var changeResponse = await _client.PostAsync("/api/v1/auth/change-password", JsonContent.Create(new
             {
                 currentPassword = "Original#Password1",
                 newPassword = "NewValid#Password123"
-            }));
+            }), TestContext.Current.CancellationToken);
 
         // Assert – expect 204 No Content on success.
         Assert.Equal(HttpStatusCode.NoContent, changeResponse.StatusCode);
@@ -117,21 +113,20 @@ public sealed class PasswordAuthenticationIntegrationTests : IDisposable
         var userId = await _factory.SeedTestUserAsync(_client, "wrongpass@test.com", "Original#Password1");
 
         // Get token.
-        var loginResponse = await _client.PostAsync("/api/v1/auth/login",
-            JsonContent.Create(new { username = "wrongpass@test.com", password = "Original#Password1" }));
+        var loginResponse = await _client.PostAsync("/api/v1/auth/login", JsonContent.Create(new { username = "wrongpass@test.com", password = "Original#Password1" }), TestContext.Current.CancellationToken);
 
         Assert.Equal(HttpStatusCode.OK, loginResponse.StatusCode);
-        var loginBody = await loginResponse.Content.ReadFromJsonAsync<LoginResponse>();
+        var loginBody = await loginResponse.Content.ReadFromJsonAsync<LoginResponse>(cancellationToken: TestContext.Current.CancellationToken);
+        Assert.NotNull(loginBody);
 
         _client.DefaultRequestHeaders.Authorization = new System.Net.Http.Headers.AuthenticationHeaderValue("Bearer", loginBody.Token);
 
         // Try to change with wrong current password.
-        var changeResponse = await _client.PostAsync("/api/v1/auth/change-password",
-            JsonContent.Create(new
+        var changeResponse = await _client.PostAsync("/api/v1/auth/change-password", JsonContent.Create(new
             {
                 currentPassword = "Wrong#Password123",
                 newPassword = "NewValid#Password123"
-            }));
+            }), TestContext.Current.CancellationToken);
 
         // Assert – expect 401 Unauthorized.
         Assert.Equal(HttpStatusCode.Unauthorized, changeResponse.StatusCode);
@@ -156,28 +151,26 @@ public sealed class PasswordAuthenticationIntegrationTests : IDisposable
 
         using var clientB = _factory.CreateClient();
         clientB.DefaultRequestHeaders.Authorization = new System.Net.Http.Headers.AuthenticationHeaderValue("Bearer", sessionB.Token);
-        Assert.Equal(HttpStatusCode.OK, (await clientB.GetAsync("/api/v1/categories")).StatusCode);
+        Assert.Equal(HttpStatusCode.OK, (await clientB.GetAsync("/api/v1/categories", TestContext.Current.CancellationToken)).StatusCode);
 
         // Act – session A changes the password.
         _client.DefaultRequestHeaders.Authorization = new System.Net.Http.Headers.AuthenticationHeaderValue("Bearer", sessionA.Token);
-        var changeResponse = await _client.PostAsync("/api/v1/auth/change-password",
-            JsonContent.Create(new { currentPassword = "Original#Password1", newPassword = "Changed#Password22" }));
+        var changeResponse = await _client.PostAsync("/api/v1/auth/change-password", JsonContent.Create(new { currentPassword = "Original#Password1", newPassword = "Changed#Password22" }), TestContext.Current.CancellationToken);
         Assert.Equal(HttpStatusCode.NoContent, changeResponse.StatusCode);
         _client.DefaultRequestHeaders.Authorization = null;
 
         // Assert – the still-unexpired access token of session B is rejected immediately...
-        Assert.Equal(HttpStatusCode.Unauthorized, (await clientB.GetAsync("/api/v1/categories")).StatusCode);
+        Assert.Equal(HttpStatusCode.Unauthorized, (await clientB.GetAsync("/api/v1/categories", TestContext.Current.CancellationToken)).StatusCode);
 
         // ...its refresh token no longer works...
-        var refreshResponse = await _client.PostAsync("/api/v1/auth/refresh",
-            JsonContent.Create(new { refreshToken = sessionB.RefreshToken }));
+        var refreshResponse = await _client.PostAsync("/api/v1/auth/refresh", JsonContent.Create(new { refreshToken = sessionB.RefreshToken }), TestContext.Current.CancellationToken);
         Assert.Equal(HttpStatusCode.Unauthorized, refreshResponse.StatusCode);
 
         // ...and a fresh login with the new password works.
         var newSession = await LoginAsync("Changed#Password22");
         using var clientC = _factory.CreateClient();
         clientC.DefaultRequestHeaders.Authorization = new System.Net.Http.Headers.AuthenticationHeaderValue("Bearer", newSession.Token);
-        Assert.Equal(HttpStatusCode.OK, (await clientC.GetAsync("/api/v1/categories")).StatusCode);
+        Assert.Equal(HttpStatusCode.OK, (await clientC.GetAsync("/api/v1/categories", TestContext.Current.CancellationToken)).StatusCode);
     }
 
     private sealed record LoginResponse(string Token, string RefreshToken);

@@ -93,7 +93,8 @@ export class AuthService implements OnDestroy {
   /**
    * Tokens always live in localStorage, shared by every tab: the cross-tab refresh lock and the
    * server-side refresh token rotation rely on a single copy. Without "Remember me" the session is
-   * still ended when the browser is closed: see {@link restoreSession}.
+   * still ended when the browser is closed: see {@link restoreSession}. The server also gives such a
+   * session a short sliding expiry, so an abandoned one does not stay usable even if never revoked.
    */
   async login(
     username: string,
@@ -102,7 +103,11 @@ export class AuthService implements OnDestroy {
   ): Promise<AuthResult<LoginFailureReason>> {
     try {
       const response = await firstValueFrom(
-        this.httpClient.post<AuthTokenResponse>(`${this.apiBaseUrl}/login`, { username, password }),
+        this.httpClient.post<AuthTokenResponse>(`${this.apiBaseUrl}/login`, {
+          username,
+          password,
+          rememberMe,
+        }),
       );
       this.storeTokens(response);
       this.startSession(rememberMe);
@@ -126,6 +131,7 @@ export class AuthService implements OnDestroy {
         this.httpClient.post<AuthTokenResponse>(`${this.apiBaseUrl}/register`, {
           username,
           password,
+          rememberMe,
         }),
       );
       this.storeTokens(response);

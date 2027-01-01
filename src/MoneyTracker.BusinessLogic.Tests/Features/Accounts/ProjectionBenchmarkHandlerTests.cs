@@ -45,7 +45,7 @@ public class ProjectionBenchmarkHandlerTests
         db.Accounts.AddRange(
             AccountTestData.Account(AccountType.CheckingId, 3000m, new DateOnly(2026, 12, 31)),
             AccountTestData.Account(AccountType.InvestmentId, 10000m, new DateOnly(2026, 12, 31)));
-        await db.SaveChangesAsync();
+        await db.SaveChangesAsync(TestContext.Current.CancellationToken);
 
         var result = await Save(db, time);
 
@@ -68,11 +68,11 @@ public class ProjectionBenchmarkHandlerTests
         var etf = AccountTestData.Account(AccountType.InvestmentId, 12000m, new DateOnly(2027, 1, 2));
         etf.InvestedAmount = 9000m;
         db.Accounts.AddRange(account, etf);
-        await db.SaveChangesAsync();
+        await db.SaveChangesAsync(TestContext.Current.CancellationToken);
         await Save(db, At(2027, 1, 2));
 
         account.Balance = 3500m;
-        await db.SaveChangesAsync();
+        await db.SaveChangesAsync(TestContext.Current.CancellationToken);
         var result = await Save(db, At(2027, 1, 5), useInvestedAmount: true);
 
         Assert.Equal(2027, result.Year);
@@ -96,7 +96,7 @@ public class ProjectionBenchmarkHandlerTests
     {
         using var db = CreateDb();
         db.Accounts.Add(AccountTestData.Account(AccountType.CheckingId, 1000m, new DateOnly(2026, 1, 2)));
-        await db.SaveChangesAsync();
+        await db.SaveChangesAsync(TestContext.Current.CancellationToken);
         await Save(db, At(2026, 1, 2));
         await Save(db, At(2026, 12, 31));
 
@@ -111,7 +111,7 @@ public class ProjectionBenchmarkHandlerTests
     {
         using var db = CreateDb();
         db.Accounts.Add(AccountTestData.Account(AccountType.CheckingId, 1000m, new DateOnly(2027, 1, 2)));
-        await db.SaveChangesAsync();
+        await db.SaveChangesAsync(TestContext.Current.CancellationToken);
         await Save(db, At(2027, 1, 2));
         var handler = new DeleteProjectionBenchmarkCommandHandler(db);
 

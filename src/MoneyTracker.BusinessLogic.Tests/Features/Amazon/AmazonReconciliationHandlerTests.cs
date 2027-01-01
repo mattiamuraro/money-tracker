@@ -65,7 +65,7 @@ public class AmazonReconciliationHandlerTests
         Assert.Equal(0, result.AlreadyPresent);
         Assert.Equal(1, result.RefundsSkipped);
         Assert.Equal(1, result.Pending);
-        var order = await db.AmazonOrders.Include(o => o.Items).SingleAsync();
+        var order = await db.AmazonOrders.Include(o => o.Items).SingleAsync(cancellationToken: TestContext.Current.CancellationToken);
         Assert.Equal(["Cavo USB-C", "Mouse"], order.Items.Select(i => i.Title).Order().ToArray());
     }
 
@@ -80,7 +80,7 @@ public class AmazonReconciliationHandlerTests
 
         Assert.Equal(1, result.Imported);
         Assert.Equal(2, result.AlreadyPresent);
-        Assert.Equal(3, await db.AmazonCharges.CountAsync());
+        Assert.Equal(3, await db.AmazonCharges.CountAsync(cancellationToken: TestContext.Current.CancellationToken));
         Assert.Equal([1, 2], db.AmazonCharges.Where(c => c.Amount == 10m).Select(c => c.Sequence).Order().ToArray());
     }
 
@@ -167,11 +167,11 @@ public class AmazonReconciliationHandlerTests
         Assert.Equal(1, result.Linked);
         Assert.Equal(2, result.CategoriesChanged);
         Assert.Equal(1, result.Ignored);
-        var saved = await db.Payments.SingleAsync(p => p.Id == payment.Id);
+        var saved = await db.Payments.SingleAsync(p => p.Id == payment.Id, cancellationToken: TestContext.Current.CancellationToken);
         Assert.Equal("Amazon - Cavo USB-C", saved.Description);
         Assert.Equal(tech.Id, saved.PaymentCategoryId);
-        Assert.Equal("AMAZON PRIME", (await db.Payments.SingleAsync(p => p.Id == other.Id)).Description);
-        Assert.Equal(payment.Id, (await db.AmazonCharges.SingleAsync(c => c.Id == linkedCharge.Id)).PaymentId);
+        Assert.Equal("AMAZON PRIME", (await db.Payments.SingleAsync(p => p.Id == other.Id, cancellationToken: TestContext.Current.CancellationToken)).Description);
+        Assert.Equal(payment.Id, (await db.AmazonCharges.SingleAsync(c => c.Id == linkedCharge.Id, cancellationToken: TestContext.Current.CancellationToken)).PaymentId);
         Assert.Empty((await Get(db)).Charges);
     }
 
@@ -216,7 +216,7 @@ public class AmazonReconciliationHandlerTests
         await Apply(db, new ApplyAmazonReconciliationCommand { Assignments = [new() { PaymentId = payment.Id, ChargeId = chargeId }] });
 
         payment.IsDeleted = true;
-        await db.SaveChangesAsync();
+        await db.SaveChangesAsync(TestContext.Current.CancellationToken);
 
         Assert.Equal(chargeId, Assert.Single((await Get(db)).Charges).Id);
     }
@@ -257,7 +257,7 @@ public class AmazonReconciliationHandlerTests
 
         await Undo(db, result.Undo);
 
-        var restored = await db.Payments.SingleAsync(p => p.Id == payment.Id);
+        var restored = await db.Payments.SingleAsync(p => p.Id == payment.Id, cancellationToken: TestContext.Current.CancellationToken);
         Assert.Equal("AMAZON", restored.Description);
         Assert.Equal(generic.Id, restored.PaymentCategoryId);
         var state = await Get(db);

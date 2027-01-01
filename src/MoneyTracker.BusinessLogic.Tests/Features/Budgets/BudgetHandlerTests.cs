@@ -47,7 +47,7 @@ public class BudgetHandlerTests
 
         var id = await Create(db, "  Food  ", 500m, food.Id, food.Id);
 
-        var budget = await db.Budgets.SingleAsync(b => b.Id == id);
+        var budget = await db.Budgets.SingleAsync(b => b.Id == id, cancellationToken: TestContext.Current.CancellationToken);
         Assert.Equal("Food", budget.Name);
         Assert.Equal(500m, budget.MonthlyAmount);
         Assert.Equal([food.Id], LinkedCategories(db, id));
@@ -102,7 +102,7 @@ public class BudgetHandlerTests
 
         await Update(db, id, "Generic spending", 700m, home.Id, misc.Id);
 
-        var budget = await db.Budgets.SingleAsync(b => b.Id == id);
+        var budget = await db.Budgets.SingleAsync(b => b.Id == id, cancellationToken: TestContext.Current.CancellationToken);
         Assert.Equal("Generic spending", budget.Name);
         Assert.Equal(700m, budget.MonthlyAmount);
         Assert.Equal(new[] { home.Id, misc.Id }.Order(), LinkedCategories(db, id).Order());
@@ -155,7 +155,7 @@ public class BudgetHandlerTests
             new ForecastOccurrence { Id = Guid.CreateVersion7(), Description = "Weekly shop", Amount = 150m, PaymentCategoryId = food.Id, ExpectedDate = new DateOnly(2026, 12, 20) },
             new ForecastOccurrence { Id = Guid.CreateVersion7(), Description = "Past", Amount = 999m, PaymentCategoryId = food.Id, ExpectedDate = new DateOnly(2026, 12, 13) },
             new ForecastOccurrence { Id = Guid.CreateVersion7(), Description = "January", Amount = 999m, PaymentCategoryId = food.Id, ExpectedDate = new DateOnly(2027, 1, 3) });
-        await db.SaveChangesAsync();
+        await db.SaveChangesAsync(TestContext.Current.CancellationToken);
 
         var budget = Assert.Single(await List(db));
 

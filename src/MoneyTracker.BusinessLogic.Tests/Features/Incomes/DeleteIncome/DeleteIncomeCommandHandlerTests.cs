@@ -62,7 +62,7 @@ public class DeleteIncomeCommandHandlerTests
         using var db = CreateDbContext();
         var incomeId = Guid.NewGuid();
         db.Incomes.Add(new Income { Id = incomeId, Description = "Test Income", Amount = 100m, Date = DateTime.Now, ForecastOccurrenceId = null });
-        await db.SaveChangesAsync();
+        await db.SaveChangesAsync(TestContext.Current.CancellationToken);
 
         var command = new DeleteIncomeCommand(incomeId, "Auto");
         var handler = new DeleteIncomeCommandHandler(db, TimeProvider.System);
@@ -71,7 +71,7 @@ public class DeleteIncomeCommandHandlerTests
         await handler.Handle(command, CancellationToken.None);
 
         // Assert
-        var updated = await db.Incomes.FindAsync(incomeId);
+        var updated = await db.Incomes.FindAsync(new object?[] { incomeId }, TestContext.Current.CancellationToken);
         Assert.True(updated!.IsDeleted);
     }
 
@@ -82,7 +82,7 @@ public class DeleteIncomeCommandHandlerTests
         using var db = CreateDbContext();
         var incomeId = Guid.NewGuid();
         db.Incomes.Add(new Income { Id = incomeId, Description = "Test Income", Amount = 100m, Date = DateTime.Now, ForecastOccurrenceId = Guid.NewGuid() });
-        await db.SaveChangesAsync();
+        await db.SaveChangesAsync(TestContext.Current.CancellationToken);
 
         var command = new DeleteIncomeCommand(incomeId, "Auto");
         var handler = new DeleteIncomeCommandHandler(db, TimeProvider.System);
@@ -91,7 +91,7 @@ public class DeleteIncomeCommandHandlerTests
         await handler.Handle(command, CancellationToken.None);
 
         // Assert
-        var updated = await db.Incomes.FindAsync(incomeId);
+        var updated = await db.Incomes.FindAsync(new object?[] { incomeId }, TestContext.Current.CancellationToken);
         Assert.True(updated!.IsDeleted);
     }
 
@@ -110,7 +110,7 @@ public class DeleteIncomeCommandHandlerTests
             ValidatedAt = DateTime.Now, IsIncome = true, ForecastDefinitionId = Guid.NewGuid()
         });
         db.Incomes.Add(new Income { Id = incomeId, Description = "Test Income", Amount = 100m, Date = DateTime.Now, ForecastOccurrenceId = occurrenceId });
-        await db.SaveChangesAsync();
+        await db.SaveChangesAsync(TestContext.Current.CancellationToken);
 
         var command = new DeleteIncomeCommand(incomeId, "Reopen");
         var handler = new DeleteIncomeCommandHandler(db, TimeProvider.System);
@@ -119,8 +119,8 @@ public class DeleteIncomeCommandHandlerTests
         await handler.Handle(command, CancellationToken.None);
 
         // Assert
-        var updatedIncome = await db.Incomes.FindAsync(incomeId);
-        var updatedOccurrence = await db.ForecastOccurrences.FindAsync(occurrenceId);
+        var updatedIncome = await db.Incomes.FindAsync(new object?[] { incomeId }, TestContext.Current.CancellationToken);
+        var updatedOccurrence = await db.ForecastOccurrences.FindAsync(new object?[] { occurrenceId }, TestContext.Current.CancellationToken);
         Assert.True(updatedIncome!.IsDeleted);
         Assert.Equal(ForecastOccurrenceStatus.PendingId, updatedOccurrence!.ForecastOccurrenceStatusId);
         Assert.Null(updatedOccurrence.ValidatedAt);
@@ -141,7 +141,7 @@ public class DeleteIncomeCommandHandlerTests
             ValidatedAt = DateTime.Now, IsIncome = true, ForecastDefinitionId = Guid.NewGuid()
         });
         db.Incomes.Add(new Income { Id = incomeId, Description = "Test Income", Amount = 100m, Date = DateTime.Now, ForecastOccurrenceId = occurrenceId });
-        await db.SaveChangesAsync();
+        await db.SaveChangesAsync(TestContext.Current.CancellationToken);
 
         var command = new DeleteIncomeCommand(incomeId, "Skip");
         var handler = new DeleteIncomeCommandHandler(db, TimeProvider.System);
@@ -150,8 +150,8 @@ public class DeleteIncomeCommandHandlerTests
         await handler.Handle(command, CancellationToken.None);
 
         // Assert
-        var updatedIncome = await db.Incomes.FindAsync(incomeId);
-        var updatedOccurrence = await db.ForecastOccurrences.FindAsync(occurrenceId);
+        var updatedIncome = await db.Incomes.FindAsync(new object?[] { incomeId }, TestContext.Current.CancellationToken);
+        var updatedOccurrence = await db.ForecastOccurrences.FindAsync(new object?[] { occurrenceId }, TestContext.Current.CancellationToken);
         Assert.True(updatedIncome!.IsDeleted);
         Assert.Equal(ForecastOccurrenceStatus.SkippedId, updatedOccurrence!.ForecastOccurrenceStatusId);
         Assert.Null(updatedOccurrence.ValidatedAt);
@@ -172,7 +172,7 @@ public class DeleteIncomeCommandHandlerTests
             ValidatedAt = DateTime.Now, IsIncome = true, ForecastDefinitionId = Guid.NewGuid()
         });
         db.Incomes.Add(new Income { Id = incomeId, Description = "Test Income", Amount = 100m, Date = DateTime.Now, ForecastOccurrenceId = occurrenceId });
-        await db.SaveChangesAsync();
+        await db.SaveChangesAsync(TestContext.Current.CancellationToken);
 
         var command = new DeleteIncomeCommand(incomeId, "Auto");
         var handler = new DeleteIncomeCommandHandler(db, TimeProvider.System);
@@ -181,8 +181,8 @@ public class DeleteIncomeCommandHandlerTests
         await handler.Handle(command, CancellationToken.None);
 
         // Assert
-        var updatedIncome = await db.Incomes.FindAsync(incomeId);
-        var updatedOccurrence = await db.ForecastOccurrences.FindAsync(occurrenceId);
+        var updatedIncome = await db.Incomes.FindAsync(new object?[] { incomeId }, TestContext.Current.CancellationToken);
+        var updatedOccurrence = await db.ForecastOccurrences.FindAsync(new object?[] { occurrenceId }, TestContext.Current.CancellationToken);
         Assert.True(updatedIncome!.IsDeleted);
         Assert.Equal(ForecastOccurrenceStatus.PendingId, updatedOccurrence!.ForecastOccurrenceStatusId);
         Assert.Null(updatedOccurrence.ValidatedAt);
@@ -203,7 +203,7 @@ public class DeleteIncomeCommandHandlerTests
             ValidatedAt = DateTime.Now, IsIncome = true, ForecastDefinitionId = Guid.NewGuid()
         });
         db.Incomes.Add(new Income { Id = incomeId, Description = "Test Income", Amount = 100m, Date = DateTime.Now, ForecastOccurrenceId = occurrenceId });
-        await db.SaveChangesAsync();
+        await db.SaveChangesAsync(TestContext.Current.CancellationToken);
 
         var command = new DeleteIncomeCommand(incomeId, "Auto");
         var handler = new DeleteIncomeCommandHandler(db, TimeProvider.System);
@@ -212,8 +212,8 @@ public class DeleteIncomeCommandHandlerTests
         await handler.Handle(command, CancellationToken.None);
 
         // Assert
-        var updatedIncome = await db.Incomes.FindAsync(incomeId);
-        var updatedOccurrence = await db.ForecastOccurrences.FindAsync(occurrenceId);
+        var updatedIncome = await db.Incomes.FindAsync(new object?[] { incomeId }, TestContext.Current.CancellationToken);
+        var updatedOccurrence = await db.ForecastOccurrences.FindAsync(new object?[] { occurrenceId }, TestContext.Current.CancellationToken);
         Assert.True(updatedIncome!.IsDeleted);
         Assert.Equal(ForecastOccurrenceStatus.SkippedId, updatedOccurrence!.ForecastOccurrenceStatusId);
         Assert.Null(updatedOccurrence.ValidatedAt);
@@ -234,7 +234,7 @@ public class DeleteIncomeCommandHandlerTests
             ValidatedAt = DateTime.Now, IsIncome = true, ForecastDefinitionId = Guid.NewGuid()
         });
         db.Incomes.Add(new Income { Id = incomeId, Description = "Test Income", Amount = 100m, Date = DateTime.Now, ForecastOccurrenceId = occurrenceId });
-        await db.SaveChangesAsync();
+        await db.SaveChangesAsync(TestContext.Current.CancellationToken);
 
         var command = new DeleteIncomeCommand(incomeId, "Auto");
         var handler = new DeleteIncomeCommandHandler(db, TimeProvider.System);
@@ -243,8 +243,8 @@ public class DeleteIncomeCommandHandlerTests
         await handler.Handle(command, CancellationToken.None);
 
         // Assert
-        var updatedIncome = await db.Incomes.FindAsync(incomeId);
-        var updatedOccurrence = await db.ForecastOccurrences.FindAsync(occurrenceId);
+        var updatedIncome = await db.Incomes.FindAsync(new object?[] { incomeId }, TestContext.Current.CancellationToken);
+        var updatedOccurrence = await db.ForecastOccurrences.FindAsync(new object?[] { occurrenceId }, TestContext.Current.CancellationToken);
         Assert.True(updatedIncome!.IsDeleted);
         Assert.Equal(ForecastOccurrenceStatus.PendingId, updatedOccurrence!.ForecastOccurrenceStatusId);
         Assert.Null(updatedOccurrence.ValidatedAt);
@@ -257,7 +257,7 @@ public class DeleteIncomeCommandHandlerTests
         using var db = CreateDbContext();
         var incomeId = Guid.NewGuid();
         db.Incomes.Add(new Income { Id = incomeId, Description = "Test Income", Amount = 100m, Date = DateTime.Now, ForecastOccurrenceId = null });
-        await db.SaveChangesAsync();
+        await db.SaveChangesAsync(TestContext.Current.CancellationToken);
 
         var command = new DeleteIncomeCommand(incomeId, "Auto");
         var cancellationToken = new CancellationToken();
@@ -267,7 +267,7 @@ public class DeleteIncomeCommandHandlerTests
         await handler.Handle(command, cancellationToken);
 
         // Assert
-        var updated = await db.Incomes.FindAsync(incomeId);
+        var updated = await db.Incomes.FindAsync(new object?[] { incomeId }, TestContext.Current.CancellationToken);
         Assert.True(updated!.IsDeleted);
     }
 
@@ -278,7 +278,7 @@ public class DeleteIncomeCommandHandlerTests
         using var db = CreateDbContext();
         var incomeId = Guid.NewGuid();
         db.Incomes.Add(new Income { Id = incomeId, Description = "Test Income", Amount = 100m, Date = DateTime.Now, ForecastOccurrenceId = null });
-        await db.SaveChangesAsync();
+        await db.SaveChangesAsync(TestContext.Current.CancellationToken);
 
         var command = new DeleteIncomeCommand(incomeId, null);
         var handler = new DeleteIncomeCommandHandler(db, TimeProvider.System);
@@ -287,7 +287,7 @@ public class DeleteIncomeCommandHandlerTests
         await handler.Handle(command, CancellationToken.None);
 
         // Assert
-        var updated = await db.Incomes.FindAsync(incomeId);
+        var updated = await db.Incomes.FindAsync(new object?[] { incomeId }, TestContext.Current.CancellationToken);
         Assert.True(updated!.IsDeleted);
     }
 
@@ -298,7 +298,7 @@ public class DeleteIncomeCommandHandlerTests
         using var db = CreateDbContext();
         var incomeId = Guid.NewGuid();
         db.Incomes.Add(new Income { Id = incomeId, Description = "Test Income", Amount = 100m, Date = DateTime.Now, ForecastOccurrenceId = null });
-        await db.SaveChangesAsync();
+        await db.SaveChangesAsync(TestContext.Current.CancellationToken);
 
         var command = new DeleteIncomeCommand(incomeId, string.Empty);
         var handler = new DeleteIncomeCommandHandler(db, TimeProvider.System);
@@ -307,7 +307,7 @@ public class DeleteIncomeCommandHandlerTests
         await handler.Handle(command, CancellationToken.None);
 
         // Assert
-        var updated = await db.Incomes.FindAsync(incomeId);
+        var updated = await db.Incomes.FindAsync(new object?[] { incomeId }, TestContext.Current.CancellationToken);
         Assert.True(updated!.IsDeleted);
     }
 }

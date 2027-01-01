@@ -188,7 +188,7 @@ public class GlobalExceptionHandlingMiddlewareTests
         await middleware.InvokeAsync(context);
 
         context.Response.Body.Position = 0;
-        using var doc = await JsonDocument.ParseAsync(context.Response.Body);
+        using var doc = await JsonDocument.ParseAsync(context.Response.Body, cancellationToken: TestContext.Current.CancellationToken);
 
         Assert.Equal(expectedStatus, context.Response.StatusCode);
         Assert.Equal(expectedCode, doc.RootElement.GetProperty("code").GetString());
@@ -212,7 +212,7 @@ public class GlobalExceptionHandlingMiddlewareTests
         await middleware.InvokeAsync(context);
 
         context.Response.Body.Position = 0;
-        using var doc = await JsonDocument.ParseAsync(context.Response.Body);
+        using var doc = await JsonDocument.ParseAsync(context.Response.Body, cancellationToken: TestContext.Current.CancellationToken);
 
         Assert.Equal(StatusCodes.Status400BadRequest, context.Response.StatusCode);
         Assert.Equal("VALIDATION_ERROR", doc.RootElement.GetProperty("code").GetString());
@@ -235,7 +235,7 @@ public class GlobalExceptionHandlingMiddlewareTests
         await middleware.InvokeAsync(context);
 
         context.Response.Body.Position = 0;
-        using var doc = await JsonDocument.ParseAsync(context.Response.Body);
+        using var doc = await JsonDocument.ParseAsync(context.Response.Body, cancellationToken: TestContext.Current.CancellationToken);
 
         Assert.Equal(StatusCodes.Status408RequestTimeout, context.Response.StatusCode);
         Assert.Equal("REQUEST_CANCELED", doc.RootElement.GetProperty("code").GetString());
@@ -259,7 +259,7 @@ public class GlobalExceptionHandlingMiddlewareTests
         await middleware.InvokeAsync(context);
 
         context.Response.Body.Position = 0;
-        using var doc = await JsonDocument.ParseAsync(context.Response.Body);
+        using var doc = await JsonDocument.ParseAsync(context.Response.Body, cancellationToken: TestContext.Current.CancellationToken);
 
         Assert.Equal("PAYMENT_NOT_FOUND", doc.RootElement.GetProperty("subCode").GetString());
         Assert.Equal("Payment", doc.RootElement.GetProperty("entityName").GetString());
@@ -277,7 +277,7 @@ public class GlobalExceptionHandlingMiddlewareTests
         await middleware.InvokeAsync(context);
 
         context.Response.Body.Position = 0;
-        using var doc = await JsonDocument.ParseAsync(context.Response.Body);
+        using var doc = await JsonDocument.ParseAsync(context.Response.Body, cancellationToken: TestContext.Current.CancellationToken);
 
         Assert.Equal("password=[REDACTED]", doc.RootElement.GetProperty("detail").GetString());
     }
@@ -294,7 +294,7 @@ public class GlobalExceptionHandlingMiddlewareTests
         await middleware.InvokeAsync(context);
 
         context.Response.Body.Position = 0;
-        using var doc = await JsonDocument.ParseAsync(context.Response.Body);
+        using var doc = await JsonDocument.ParseAsync(context.Response.Body, cancellationToken: TestContext.Current.CancellationToken);
 
         var detail = doc.RootElement.GetProperty("detail").GetString();
         Assert.NotNull(detail);
@@ -316,7 +316,7 @@ public class GlobalExceptionHandlingMiddlewareTests
         await middleware.InvokeAsync(context);
 
         context.Response.Body.Position = 0;
-        using var doc = await JsonDocument.ParseAsync(context.Response.Body);
+        using var doc = await JsonDocument.ParseAsync(context.Response.Body, cancellationToken: TestContext.Current.CancellationToken);
 
         var detail = doc.RootElement.GetProperty("detail").GetString();
         Assert.NotNull(detail);
@@ -337,7 +337,7 @@ public class GlobalExceptionHandlingMiddlewareTests
         await middleware.InvokeAsync(context);
 
         context.Response.Body.Position = 0;
-        using var doc = await JsonDocument.ParseAsync(context.Response.Body);
+        using var doc = await JsonDocument.ParseAsync(context.Response.Body, cancellationToken: TestContext.Current.CancellationToken);
 
         Assert.False(doc.RootElement.TryGetProperty("detail", out _));
     }
@@ -353,7 +353,7 @@ public class GlobalExceptionHandlingMiddlewareTests
         await middleware.InvokeAsync(context);
 
         context.Response.Body.Position = 0;
-        using var doc = await JsonDocument.ParseAsync(context.Response.Body);
+        using var doc = await JsonDocument.ParseAsync(context.Response.Body, cancellationToken: TestContext.Current.CancellationToken);
 
         Assert.False(doc.RootElement.TryGetProperty("detail", out _));
     }
@@ -371,7 +371,7 @@ public class GlobalExceptionHandlingMiddlewareTests
 
         // Assert
         context.Response.Body.Position = 0;
-        using var doc = await JsonDocument.ParseAsync(context.Response.Body);
+        using var doc = await JsonDocument.ParseAsync(context.Response.Body, cancellationToken: TestContext.Current.CancellationToken);
 
         Assert.Equal(StatusCodes.Status500InternalServerError, context.Response.StatusCode);
         Assert.Equal("INTERNAL_SERVER_ERROR", doc.RootElement.GetProperty("code").GetString());
@@ -391,7 +391,7 @@ public class GlobalExceptionHandlingMiddlewareTests
 
         // Assert
         context.Response.Body.Position = 0;
-        using var doc = await JsonDocument.ParseAsync(context.Response.Body);
+        using var doc = await JsonDocument.ParseAsync(context.Response.Body, cancellationToken: TestContext.Current.CancellationToken);
 
         Assert.Equal(StatusCodes.Status503ServiceUnavailable, context.Response.StatusCode);
         Assert.Equal("TRANSIENT_FAILURE", doc.RootElement.GetProperty("code").GetString());
@@ -411,7 +411,7 @@ public class GlobalExceptionHandlingMiddlewareTests
 
         // Assert
         context.Response.Body.Position = 0;
-        using var doc = await JsonDocument.ParseAsync(context.Response.Body);
+        using var doc = await JsonDocument.ParseAsync(context.Response.Body, cancellationToken: TestContext.Current.CancellationToken);
 
         Assert.Equal(StatusCodes.Status409Conflict, context.Response.StatusCode);
         Assert.Equal("CONFLICT", doc.RootElement.GetProperty("code").GetString());
@@ -431,7 +431,7 @@ public class GlobalExceptionHandlingMiddlewareTests
 
         // Assert
         context.Response.Body.Position = 0;
-        using var doc = await JsonDocument.ParseAsync(context.Response.Body);
+        using var doc = await JsonDocument.ParseAsync(context.Response.Body, cancellationToken: TestContext.Current.CancellationToken);
 
         Assert.Equal(StatusCodes.Status500InternalServerError, context.Response.StatusCode);
         Assert.Equal("INTERNAL_SERVER_ERROR", doc.RootElement.GetProperty("code").GetString());
@@ -507,7 +507,7 @@ public class GlobalExceptionHandlingMiddlewareTests
 
         // Assert
         context.Response.Body.Position = 0;
-        using var doc = await JsonDocument.ParseAsync(context.Response.Body);
+        using var doc = await JsonDocument.ParseAsync(context.Response.Body, cancellationToken: TestContext.Current.CancellationToken);
 
         Assert.Equal(StatusCodes.Status503ServiceUnavailable, context.Response.StatusCode);
         Assert.Equal("TRANSIENT_FAILURE", doc.RootElement.GetProperty("code").GetString());
@@ -533,7 +533,7 @@ public class GlobalExceptionHandlingMiddlewareTests
 
         // Assert
         context.Response.Body.Position = 0;
-        using var doc = await JsonDocument.ParseAsync(context.Response.Body);
+        using var doc = await JsonDocument.ParseAsync(context.Response.Body, cancellationToken: TestContext.Current.CancellationToken);
 
         Assert.Equal(StatusCodes.Status409Conflict, context.Response.StatusCode);
         Assert.Equal("CATEGORY_ALREADY_EXISTS", doc.RootElement.GetProperty("subCode").GetString());
@@ -560,7 +560,7 @@ public class GlobalExceptionHandlingMiddlewareTests
 
         // Assert
         context.Response.Body.Position = 0;
-        using var doc = await JsonDocument.ParseAsync(context.Response.Body);
+        using var doc = await JsonDocument.ParseAsync(context.Response.Body, cancellationToken: TestContext.Current.CancellationToken);
 
         Assert.Equal(StatusCodes.Status400BadRequest, context.Response.StatusCode);
         Assert.Equal("INVALID_DATE_RANGE", doc.RootElement.GetProperty("subCode").GetString());
@@ -587,7 +587,7 @@ public class GlobalExceptionHandlingMiddlewareTests
 
         // Assert
         context.Response.Body.Position = 0;
-        using var doc = await JsonDocument.ParseAsync(context.Response.Body);
+        using var doc = await JsonDocument.ParseAsync(context.Response.Body, cancellationToken: TestContext.Current.CancellationToken);
 
         Assert.Equal(StatusCodes.Status400BadRequest, context.Response.StatusCode);
         Assert.Equal("VALIDATION_ERROR", doc.RootElement.GetProperty("code").GetString());

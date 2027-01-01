@@ -41,7 +41,7 @@ public class DeleteCategoryCommandHandlerTests
             Code = "TST"
         };
         _dbContext.PaymentCategories.Add(category);
-        await _dbContext.SaveChangesAsync();
+        await _dbContext.SaveChangesAsync(TestContext.Current.CancellationToken);
 
         var command = new DeleteCategoryCommand(categoryId);
         var handler = new DeleteCategoryCommandHandler(_dbContext);
@@ -50,7 +50,7 @@ public class DeleteCategoryCommandHandlerTests
         await handler.Handle(command, CancellationToken.None);
 
         // Assert
-        var deletedCategory = await _dbContext.PaymentCategories.FindAsync(categoryId);
+        var deletedCategory = await _dbContext.PaymentCategories.FindAsync(new object?[] { categoryId }, TestContext.Current.CancellationToken);
         Assert.Null(deletedCategory);
     }
 
@@ -92,7 +92,7 @@ public class DeleteCategoryCommandHandlerTests
 
         _dbContext.PaymentCategories.Add(category);
         _dbContext.Payments.Add(payment);
-        await _dbContext.SaveChangesAsync();
+        await _dbContext.SaveChangesAsync(TestContext.Current.CancellationToken);
 
         var command = new DeleteCategoryCommand(categoryId);
         var handler = new DeleteCategoryCommandHandler(_dbContext);
@@ -115,7 +115,7 @@ public class DeleteCategoryCommandHandlerTests
             Code = "TST"
         };
         _dbContext.PaymentCategories.Add(category);
-        await _dbContext.SaveChangesAsync();
+        await _dbContext.SaveChangesAsync(TestContext.Current.CancellationToken);
 
         var command = new DeleteCategoryCommand(categoryId);
         var handler = new DeleteCategoryCommandHandler(_dbContext);
@@ -141,12 +141,12 @@ public class DeleteCategoryCommandHandlerTests
             Date = DateTime.UtcNow,
             IsDeleted = true
         });
-        await _dbContext.SaveChangesAsync();
+        await _dbContext.SaveChangesAsync(TestContext.Current.CancellationToken);
 
         var handler = new DeleteCategoryCommandHandler(_dbContext);
 
         await Assert.ThrowsAsync<ConflictException>(() => handler.Handle(new DeleteCategoryCommand(categoryId), CancellationToken.None));
-        Assert.True(await _dbContext.PaymentCategories.AnyAsync(c => c.Id == categoryId));
+        Assert.True(await _dbContext.PaymentCategories.AnyAsync(c => c.Id == categoryId, cancellationToken: TestContext.Current.CancellationToken));
     }
 
     [Fact]
@@ -167,7 +167,7 @@ public class DeleteCategoryCommandHandlerTests
             PaymentCategoryId = categoryId,
             IsActive = false
         });
-        await _dbContext.SaveChangesAsync();
+        await _dbContext.SaveChangesAsync(TestContext.Current.CancellationToken);
 
         var handler = new DeleteCategoryCommandHandler(_dbContext);
 
@@ -188,7 +188,7 @@ public class DeleteCategoryCommandHandlerTests
             ExpectedDate = new DateOnly(2026, 1, 1),
             PaymentCategoryId = categoryId
         });
-        await _dbContext.SaveChangesAsync();
+        await _dbContext.SaveChangesAsync(TestContext.Current.CancellationToken);
 
         var handler = new DeleteCategoryCommandHandler(_dbContext);
 

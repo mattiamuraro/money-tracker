@@ -23,7 +23,8 @@ public static class AuthEndpoints
                 var command = new LoginCommand
                 {
                     Username = request.Username,
-                    Password = request.Password
+                    Password = request.Password,
+                    RememberMe = request.RememberMe
                 };
 
                 var result = await handler.Handle(command, cancellationToken);
@@ -52,7 +53,8 @@ public static class AuthEndpoints
                 var command = new RegisterCommand
                 {
                     Username = request.Username,
-                    Password = request.Password
+                    Password = request.Password,
+                    RememberMe = request.RememberMe
                 };
 
                 var result = await handler.Handle(command, cancellationToken);

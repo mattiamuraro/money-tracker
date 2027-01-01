@@ -68,9 +68,9 @@ public class RestoreForecastExpenseDefinitionCommandHandlerTests
         await new RestoreForecastExpenseDefinitionCommandHandler(db, sync)
             .Handle(new RestoreForecastExpenseDefinitionCommand(id), CancellationToken.None);
 
-        Assert.True((await db.ForecastExpenses.AsNoTracking().SingleAsync(x => x.Id == id)).IsActive);
+        Assert.True((await db.ForecastExpenses.AsNoTracking().SingleAsync(x => x.Id == id, cancellationToken: TestContext.Current.CancellationToken)).IsActive);
         var statuses = await db.ForecastOccurrences.AsNoTracking()
-            .OrderBy(x => x.ExpectedDate).Select(x => x.ForecastOccurrenceStatusId).ToListAsync();
+            .OrderBy(x => x.ExpectedDate).Select(x => x.ForecastOccurrenceStatusId).ToListAsync(cancellationToken: TestContext.Current.CancellationToken);
         Assert.Equal([ForecastOccurrenceStatus.PendingId, ForecastOccurrenceStatus.ConfirmedId], statuses);
         Assert.Equal(1, sync.Calls);
     }
@@ -86,7 +86,7 @@ public class RestoreForecastExpenseDefinitionCommandHandlerTests
             .Handle(new RestoreForecastExpenseDefinitionCommand(id), CancellationToken.None);
 
         Assert.Equal(ForecastOccurrenceStatus.CancelledId,
-            (await db.ForecastOccurrences.AsNoTracking().SingleAsync()).ForecastOccurrenceStatusId);
+            (await db.ForecastOccurrences.AsNoTracking().SingleAsync(cancellationToken: TestContext.Current.CancellationToken)).ForecastOccurrenceStatusId);
         Assert.Equal(0, sync.Calls);
     }
 

@@ -21,7 +21,7 @@ public class DependencySecurityTests
 
         // Assert
         Assert.NotNull(assembly);
-        Assert.True(assembly.FullName!.Contains("MoneyTracker.Api"));
+        Assert.Contains("MoneyTracker.Api", assembly.FullName!);
     }
 
     /// <summary>
@@ -35,7 +35,7 @@ public class DependencySecurityTests
         var referencedAssemblies = assembly.GetReferencedAssemblies();
 
         // Act
-        var mvcReference = referencedAssemblies.FirstOrDefault(a => a.Name.Contains("AspNetCore.Mvc"));
+        var mvcReference = referencedAssemblies.FirstOrDefault(a => (a.Name ?? string.Empty).Contains("AspNetCore.Mvc"));
 
         // Assert
         Assert.NotNull(mvcReference);
@@ -55,7 +55,7 @@ public class DependencySecurityTests
 
         // Act
         var efOrAspireRef = referencedAssemblies.FirstOrDefault(a => 
-            a.Name.Contains("EntityFramework") || a.Name.Contains("Aspire"));
+            (a.Name ?? string.Empty).Contains("EntityFramework") || (a.Name ?? string.Empty).Contains("Aspire"));
 
         // Assert
         Assert.NotNull(efOrAspireRef);
@@ -73,7 +73,7 @@ public class DependencySecurityTests
         var referencedAssemblies = assembly.GetReferencedAssemblies();
 
         // Act
-        var assemblyNames = referencedAssemblies.Select(a => a.Name.ToLowerInvariant()).ToList();
+        var assemblyNames = referencedAssemblies.Select(a => (a.Name ?? string.Empty).ToLowerInvariant()).ToList();
 
         // Assert - check for known problematic patterns
         Assert.DoesNotContain("vulnerable", assemblyNames);
@@ -92,7 +92,7 @@ public class DependencySecurityTests
         var referencedAssemblies = assembly.GetReferencedAssemblies();
 
         // Act
-        var assemblyNames = referencedAssemblies.Select(a => a.Name.ToLowerInvariant()).ToList();
+        var assemblyNames = referencedAssemblies.Select(a => (a.Name ?? string.Empty).ToLowerInvariant()).ToList();
 
         // Assert - should have identity/auth packages
         Assert.True(assemblyNames.Any(n => n.Contains("identity") || n.Contains("auth")),
@@ -130,7 +130,7 @@ public class DependencySecurityTests
 
         // Act
         var jsonPackages = referencedAssemblies
-            .Where(a => a.Name.Contains("Json", StringComparison.OrdinalIgnoreCase))
+            .Where(a => (a.Name ?? string.Empty).Contains("Json", StringComparison.OrdinalIgnoreCase))
             .ToList();
 
         // Assert - should use System.Text.Json (secure by default)
@@ -148,7 +148,7 @@ public class DependencySecurityTests
         var referencedAssemblies = assembly.GetReferencedAssemblies();
 
         // Act
-        var assemblyNames = referencedAssemblies.Select(a => a.Name.ToLowerInvariant()).ToList();
+        var assemblyNames = referencedAssemblies.Select(a => (a.Name ?? string.Empty).ToLowerInvariant()).ToList();
 
         // Assert - should have crypto support
         Assert.True(assemblyNames.Any(n => n.Contains("security") || 
@@ -168,7 +168,7 @@ public class DependencySecurityTests
         var referencedAssemblies = assembly.GetReferencedAssemblies();
 
         // Act
-        var logReference = referencedAssemblies.FirstOrDefault(a => a.Name.Contains("Extensions.Logging"));
+        var logReference = referencedAssemblies.FirstOrDefault(a => (a.Name ?? string.Empty).Contains("Extensions.Logging"));
 
         // Assert
         Assert.NotNull(logReference);
@@ -187,7 +187,7 @@ public class DependencySecurityTests
         var referencedAssemblies = assembly.GetReferencedAssemblies();
 
         // Act
-        var diReference = referencedAssemblies.FirstOrDefault(a => a.Name.Contains("Extensions.DependencyInjection"));
+        var diReference = referencedAssemblies.FirstOrDefault(a => (a.Name ?? string.Empty).Contains("Extensions.DependencyInjection"));
 
         // Assert
         Assert.NotNull(diReference);
@@ -207,7 +207,7 @@ public class DependencySecurityTests
 
         // Act
         var sqlReference = referencedAssemblies.FirstOrDefault(a => 
-            a.Name.Contains("SqlClient") || a.Name.Contains("SqlServer"));
+            (a.Name ?? string.Empty).Contains("SqlClient") || (a.Name ?? string.Empty).Contains("SqlServer"));
 
         // Assert - if SQL Server is used, version should be recent
         if (sqlReference != null)
@@ -228,7 +228,7 @@ public class DependencySecurityTests
         var referencedAssemblies = assembly.GetReferencedAssemblies();
 
         // Act
-        var assemblyNames = referencedAssemblies.Select(a => a.Name.ToLowerInvariant()).ToList();
+        var assemblyNames = referencedAssemblies.Select(a => (a.Name ?? string.Empty).ToLowerInvariant()).ToList();
 
         // Assert - production assembly should not reference test frameworks
         Assert.DoesNotContain("xunit", assemblyNames);

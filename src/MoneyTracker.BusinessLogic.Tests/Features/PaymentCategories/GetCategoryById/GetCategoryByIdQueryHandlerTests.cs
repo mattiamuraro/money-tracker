@@ -37,7 +37,7 @@ public class GetCategoryByIdQueryHandlerTests
             Code = "FOOD"
         };
         dbContext.PaymentCategories.Add(category);
-        await dbContext.SaveChangesAsync();
+        await dbContext.SaveChangesAsync(TestContext.Current.CancellationToken);
 
         var handler = new GetCategoryByIdQueryHandler(dbContext);
         var query = new GetCategoryByIdQuery(categoryId);
@@ -96,7 +96,7 @@ public class GetCategoryByIdQueryHandlerTests
             Code = "ENT"
         };
         dbContext.PaymentCategories.Add(category);
-        await dbContext.SaveChangesAsync();
+        await dbContext.SaveChangesAsync(TestContext.Current.CancellationToken);
 
         var handler = new GetCategoryByIdQueryHandler(dbContext);
         var query = new GetCategoryByIdQuery(categoryId);

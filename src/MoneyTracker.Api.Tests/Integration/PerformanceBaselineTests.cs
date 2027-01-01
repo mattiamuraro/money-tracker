@@ -36,7 +36,7 @@ public sealed class PerformanceBaselineTests : IDisposable
         var stopwatch = Stopwatch.StartNew();
 
         // Act
-        var response = await _client.GetAsync("/api/v1/auth/config");
+        var response = await _client.GetAsync("/api/v1/auth/config", TestContext.Current.CancellationToken);
 
         stopwatch.Stop();
 
@@ -56,8 +56,7 @@ public sealed class PerformanceBaselineTests : IDisposable
         var stopwatch = Stopwatch.StartNew();
 
         // Act
-        var response = await _client.PostAsync("/api/v1/auth/login",
-            new StringContent("{}", System.Text.Encoding.UTF8, "application/json"));
+        var response = await _client.PostAsync("/api/v1/auth/login", new StringContent("{}", System.Text.Encoding.UTF8, "application/json"), TestContext.Current.CancellationToken);
 
         stopwatch.Stop();
 
@@ -101,8 +100,8 @@ public sealed class PerformanceBaselineTests : IDisposable
     public async Task AuthConfigResponse_ReasonableSize()
     {
         // Act
-        var response = await _client.GetAsync("/api/v1/auth/config");
-        var content = await response.Content.ReadAsStringAsync();
+        var response = await _client.GetAsync("/api/v1/auth/config", TestContext.Current.CancellationToken);
+        var content = await response.Content.ReadAsStringAsync(TestContext.Current.CancellationToken);
 
         // Assert
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
@@ -117,10 +116,9 @@ public sealed class PerformanceBaselineTests : IDisposable
     public async Task ErrorResponse_ReasonableSize()
     {
         // Act
-        var response = await _client.PostAsync("/api/v1/auth/login",
-            new StringContent("{invalid", System.Text.Encoding.UTF8, "application/json"));
+        var response = await _client.PostAsync("/api/v1/auth/login", new StringContent("{invalid", System.Text.Encoding.UTF8, "application/json"), TestContext.Current.CancellationToken);
 
-        var content = await response.Content.ReadAsStringAsync();
+        var content = await response.Content.ReadAsStringAsync(TestContext.Current.CancellationToken);
 
         // Assert
         Assert.True(response.StatusCode == HttpStatusCode.BadRequest || 
@@ -143,7 +141,7 @@ public sealed class PerformanceBaselineTests : IDisposable
         for (int i = 0; i < 50; i++)
         {
             var reqStopwatch = Stopwatch.StartNew();
-            var response = await _client.GetAsync("/api/v1/auth/config");
+            var response = await _client.GetAsync("/api/v1/auth/config", TestContext.Current.CancellationToken);
             reqStopwatch.Stop();
 
             Assert.True(response.StatusCode == HttpStatusCode.OK,
@@ -171,12 +169,12 @@ public sealed class PerformanceBaselineTests : IDisposable
     {
         // Arrange
         var baselineStopwatch = Stopwatch.StartNew();
-        var baselineResponse = await _client.GetAsync("/api/v1/auth/config");
+        var baselineResponse = await _client.GetAsync("/api/v1/auth/config", TestContext.Current.CancellationToken);
         baselineStopwatch.Stop();
 
         var headerStopwatch = Stopwatch.StartNew();
         _client.DefaultRequestHeaders.Add("X-Custom-Header", new string('a', 100));
-        var headerResponse = await _client.GetAsync("/api/v1/auth/config");
+        var headerResponse = await _client.GetAsync("/api/v1/auth/config", TestContext.Current.CancellationToken);
         headerStopwatch.Stop();
         _client.DefaultRequestHeaders.Remove("X-Custom-Header");
 

@@ -84,7 +84,7 @@ public class RegisterCommandHandlerTests
             Username = "testuser",
             PasswordHash = "hashedpassword"
         });
-        await db.SaveChangesAsync();
+        await db.SaveChangesAsync(TestContext.Current.CancellationToken);
 
         var handler = CreateHandler(db);
         var command = new RegisterCommand { Username = "testuser", Password = "StrongPass#123" };
@@ -112,7 +112,7 @@ public class RegisterCommandHandlerTests
         Assert.NotEmpty(result.Token);
         Assert.NotEmpty(result.RefreshToken);
 
-        var savedUser = await db.Users.FirstOrDefaultAsync(u => u.Username == "newuser");
+        var savedUser = await db.Users.FirstOrDefaultAsync(u => u.Username == "newuser", cancellationToken: TestContext.Current.CancellationToken);
         Assert.NotNull(savedUser);
         Assert.Equal("newuser", savedUser.Username);
         Assert.Equal("hashed_StrongPass#123", savedUser.PasswordHash);

@@ -44,7 +44,7 @@ public class DiscardForecastIncomeOccurrenceCommandHandlerTests
         await handler.Handle(new DiscardForecastIncomeOccurrenceCommand(occurrence.Id), CancellationToken.None);
 
         // Assert
-        var result = await db.ForecastOccurrences.FindAsync(occurrence.Id);
+        var result = await db.ForecastOccurrences.FindAsync(new object?[] { occurrence.Id }, TestContext.Current.CancellationToken);
         Assert.Equal(ForecastOccurrenceStatus.SkippedId, result!.ForecastOccurrenceStatusId);
     }
 
@@ -67,7 +67,7 @@ public class DiscardForecastIncomeOccurrenceCommandHandlerTests
         using var db = CreateDbContext();
         var occurrence = await SeedPendingIncomeOccurrenceAsync(db);
         occurrence.ForecastOccurrenceStatusId = ForecastOccurrenceStatus.SkippedId;
-        await db.SaveChangesAsync();
+        await db.SaveChangesAsync(TestContext.Current.CancellationToken);
         var handler = CreateHandler(db);
 
         // Act & Assert
@@ -91,7 +91,7 @@ public class DiscardForecastIncomeOccurrenceCommandHandlerTests
             ForecastOccurrenceStatusId = ForecastOccurrenceStatus.PendingId
         };
         db.ForecastOccurrences.Add(occurrence);
-        await db.SaveChangesAsync();
+        await db.SaveChangesAsync(TestContext.Current.CancellationToken);
         var handler = CreateHandler(db);
 
         // Act & Assert — expense occurrence must not be found by income handler

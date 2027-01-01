@@ -34,7 +34,7 @@ public sealed class CorsIntegrationTests : IDisposable
         request.Headers.Add("Access-Control-Request-Method", "POST");
         request.Headers.Add("Access-Control-Request-Headers", "Content-Type");
 
-        var response = await client.SendAsync(request);
+        var response = await client.SendAsync(request, TestContext.Current.CancellationToken);
 
         Assert.Equal(HttpStatusCode.NoContent, response.StatusCode);
         Assert.True(response.Headers.Contains("Access-Control-Allow-Origin"),
@@ -53,7 +53,7 @@ public sealed class CorsIntegrationTests : IDisposable
         request.Headers.Add("Origin", "http://localhost:3000");
         request.Headers.Add("Access-Control-Request-Method", "POST");
 
-        var response = await client.SendAsync(request);
+        var response = await client.SendAsync(request, TestContext.Current.CancellationToken);
 
         Assert.Equal(HttpStatusCode.NoContent, response.StatusCode);
         Assert.True(response.Headers.Contains("Access-Control-Allow-Origin"),
@@ -72,7 +72,7 @@ public sealed class CorsIntegrationTests : IDisposable
         request.Headers.Add("Origin", "http://127.0.0.1");
         request.Headers.Add("Access-Control-Request-Method", "POST");
 
-        var response = await client.SendAsync(request);
+        var response = await client.SendAsync(request, TestContext.Current.CancellationToken);
 
         Assert.Equal(HttpStatusCode.NoContent, response.StatusCode);
         Assert.True(response.Headers.Contains("Access-Control-Allow-Origin"),
@@ -91,7 +91,7 @@ public sealed class CorsIntegrationTests : IDisposable
         request.Headers.Add("Origin", "http://app.dev.localhost:5173");
         request.Headers.Add("Access-Control-Request-Method", "GET");
 
-        var response = await client.SendAsync(request);
+        var response = await client.SendAsync(request, TestContext.Current.CancellationToken);
 
         Assert.Equal(HttpStatusCode.NoContent, response.StatusCode);
         Assert.True(response.Headers.Contains("Access-Control-Allow-Origin"),
@@ -112,7 +112,7 @@ public sealed class CorsIntegrationTests : IDisposable
         request.Headers.Add("Origin", "https://evil.example.com");
         request.Headers.Add("Access-Control-Request-Method", "POST");
 
-        var response = await client.SendAsync(request);
+        var response = await client.SendAsync(request, TestContext.Current.CancellationToken);
 
         Assert.False(response.Headers.Contains("Access-Control-Allow-Origin"),
             "Expected no Access-Control-Allow-Origin for external origin in Development mode");
@@ -131,7 +131,7 @@ public sealed class CorsIntegrationTests : IDisposable
         request.Headers.Add("Origin", "https://evilocalhost.com");
         request.Headers.Add("Access-Control-Request-Method", "GET");
 
-        var response = await client.SendAsync(request);
+        var response = await client.SendAsync(request, TestContext.Current.CancellationToken);
 
         Assert.False(response.Headers.Contains("Access-Control-Allow-Origin"),
             "Expected no Access-Control-Allow-Origin for spoofed localhost domain");
@@ -149,7 +149,7 @@ public sealed class CorsIntegrationTests : IDisposable
         request.Headers.Add("Origin", "http://app.localhost");
         request.Headers.Add("Access-Control-Request-Method", "GET");
 
-        var response = await client.SendAsync(request);
+        var response = await client.SendAsync(request, TestContext.Current.CancellationToken);
 
         Assert.False(response.Headers.Contains("Access-Control-Allow-Origin"),
             "Expected no Access-Control-Allow-Origin for non-dev.localhost subdomain");
@@ -168,7 +168,7 @@ public sealed class CorsIntegrationTests : IDisposable
         var request = new HttpRequestMessage(HttpMethod.Get, "/api/v1/forecast-recurrence-rule-types");
         request.Headers.Add("Origin", "http://localhost:4200");
 
-        var response = await client.SendAsync(request);
+        var response = await client.SendAsync(request, TestContext.Current.CancellationToken);
 
         Assert.True(response.Headers.Contains("Access-Control-Allow-Origin"),
             "Expected CORS header on response to simple request from localhost");
@@ -185,7 +185,7 @@ public sealed class CorsIntegrationTests : IDisposable
         var request = new HttpRequestMessage(HttpMethod.Get, "/api/v1/forecast-recurrence-rule-types");
         request.Headers.Add("Origin", "https://attacker.io");
 
-        var response = await client.SendAsync(request);
+        var response = await client.SendAsync(request, TestContext.Current.CancellationToken);
 
         Assert.False(response.Headers.Contains("Access-Control-Allow-Origin"),
             "Expected no CORS header for external origin");

@@ -18,22 +18,31 @@ public class ApiWebFactory : WebApplicationFactory<Program>
     // A 32-byte key so the JWT key-length validator is satisfied.
     internal const string TestJwtKey = "integration-test-secret-key-32bytes!!";
 
+    /// <summary>
+    /// The minimum config values required by the ValidateOnStart option validators.
+    /// </summary>
+    internal static IReadOnlyDictionary<string, string?> BaselineSettings { get; } = new Dictionary<string, string?>
+    {
+        ["Jwt:Key"] = TestJwtKey,
+        ["Jwt:Issuer"] = "MoneyTracker.Api.Tests",
+        ["Jwt:Audience"] = "MoneyTracker.Tests",
+        ["Jwt:ExpiryMinutes"] = "60",
+        ["Auth:RefreshToken:ExpiryDays"] = "7",
+        ["Auth:PasswordPolicy:MinimumLength"] = "12",
+        ["Auth:PasswordPolicy:MaximumLength"] = "128",
+        ["Auth:PasswordPolicy:PasswordHistoryCount"] = "5",
+        ["Security:LoginProtection:MaxFailedAttempts"] = "5",
+        ["Security:LoginProtection:LockoutMinutes"] = "15",
+        ["Security:RequestLimits:MaxRequestBodySizeBytes"] = "1048576",
+        ["Security:RequestLimits:MaxRequestHeadersTotalSizeBytes"] = "32768",
+        ["ReverseProxy:ForwardLimit"] = "2",
+    };
+
     protected override void ConfigureWebHost(IWebHostBuilder builder)
     {
-        // Supply the minimum config values required by ValidateOnStart option validators.
-        builder.UseSetting("Jwt:Key", TestJwtKey);
-        builder.UseSetting("Jwt:Issuer", "MoneyTracker.Api.Tests");
-        builder.UseSetting("Jwt:Audience", "MoneyTracker.Tests");
-        builder.UseSetting("Jwt:ExpiryMinutes", "60");
-        builder.UseSetting("Auth:RefreshToken:ExpiryDays", "7");
-        builder.UseSetting("Auth:PasswordPolicy:MinimumLength", "12");
-        builder.UseSetting("Auth:PasswordPolicy:MaximumLength", "128");
-        builder.UseSetting("Auth:PasswordPolicy:PasswordHistoryCount", "5");
-        builder.UseSetting("Security:LoginProtection:MaxFailedAttempts", "5");
-        builder.UseSetting("Security:LoginProtection:LockoutMinutes", "15");
-        builder.UseSetting("Security:RequestLimits:MaxRequestBodySizeBytes", "1048576");
-        builder.UseSetting("Security:RequestLimits:MaxRequestHeadersTotalSizeBytes", "32768");
-        builder.UseSetting("ReverseProxy:ForwardLimit", "2");
+        foreach (var (key, value) in BaselineSettings)
+            builder.UseSetting(key, value);
+
         // Development environment keeps CORS open and skips Azure Key Vault.
         builder.UseEnvironment("Development");
 
