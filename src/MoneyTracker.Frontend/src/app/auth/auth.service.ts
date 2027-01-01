@@ -1,4 +1,4 @@
-import { Injectable } from '@angular/core';
+import { Injectable, OnDestroy } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import { Observable, finalize, firstValueFrom, from, shareReplay, throwError } from 'rxjs';
 import { Router } from '@angular/router';
@@ -59,12 +59,21 @@ export function isSessionRejected(error: unknown): boolean {
   return status === 400 || status === 401 || status === 403;
 }
 
+/** How long a new tab waits for another open tab to confirm that the browser session is alive. */
+export const SESSION_PING_TIMEOUT_MS = 250;
+
 @Injectable({
   providedIn: 'root',
 })
-export class AuthService {
+export class AuthService implements OnDestroy {
   private readonly tokenKey = 'auth_token';
   private readonly refreshTokenKey = 'auth_refresh_token';
+  /** '0' when the user did not tick "Remember me": the session ends when the browser is closed. */
+  private readonly persistentKey = 'auth_persistent';
+  /** Per-tab marker (sessionStorage): this tab belongs to a browser session that is still open. */
+  private readonly sessionAliveKey = 'auth_session_alive';
+  private readonly sessionChannelName = 'money-tracker-auth-session';
+  private sessionChannel: BroadcastChannel | null = null;
   private readonly refreshLockName = 'money-tracker-auth-refresh';
   private readonly apiBaseUrl = AUTH_API_BASE_URL;
 
@@ -76,12 +85,27 @@ export class AuthService {
     private readonly router: Router,
   ) {}
 
-  async login(username: string, password: string): Promise<AuthResult<LoginFailureReason>> {
+  ngOnDestroy(): void {
+    this.sessionChannel?.close();
+    this.sessionChannel = null;
+  }
+
+  /**
+   * Tokens always live in localStorage, shared by every tab: the cross-tab refresh lock and the
+   * server-side refresh token rotation rely on a single copy. Without "Remember me" the session is
+   * still ended when the browser is closed: see {@link restoreSession}.
+   */
+  async login(
+    username: string,
+    password: string,
+    rememberMe = true,
+  ): Promise<AuthResult<LoginFailureReason>> {
     try {
       const response = await firstValueFrom(
         this.httpClient.post<AuthTokenResponse>(`${this.apiBaseUrl}/login`, { username, password }),
       );
       this.storeTokens(response);
+      this.startSession(rememberMe);
       return { success: true };
     } catch (err: unknown) {
       const status = (err as { status?: number })?.status;
@@ -92,7 +116,11 @@ export class AuthService {
     }
   }
 
-  async register(username: string, password: string): Promise<AuthResult<RegisterFailureReason>> {
+  async register(
+    username: string,
+    password: string,
+    rememberMe = true,
+  ): Promise<AuthResult<RegisterFailureReason>> {
     try {
       const response = await firstValueFrom(
         this.httpClient.post<AuthTokenResponse>(`${this.apiBaseUrl}/register`, {
@@ -101,6 +129,7 @@ export class AuthService {
         }),
       );
       this.storeTokens(response);
+      this.startSession(rememberMe);
       return { success: true };
     } catch (err: unknown) {
       const status = (err as { status?: number })?.status;
@@ -123,17 +152,47 @@ export class AuthService {
   }
 
   logout(): void {
+    this.endSession();
+    void this.router.navigate(['/login']);
+  }
+
+  /** Clears the local session and revokes it server-side (best effort). */
+  private endSession(): void {
     const refreshToken = this.getRefreshToken();
     this.clearTokens();
 
     if (refreshToken) {
-      // Best effort: revoke the session server-side; the local logout must not depend on it.
+      // The local logout must not depend on the server being reachable.
       this.httpClient
         .post(`${this.apiBaseUrl}/revoke`, { refreshToken })
         .subscribe({ error: () => undefined });
     }
+  }
 
-    void this.router.navigate(['/login']);
+  /**
+   * Runs once at startup, before any guard. A session without "Remember me" survives page reloads
+   * and new tabs, but not a browser restart: a tab that has no per-tab marker asks the other open
+   * tabs; if none answers, the browser was closed and the session is ended.
+   */
+  async restoreSession(): Promise<void> {
+    if (!this.getRefreshToken() && !this.getToken()) return;
+
+    if (this.isPersistent() || this.hasSessionMarker()) {
+      this.markSessionAlive();
+      return;
+    }
+
+    if (await this.isAnotherTabAlive()) {
+      this.markSessionAlive();
+      return;
+    }
+
+    this.endSession();
+  }
+
+  /** False only for a session opened without "Remember me". */
+  isPersistent(): boolean {
+    return localStorage.getItem(this.persistentKey) !== '0';
   }
 
   getToken(): string | null {
@@ -223,5 +282,59 @@ export class AuthService {
   private clearTokens(): void {
     localStorage.removeItem(this.tokenKey);
     localStorage.removeItem(this.refreshTokenKey);
+    localStorage.removeItem(this.persistentKey);
+    this.safeSessionStorage()?.removeItem(this.sessionAliveKey);
+  }
+
+  private startSession(rememberMe: boolean): void {
+    if (rememberMe) {
+      localStorage.removeItem(this.persistentKey);
+    } else {
+      localStorage.setItem(this.persistentKey, '0');
+    }
+    this.markSessionAlive();
+  }
+
+  /** Marks this tab as alive and answers the pings of tabs opened later in the same browser session. */
+  private markSessionAlive(): void {
+    this.safeSessionStorage()?.setItem(this.sessionAliveKey, '1');
+
+    if (this.sessionChannel || typeof BroadcastChannel === 'undefined') return;
+    this.sessionChannel = new BroadcastChannel(this.sessionChannelName);
+    this.sessionChannel.onmessage = (event: MessageEvent) => {
+      if (event.data === 'ping' && this.hasSessionMarker()) {
+        this.sessionChannel?.postMessage('pong');
+      }
+    };
+  }
+
+  private hasSessionMarker(): boolean {
+    return this.safeSessionStorage()?.getItem(this.sessionAliveKey) === '1';
+  }
+
+  private isAnotherTabAlive(): Promise<boolean> {
+    if (typeof BroadcastChannel === 'undefined') return Promise.resolve(false);
+
+    return new Promise((resolve) => {
+      const channel = new BroadcastChannel(this.sessionChannelName);
+      const done = (alive: boolean) => {
+        clearTimeout(timer);
+        channel.close();
+        resolve(alive);
+      };
+      const timer = setTimeout(() => done(false), SESSION_PING_TIMEOUT_MS);
+      channel.onmessage = (event: MessageEvent) => {
+        if (event.data === 'pong') done(true);
+      };
+      channel.postMessage('ping');
+    });
+  }
+
+  private safeSessionStorage(): Storage | null {
+    try {
+      return typeof sessionStorage === 'undefined' ? null : sessionStorage;
+    } catch {
+      return null;
+    }
   }
 }

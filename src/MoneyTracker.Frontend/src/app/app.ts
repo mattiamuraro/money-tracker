@@ -62,7 +62,9 @@ export class App implements OnInit {
         }
       });
 
-    if (!this.isLoginRoute()) {
+    // Before the initial navigation router.url is still '/': loading now would call the APIs
+    // before the guard had a chance to redirect to /login. The first NavigationEnd loads the data.
+    if (this.router.navigated && !this.isLoginRoute()) {
       await this.loadDataForRoute(this.router.url);
     }
   }

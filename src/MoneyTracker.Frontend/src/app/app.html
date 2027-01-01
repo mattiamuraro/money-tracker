@@ -5,7 +5,7 @@
   <div class="app-shell">
     <nav class="app-nav" [attr.aria-label]="'nav.main' | t">
       <a class="nav-brand" routerLink="/" [attr.aria-label]="'nav.home' | t">
-        <span class="nav-brand-icon" aria-hidden="true">MT</span>
+        <img class="nav-brand-icon" src="logo-mark.svg" alt="" width="32" height="32" />
         <span class="nav-brand-name">Money Tracker</span>
       </a>
 
@@ -70,7 +70,18 @@
           [title]="(isDarkTheme ? 'nav.toLight' : 'nav.toDark') | t"
           [attr.aria-label]="(isDarkTheme ? 'nav.toLight' : 'nav.toDark') | t"
         >
-          <span aria-hidden="true">{{ isDarkTheme ? '☀' : '☾' }}</span>
+          @if (isDarkTheme) {
+            <svg class="nav-icon" viewBox="0 0 24 24" aria-hidden="true">
+              <circle cx="12" cy="12" r="4" />
+              <path
+                d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41"
+              />
+            </svg>
+          } @else {
+            <svg class="nav-icon" viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M20.5 14.5A8.5 8.5 0 0 1 9.5 3.5a8.5 8.5 0 1 0 11 11Z" />
+            </svg>
+          }
         </button>
 
         <button
@@ -83,13 +94,25 @@
           [title]="'nav.refresh' | t"
           [attr.aria-label]="'nav.refresh' | t"
         >
-          <span aria-hidden="true">↻</span>
+          <svg class="nav-icon" viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M20 12a8 8 0 1 1-2.34-5.66" />
+            <path d="M20 4v5h-5" />
+          </svg>
         </button>
 
         <app-language-switcher />
 
-        <button class="nav-signout-btn" type="button" (click)="logout()">
-          {{ 'nav.signOut' | t }}
+        <button
+          class="nav-signout-btn"
+          type="button"
+          (click)="logout()"
+          [title]="'nav.signOut' | t"
+        >
+          <svg class="nav-icon" viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M9 4H6a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h3" />
+            <path d="M14 7l5 5-5 5M19 12H9" />
+          </svg>
+          <span class="nav-signout-label">{{ 'nav.signOut' | t }}</span>
         </button>
       </div>
     </nav>

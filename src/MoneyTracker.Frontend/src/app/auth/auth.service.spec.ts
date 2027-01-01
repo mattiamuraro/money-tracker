@@ -231,4 +231,81 @@ describe('AuthService and authInterceptor', () => {
     expect(service.getRefreshToken()).toBeNull();
     expect(navigate).toHaveBeenCalledWith(['/login']);
   });
+
+  describe('remember me', () => {
+    const signedInWithoutRememberMe = () => {
+      localStorage.setItem('auth_token', 'access-1');
+      localStorage.setItem('auth_refresh_token', 'refresh-1');
+      localStorage.setItem('auth_persistent', '0');
+    };
+
+    beforeEach(() => sessionStorage.clear());
+    afterEach(() => sessionStorage.clear());
+
+    it('marks a session opened without "Remember me" as ending with the browser', async () => {
+      const loginPromise = service.login('user', 'pwd', false);
+      httpMock
+        .expectOne('/api/v1/auth/login')
+        .flush({ token: 'access-1', refreshToken: 'refresh-1' });
+      await loginPromise;
+
+      // Tokens stay in localStorage: the cross-tab refresh lock relies on a single shared copy.
+      expect(localStorage.getItem('auth_refresh_token')).toBe('refresh-1');
+      expect(service.isPersistent()).toBe(false);
+      expect(sessionStorage.getItem('auth_session_alive')).toBe('1');
+    });
+
+    it('keeps a remembered session across browser restarts', async () => {
+      const loginPromise = service.login('user', 'pwd', true);
+      httpMock
+        .expectOne('/api/v1/auth/login')
+        .flush({ token: 'access-1', refreshToken: 'refresh-1' });
+      await loginPromise;
+      sessionStorage.clear(); // browser closed and reopened
+
+      await service.restoreSession();
+
+      expect(service.isPersistent()).toBe(true);
+      expect(service.getRefreshToken()).toBe('refresh-1');
+    });
+
+    it('ends a not remembered session after a browser restart and revokes it', async () => {
+      signedInWithoutRememberMe();
+
+      await service.restoreSession();
+
+      const revoke = httpMock.expectOne('/api/v1/auth/revoke');
+      expect(revoke.request.body).toEqual({ refreshToken: 'refresh-1' });
+      revoke.flush({});
+      expect(service.isAuthenticated()).toBe(false);
+      expect(localStorage.getItem('auth_persistent')).toBeNull();
+      expect(navigate).not.toHaveBeenCalled();
+    });
+
+    it('keeps a not remembered session on reload (the tab marker survives)', async () => {
+      signedInWithoutRememberMe();
+      sessionStorage.setItem('auth_session_alive', '1');
+
+      await service.restoreSession();
+
+      expect(service.getRefreshToken()).toBe('refresh-1');
+    });
+
+    it('keeps a not remembered session in a new tab while another tab is open', async () => {
+      signedInWithoutRememberMe();
+      const otherTab = new BroadcastChannel('money-tracker-auth-session');
+      otherTab.onmessage = (event: MessageEvent) => {
+        if (event.data === 'ping') otherTab.postMessage('pong');
+      };
+
+      try {
+        await service.restoreSession();
+      } finally {
+        otherTab.close();
+      }
+
+      expect(service.getRefreshToken()).toBe('refresh-1');
+      expect(sessionStorage.getItem('auth_session_alive')).toBe('1');
+    });
+  });
 });

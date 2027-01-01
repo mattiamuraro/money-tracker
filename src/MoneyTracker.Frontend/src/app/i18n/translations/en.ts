@@ -473,6 +473,11 @@ export const en = {
   'login.confirmPassword': 'Confirm Password',
   'login.showPassword': 'Show password',
   'login.hidePassword': 'Hide password',
+  'login.rememberMe': 'Remember me',
+  'login.rememberMeHint':
+    'Stay signed in on this device. Otherwise you are signed out when you close the browser.',
+  'login.subtitleSignIn': 'Sign in to see how your month is going.',
+  'login.subtitleSignUp': 'Set up your account to start tracking.',
   'login.signingIn': 'Signing in…',
   'login.creatingAccount': 'Creating account…',
   'login.alreadyHaveAccount': 'Already have an account?',

@@ -1274,16 +1274,11 @@ tfoot td {
 }
 
 .nav-brand-icon {
-  display: grid;
-  place-content: center;
+  display: block;
   width: 32px;
   height: 32px;
   border-radius: var(--radius-sm);
-  background: linear-gradient(135deg, #8b5cf6, #3b82f6);
-  font-size: 0.72rem;
-  font-weight: 800;
-  letter-spacing: 0.04em;
-  color: #fff;
+  box-shadow: 0 6px 18px rgba(99, 102, 241, 0.35);
 }
 
 .nav-brand-name {
@@ -1357,8 +1352,18 @@ tfoot td {
   cursor: progress;
 }
 
-.nav-refresh-btn.is-spinning span {
-  display: inline-block;
+.nav-icon {
+  display: block;
+  width: 18px;
+  height: 18px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.nav-refresh-btn.is-spinning .nav-icon {
   animation: nav-spin 0.8s linear infinite;
 }
 
@@ -1369,7 +1374,11 @@ tfoot td {
 }
 
 .nav-signout-btn {
-  padding: 8px 14px;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 36px;
+  padding: 0 12px;
   border-radius: var(--radius-sm);
   border: 1px solid var(--border);
   background: transparent;
@@ -1381,6 +1390,11 @@ tfoot td {
     background 0.15s ease,
     color 0.15s ease,
     border-color 0.15s ease;
+}
+
+.nav-signout-btn .nav-icon {
+  width: 16px;
+  height: 16px;
 }
 
 .nav-signout-btn:hover {
@@ -1584,7 +1598,8 @@ select.language-switcher {
 .login-card {
   position: static;
   width: 100%;
-  max-width: 400px;
+  max-width: 420px;
+  padding: 32px;
 }
 
 .login-header {
@@ -1592,10 +1607,46 @@ select.language-switcher {
   align-items: center;
   justify-content: space-between;
   gap: 12px;
+  margin-bottom: 28px;
 }
 
-.login-card h2 {
-  margin: 8px 0 24px;
+.login-brand {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.login-logo {
+  display: block;
+  width: 44px;
+  height: 44px;
+  border-radius: 12px;
+  box-shadow: 0 10px 30px rgba(99, 102, 241, 0.4);
+}
+
+.login-brand-name {
+  font-size: 1.1rem;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  color: var(--text-strong);
+}
+
+.login-title {
+  font-size: 1.6rem;
+  letter-spacing: -0.02em;
+}
+
+.login-subtitle {
+  margin: 6px 0 24px;
+  font-size: 0.95rem;
+}
+
+.login-remember {
+  margin: -4px 0 0;
+}
+
+.login-remember .field-hint {
+  display: block;
 }
 
 .password-field {
@@ -1640,7 +1691,7 @@ select.language-switcher {
   flex-direction: column;
 }
 
-.login-form input {
+.login-form input:not([type='checkbox']) {
   width: 100%;
   border: 1px solid var(--border-strong);
   border-radius: 12px;
@@ -1649,7 +1700,7 @@ select.language-switcher {
   color: var(--text-strong);
 }
 
-.login-form input:focus {
+.login-form input:not([type='checkbox']):focus {
   outline: 2px solid var(--focus-ring);
   border-color: transparent;
 }
@@ -1717,16 +1768,24 @@ select.language-switcher {
     border-radius: 16px;
   }
 
+  /* Every section stays reachable: the links wrap instead of scrolling out of sight. */
   .nav-links {
     order: 3;
     flex-basis: 100%;
-    justify-content: space-between;
-    overflow-x: auto;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 4px;
+    padding-top: 6px;
+    border-top: 1px solid var(--border);
   }
 
   .nav-link {
-    padding: 7px 10px;
+    padding: 6px 10px;
     font-size: 0.85rem;
+  }
+
+  .widget-value {
+    font-size: 1.35rem;
   }
 
   .nav-actions {
@@ -1902,12 +1961,33 @@ select.language-switcher {
     gap: 0;
   }
 
-  .kpi-grid {
-    grid-template-columns: 1fr;
+  .widget-card {
+    padding: 14px;
+  }
+
+  .widget-value {
+    margin: 6px 0 4px;
+    font-size: 1.2rem;
+  }
+
+  .widget-footnote {
+    font-size: 0.8rem;
   }
 
   .nav-signout-btn {
-    padding: 8px 10px;
+    width: 36px;
+    padding: 0;
+    justify-content: center;
+  }
+
+  /* Icon only: the label stays as the accessible name. */
+  .nav-signout-label {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0, 0, 0, 0);
+    white-space: nowrap;
   }
 }
 

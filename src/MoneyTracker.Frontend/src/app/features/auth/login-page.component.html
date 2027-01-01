@@ -1,10 +1,18 @@
 <div class="login-shell">
   <div class="login-card editor-card">
     <div class="login-header">
-      <p class="eyebrow">Money Tracker</p>
+      <div class="login-brand">
+        <img class="login-logo" src="logo-mark.svg" alt="" width="44" height="44" />
+        <span class="login-brand-name">Money Tracker</span>
+      </div>
       <app-language-switcher />
     </div>
-    <h2>{{ (isSignUpMode() ? 'login.createAccount' : 'login.signIn') | t }}</h2>
+    <h1 class="login-title">
+      {{ (isSignUpMode() ? 'login.createAccount' : 'login.signIn') | t }}
+    </h1>
+    <p class="muted-copy login-subtitle">
+      {{ (isSignUpMode() ? 'login.subtitleSignUp' : 'login.subtitleSignIn') | t }}
+    </p>
 
     @if (errorMessage()) {
       <div class="banner banner-error" role="alert">{{ errorMessage() }}</div>
@@ -62,6 +70,18 @@
           />
         </div>
       }
+      <label class="switch-field login-remember">
+        <input
+          type="checkbox"
+          name="rememberMe"
+          [ngModel]="rememberMe()"
+          (ngModelChange)="rememberMe.set($event)"
+        />
+        <span>
+          {{ 'login.rememberMe' | t }}
+          <small class="field-hint">{{ 'login.rememberMeHint' | t }}</small>
+        </span>
+      </label>
       <button
         class="primary-button"
         type="submit"

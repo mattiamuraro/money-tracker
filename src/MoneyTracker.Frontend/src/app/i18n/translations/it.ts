@@ -472,6 +472,11 @@ export const it: Record<TranslationKey, string> = {
   'login.confirmPassword': 'Conferma password',
   'login.showPassword': 'Mostra password',
   'login.hidePassword': 'Nascondi password',
+  'login.rememberMe': 'Ricordami',
+  'login.rememberMeHint':
+    'Resta connesso su questo dispositivo. Altrimenti la sessione termina alla chiusura del browser.',
+  'login.subtitleSignIn': 'Accedi per vedere come va il tuo mese.',
+  'login.subtitleSignUp': 'Crea il tuo account per iniziare.',
   'login.signingIn': 'Accesso in corso…',
   'login.creatingAccount': 'Creazione account…',
   'login.alreadyHaveAccount': 'Hai già un account?',

@@ -8,6 +8,25 @@ import { TranslatePipe } from '../../i18n/translate.pipe';
 import { TranslationKey } from '../../i18n/translations/en';
 import { getApiErrorMessage } from '../../shared/utils/api-error';
 
+/** The last choice of the "Remember me" box, offered again at the next sign-in. */
+const REMEMBER_ME_STORAGE_KEY = 'money-tracker.remember-me';
+
+function readRememberMePreference(): boolean {
+  try {
+    return localStorage.getItem(REMEMBER_ME_STORAGE_KEY) === '1';
+  } catch {
+    return false;
+  }
+}
+
+function saveRememberMePreference(rememberMe: boolean): void {
+  try {
+    localStorage.setItem(REMEMBER_ME_STORAGE_KEY, rememberMe ? '1' : '0');
+  } catch {
+    // ignore
+  }
+}
+
 const failureMessages: Record<LoginFailureReason | RegisterFailureReason, TranslationKey> = {
   invalidCredentials: 'login.errorInvalidCredentials',
   rateLimited: 'login.errorRateLimited',
@@ -34,6 +53,7 @@ export class LoginPageComponent {
   readonly password = signal('');
   readonly confirmPassword = signal('');
   readonly showPassword = signal(false);
+  readonly rememberMe = signal(readRememberMePreference());
   readonly isLoading = signal(false);
   readonly errorMessage = signal('');
   readonly isSignUpMode = signal(false);
@@ -62,11 +82,13 @@ export class LoginPageComponent {
 
     this.isLoading.set(true);
     try {
+      const rememberMe = this.rememberMe();
       const result = this.isSignUpMode()
-        ? await this.authService.register(this.username().trim(), this.password())
-        : await this.authService.login(this.username().trim(), this.password());
+        ? await this.authService.register(this.username().trim(), this.password(), rememberMe)
+        : await this.authService.login(this.username().trim(), this.password(), rememberMe);
 
       if (result.success) {
+        saveRememberMePreference(rememberMe);
         void this.router.navigate(['/']);
         return;
       }

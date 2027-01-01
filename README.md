@@ -1,3 +1,5 @@
+<p align="center"><img src="src/MoneyTracker.Frontend/public/logo.svg" alt="Money Tracker" width="340" /></p>
+
 # Money Tracker
 
 A modular personal finance application built on .NET 10 to track money flows, keep domain logic clean, and evolve safely through tests.
